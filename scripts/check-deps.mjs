@@ -4,6 +4,10 @@
  *   scene, workers import lib (and shared), never state or components
  *   server imports shared (and itself), never src/
  *   shared imports shared only
+ *   the mission planner (src/mission, its own page and build) has the same three tiers of its own, mstate <- mcomponents, with
+ *   mscene beside them; it may use the console's lib and its components (the UI primitives), and nothing of the console's may
+ *   import it: no console layer lists a mission layer
+ *   styles (src/styles, the shared stylesheets) are imported by the two pages' entries only
  *
  *   node scripts/check-deps.mjs              check the tree, exit 1 on a violation
  *   node scripts/check-deps.mjs --self-test  prove the checker can fail (it must, on planted violations)
@@ -27,6 +31,11 @@ export function layerOf(rel) {
   if (rel.startsWith('src/workers/')) return 'workers';
   if (rel.startsWith('src/components/')) return 'components';
   if (rel.startsWith('src/assets/')) return 'assets';    // images and the like: imported by URL, importing nothing
+  if (rel.startsWith('src/styles/')) return 'styles';
+  if (rel.startsWith('src/mission/state/')) return 'mstate';
+  if (rel.startsWith('src/mission/scene/')) return 'mscene';
+  if (rel.startsWith('src/mission/components/')) return 'mcomponents';
+  if (rel.startsWith('src/mission/')) return 'mapp';  // the planner's main.ts and Mission.svelte
   if (rel.startsWith('src/')) return 'app';           // main.ts, App.svelte, testing/, contract/
   if (rel.startsWith('server/')) return 'server';
   if (rel.startsWith('shared/')) return 'shared';
@@ -40,10 +49,15 @@ export const ALLOWED = {
   scene: ['lib', 'shared', 'assets'],
   workers: ['lib', 'shared'],
   components: ['lib', 'state', 'scene', 'shared', 'assets'],
-  app: ['lib', 'state', 'scene', 'workers', 'components', 'shared', 'assets', 'app'],
+  app: ['lib', 'state', 'scene', 'workers', 'components', 'shared', 'assets', 'app', 'styles'],
   server: ['shared'],
   shared: [],
-  assets: []
+  assets: [],
+  styles: [],
+  mstate: ['lib', 'shared'],
+  mscene: ['lib', 'shared', 'assets'],
+  mcomponents: ['lib', 'mstate', 'mscene', 'components', 'shared', 'assets'],
+  mapp: ['lib', 'mstate', 'mscene', 'mcomponents', 'components', 'shared', 'assets', 'styles']
 };
 
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]|new\s+URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g;
@@ -109,7 +123,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       { rel: 'src/scene/globe.ts', code: "import { ui } from '../state/ui.svelte';" },
       { rel: 'src/workers/a.worker.ts', code: "const w = new URL('../components/B.svelte', import.meta.url);" },
       { rel: 'src/lib/net/api.ts', code: "import { treaty } from '@elysia/eden'; import { createApi } from '../../../server/app';" },
-      { rel: 'src/lib/net/api.ts', code: "import type { Api } from '../../../server/app'; import { createApi } from '../../../server/app';" }
+      { rel: 'src/lib/net/api.ts', code: "import type { Api } from '../../../server/app'; import { createApi } from '../../../server/app';" },
+      /* the mission planner: the console never imports it, its state never imports its components, its scene never its state */
+      { rel: 'src/App.svelte', code: "import Mission from './mission/Mission.svelte';" },
+      { rel: 'src/components/report/Report.svelte', code: "import { plan } from '../../mission/state/plan.svelte';" },
+      { rel: 'src/mission/state/plan.svelte.ts', code: "import X from '../components/MapView.svelte';" },
+      { rel: 'src/mission/scene/scene.ts', code: "import { plan } from '../state/plan.svelte';" },
+      { rel: 'src/mission/components/X.svelte', code: "import { app } from '../../state/app.svelte';" }
     ];
     const fine = [
       { rel: 'src/lib/analysis/x.ts', code: "import { RE } from '../core/constants.js'; import { tleOk } from '../../../shared/tle.js'; import sat from 'satellite.js';" },

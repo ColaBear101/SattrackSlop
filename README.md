@@ -7,6 +7,7 @@
 [**Open the console →**](https://sattrackslop.vercel.app)
 &nbsp;·&nbsp; [Lunar track console](https://sattrackslop.vercel.app/moon-track.html) *(testing)*
 &nbsp;·&nbsp; [Earth–Moon system](https://sattrackslop.vercel.app/moon.html) *(testing)*
+&nbsp;·&nbsp; [Mission planner](https://sattrackslop.vercel.app/mission.html) *(testing)*
 
 <img src="docs/img/console-light.jpg" alt="The console: a globe with the satellite KNACKSAT-2 and its trail, and on the right '19.2 min visible from Bangkok' with the next passes" width="900">
 
@@ -22,6 +23,7 @@ It started as a coursework assignment: read a Two-Line Element set, report the o
 - **Set your own place.** Bangkok is the default; search for a town, use your location, type coordinates, or type a Maidenhead grid square such as OK03gs, which the page reads itself and sends nowhere. The form names your site's own square too. Times are shown in UTC and in the observer's local time (exact for a town or your device's location; for typed coordinates or a grid square, the nearest hour of solar time unless you enter an offset).
 - **Take it with you.** Download the passes as a spreadsheet (CSV) or add them to your calendar, every pass at once or the selected one alone (on a phone, offered to the share sheet); the address carries the spacecraft, the window length, the place and the tab, so a link opens what you were looking at.
 - **Design your own orbit.** *Plan an orbit* lets you type altitude, inclination and the rest, and *the Professor* explains in plain words what that orbit does (sun-synchronous or not, how long it survives, when it sees the Sun). Your orbits stay in your browser.
+- **Fly a craft of your own, in testing.** The *Mission planner* is a page of its own that flies a craft the way Kerbal Space Program does, around the Earth and the Moon: start from a catalogue spacecraft, a lunar orbiter or an orbit you drag into shape, give it a mass, propellant and an engine, and see its path and the Δv its tank holds. Manoeuvres and trips to the Moon are being added to it.
 - **Ask when it will come down.** Where an object's history of element sets supports it, the page estimates the remaining life; for boosted, station-kept or too-little-history objects it refuses, and says why. The search marks *decayed now* the ones the orbit model already has down. *Compare with other spacecraft* sets as many as you like beside it on a chart of its own, seven of them in colour and the rest in grey, each history fetched only when you ask.
 - **See it through your phone.** On a phone or tablet (over https), the AR view draws the sky, with the satellite in it, over the camera picture, and a small radar in the corner shows all of the sky with a blue crosshair where the phone points, at the camera or, if you choose, at the phone's top edge. The *Radar* button opens that radar full screen with no camera at all, and *Snap* saves a picture of what the screen shows. The page sends none of it anywhere: the camera's picture is drawn once, into the picture you save, when you press Snap, and where that file goes (your phone's share sheet, or a download) is your choice.
 - **Radio and eyes.** Doppler shift for the satellites that have a published downlink, with the frequency to tune to, to the hertz, now or at the clock's instant (and the one to send on, for an uplink you type in), and a naked-eye verdict for each pass. Under the countdown, the page says whether the spacecraft is in sunlight or in the Earth's shadow, how fast it is approaching or receding, its speed, and the grid square below it.
@@ -56,6 +58,7 @@ npm ci
 npm run dev        # the console on http://127.0.0.1:5173, with the optional cache API beside it
 npm run build      # the production build, into dist/
 npm run preview    # dist/ on http://127.0.0.1:4173
+npm run build:site # the console, then the mission planner beside it (dist/mission.html), as the deploy builds them
 ```
 
 The built page is static files: any web server will do. The cache API in `server/` (a small [Elysia](https://elysiajs.com) service that remembers element sets for a few hours) is optional; without it the page asks [CelesTrak](https://celestrak.org) itself, as it always did.
@@ -83,6 +86,8 @@ A Maidenhead grid square (such as OK03gs) typed where a place name goes is resol
 
 What the page keeps, it keeps in your browser and nowhere else: the site you saved and your last few places, your theme, tab and globe surface, the AR view's settings, the pass list's filter, the spacecraft you watch, the orbits you designed, and the element sets and decay histories it fetched (each is used for a few hours, and kept until it is fetched again or forgotten). *Forget what this page stored*, at the foot of the page, removes all of it: the first press says what will go, the second removes it and reloads the page.
 
+The mission planner (`/mission.html`) asks for one thing: the current element set of the catalogue spacecraft you start a craft from, the console's own request through the same cache and the same three hours. It stores nothing of its own; it reads, and never changes, the orbits you designed in the console, and it loads the lunar orbiters' element sets from the lunar track console's own file.
+
 The camera, motion sensors and your location are used only when you tap the button that needs them, and the page sends none of them anywhere. The camera's picture has one way out, and it is yours to use: *Snap*, in the AR and radar views, draws what the screen shows (the camera's picture, where there is one, with the sky and the radar) into one image, with a caption that carries the place's name and coordinates and the time, and hands it to your phone's share sheet or downloads it. The page sends that image nowhere; where it goes from the share sheet is your choice.
 
 ## Where things are
@@ -90,6 +95,7 @@ The camera, motion sensors and your location are used only when you tap the butt
 | | |
 |---|---|
 | `src/` | the console: `lib/` the maths and the sentences, `state/` the stores, `components/` the screens, `scene/` the 3D globe |
+| `mission.html`, `src/mission/`, `src/lib/mission/` | the mission planner: a page of its own with a build of its own (`vite.mission.config.ts`), and its maths |
 | `server/`, `shared/` | the optional cache API |
 | `data/` | the catalogue, the coastlines, the radio table, the magnetic model |
 | `public/` | the two Moon pages, as they always were |
@@ -2417,6 +2423,117 @@ planner open among its states, at five viewports in both colour schemes.
   and the meaning of its mean elements were measured on that version. A bump must re-run
   `verify-planner.js`; its first group compares every constant it takes with `satellite.constants`.
 - None of this is mission analysis. For that, use a tool made for it: GMAT, or STK.
+
+#### The mission planner
+
+`mission.html`, marked *testing*: a page of its own that flies a craft the way Kerbal Space Program does, around the Earth and
+the Moon. A craft starts from a catalogue spacecraft (SGP4 on its current element set), a lunar orbiter of the lunar track
+console (its daily element sets from JPL Horizons), an orbit designed in the console's planner (read, never written) or an orbit
+of the reader's own, dragged into shape with sliders; it is given a dry mass, propellant, an engine's specific impulse and
+thrust, and the page draws its path and says what Δv the tank holds. Manoeuvre nodes, dragging the orbit wanted and trips to the
+Moon are being added (`CHANGES-FROM-LEGACY.md`, L69).
+
+##### A page beside the console, not in it
+
+It is a build of its own (`vite.mission.config.ts`), run after the console's (`npm run build:site`), into `dist/mission.html` and
+`dist/mission/assets/`. A second input of the console's own build would have let the bundler share the Svelte runtime, satellite.js
+and three between the pages and re-cut the console's chunks; as it is, the console's `dist/index.html` and `dist/assets/` are byte
+for byte what they are without the planner (all 57 files hashed against a build of `main`). The planner imports the console's
+maths, catalogue, element-set source, styles and UI pieces, and `npm run check:deps` refuses the other direction. It has a clock of
+its own, and its 3D view (three r128, with three's own OrbitControls) draws a frame only when something moved.
+
+##### The model
+
+**Patched conics.** Two-body arcs about the Earth or the Moon, handed from one to the other at the Moon's sphere of influence, the
+Laplace sphere a·(m/M)^(2/5): 66,183 km about the Moon, and 924,647 km about the Earth, beyond which the planner stops ("the Sun is
+not modelled"). An arc ends at the 120 km re-entry line, at the Moon's surface or at a sphere's edge, each solved on the arc itself;
+entering the Moon's sphere depends on where the Moon is, and is searched with a step that cannot pass over an entry (the gap to the
+sphere can close no faster than the craft's speed and the Moon's allow, and its closing can quicken no faster than the pull on the
+two allows; a straight path's distance from a point only curves up, so the motion's curvature can only open the gap), then halved
+to a millisecond. The arcs are propagated in universal variables (Stumpff's functions, a Newton step kept inside a bracket that
+always holds the root), one formulation for ellipses, parabolas and hyperbolas.
+
+**Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
+(398,600.435507 and 4,902.800118 km³/s²), and the radii 6,378.137 and 1,737.4 km. The frame is the lunar ephemeris's: geocentric,
+the mean equator and equinox of date. An SGP4 state is in TEME and is turned into it by the nutation (about 20″: 287 m at the
+ISS); a lunar orbiter's element sets are referred to ICRF and are precessed (IAU 1976, 0.36° by 2026). The lunar ephemeris,
+the Moon's IAU rotation and the two-body track are the Moon pages' own code, moved into TypeScript and held to the classic
+scripts bit for bit by a permanent test, which also checks Meeus's Example 47.a to the printed digits.
+
+**Lambert.** Izzo's method, written from the paper (D. Izzo, "Revisiting Lambert's problem", 2015). The JavaScript of
+[influenceth/lambert-orbit](https://github.com/influenceth/lambert-orbit) was the reference for what to build (multiple
+revolutions, both senses, both branches) and is not used: it credits a port of lamberthub, which is GPL-3.0, and it needs mathjs
+and a WebAssembly build of cephes. It is checked against a solver of a different kind written for the purpose
+(`verification/reference/lambert-uv.js`, universal variables by bisection, after Bate, Mueller and White): 10,000 transfers agree
+to 1·10⁻⁸, and 20,000 solutions flown back land within 1·10⁻¹⁰ of where they were aimed.
+
+**Aiming at the Moon.** A burn is aimed at a periselene height, and an inclination to the lunar equator, by Gauss–Newton with
+Levenberg's damping on the burn's components, measured on the whole flown trajectory, with continuation for far goals and a
+budget so a goal that cannot be met costs seconds, not minutes. An inclination is aimed at in the B-plane first (the plane through
+the Moon square to the incoming asymptote), where the trajectory moves almost in proportion to the burn: with B at an angle θ, cos i
+= cos θ·sin δ, δ being the asymptote's angle to the lunar pole. So an approach can give only the inclinations whose cosine is
+within ±sin δ, and an equatorial lunar orbit straight from an approach near the lunar equator is a plane change after the
+insertion, which the planner says.
+
+##### What patched conics cost, measured
+
+KSP's model is a model. `verification/suites/verify-mission.js` flies the same trips again with a numerical integration of the
+Earth and the Moon as point masses (Dormand–Prince 5(4) at 10⁻¹², the Moon on the same ephemeris, the indirect term in: written
+apart from the planner, with a self-test of its own). Each trip leaves a 300 km circle, aimed by the planner:
+
+| Departure | Planned periselene | Integrated | Difference | Periselene time |
+|---|---|---|---|---|
+| in the Moon's orbit plane | 100.1 km | −368.7 km (an impact) | −468.8 km | 153.1 min sooner |
+| in the Moon's orbit plane | 500.4 km | −6.5 km (an impact) | −506.9 km | 153.7 min sooner |
+| in the Moon's orbit plane | 2,000.0 km | 1,378.0 km | −622.0 km | 157.0 min sooner |
+| in the Moon's orbit plane | 5,000.0 km | 4,198.7 km | −801.3 km | 160.7 min sooner |
+| in the Moon's orbit plane, polar arrival | 100.0 km | 32.1 km | −67.9 km | 91.6 min sooner |
+| 28.5° | 100.0 km | −464.1 km (an impact) | −564.1 km | 62.2 min sooner |
+| 28.5°, polar arrival | 1,000.0 km | 836.5 km | −163.5 km | 54.6 min sooner |
+| 51.6° | 300.0 km | −533.3 km (an impact) | −833.3 km | 183.5 min sooner |
+
+The integrated periselene is always the lower and the sooner one: outside the sphere patched conics leave the Moon's pull out,
+and over the last day or two of the approach it draws the craft in and speeds it up (from 200,000 km to the sphere's edge it adds
+about 50 m/s to a 1 km/s approach). A low periselene planned with patched conics is an impact; a real mission is planned again in a
+full force model and corrected on the way. The planner's own insertion burn, given blind at its planned instant to the integrated
+craft, still captures it, but that instant is after the real periselene and the orbit it leaves meets the surface. A catalogue
+spacecraft's two-body arc is 463 km from SGP4 a day later for the ISS and 1,056 km for KNACKSAT-2: SGP4 has the Earth's bulge and
+drag, and the planner does not. The suite holds each of these inside its measured envelope plus 20 %.
+
+##### What is checked
+
+`tests/mission/` (52 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+- **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
+  hyperbolic and near-parabolic arcs, and two steps landing where one does.
+- **Conics** there and back through elements, the singular cases included.
+- **Lambert** flown back, and against the independent solver (above).
+- **Patched conics:** arcs met exactly where the radius says. The Moon search is held to brute-force scans on 200 transfers
+  aimed at the Moon and on 150 aimed at the sphere's edge, where a pass inside lasts hours or minutes.
+- **The pieces:** the node frame, the rocket equation composing, and the burn time. The frames against the IAU 1976 angles
+  and the nutation.
+- **The transfer solver:** Hohmann to geostationary (3.89 km/s, the burns 5.3 h apart), the 28.5° plane change merged into
+  the climb, the bi-elliptic turn, a Molniya-like target and 300 random ones, each flown to land on its target.
+- **The quick nodes, and the aiming:** the B-plane identity, its refusal of an inclination the approach cannot give, and its
+  budget counted from outside the solver.
+
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 37 faults into
+copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
+- wrong constants and powers, and a Stumpff function without its factor;
+- signs in Lambert and in the frames, radial out pointing in, g0 rounded, and a frame change skipped;
+- the Moon search stepping too far, or taking an approach for a retreat;
+- no budget, no continuation, no B-plane, and the bi-elliptic threshold typed in.
+
+Each of the 36 is caught by a named test or suite check, in 2.9 minutes in all. The one marked equivalent goes through, as it
+must: it inverts a first guess that the check after it corrects.
+
+A fault stopped only by the time limit counts as missed. The first full run "caught" one that way, and the hang behind it
+was the planner's own. The Moon search halved a crossing with its midpoint rounded down to a whole millisecond. From a whole
+millisecond, with a bracket between one and two milliseconds wide, the midpoint was the bracket's end, so the halving never
+moved again; a dragged burn could have frozen the page. Now the midpoint is not rounded, the halvings are counted, and a test
+calls the halving with that bracket. The same run showed one term of the search's step bound to be unneeded, because the
+curvature of the craft's path only opens the gap to the sphere. It was taken out, and the search takes about 15 % fewer steps
+(31 a flight against 37, over a far refinement's 4,100 flights): most of its steps are set by the craft's speed, not by the
+bound's curve.
 
 #### The Earth–Moon system page
 

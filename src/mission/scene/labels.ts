@@ -1,0 +1,66 @@
+/* The map view's labels: small text over the canvas (the Moon, Pe and Ap with their heights, the encounter), placed on the
+   points they name each frame and hidden when the Earth or the Moon is in front of them or they are off screen. DOM spans
+   written with textContent, as the console's globe labels are. */
+import * as T from './three';
+
+export type LabelKind = 'body' | 'apsis' | 'event' | 'node';
+
+interface Item { el: HTMLSpanElement; at: T.Vector3; kind: LabelKind }
+
+export class Labels {
+  #root: HTMLElement;
+  #items = new Map<string, Item>();
+  #v = new T.Vector3();
+
+  constructor(root: HTMLElement) { this.#root = root; }
+
+  set(id: string, text: string, at: T.Vector3, kind: LabelKind): void {
+    let it = this.#items.get(id);
+    if (!it) {
+      const el = document.createElement('span');
+      el.className = 'mlabel mlabel-' + kind;
+      el.setAttribute('aria-hidden', 'true');
+      this.#root.appendChild(el);
+      it = { el, at: at.clone(), kind };
+      this.#items.set(id, it);
+    }
+    if (it.el.textContent !== text) it.el.textContent = text;
+    it.at.copy(at);
+  }
+
+  /** move a label already set to a new point, keeping its text */
+  move(id: string, at: T.Vector3): void { this.#items.get(id)?.at.copy(at); }
+
+  clear(kind: LabelKind): void {
+    for (const [id, it] of this.#items) if (it.kind === kind) { it.el.remove(); this.#items.delete(id); }
+  }
+
+  dispose(): void { for (const it of this.#items.values()) it.el.remove(); this.#items.clear(); }
+
+  /** the labels' screen places, for the instant just drawn; the Moon (centre and radius, scene units) hides what is behind it,
+   *  except its own name, which sits at its centre */
+  place(camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, moon: T.Vector3, moonR: number): void {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const cam = camera.position;
+    for (const it of this.#items.values()) {
+      this.#v.copy(it.at).project(camera);
+      const on = this.#v.z < 1 && Math.abs(this.#v.x) <= 1.05 && Math.abs(this.#v.y) <= 1.05 && !behind(cam, it.at, ORIGIN, 1) &&
+        (it.kind === 'body' || !behind(cam, it.at, moon, moonR));
+      it.el.hidden = !on;
+      if (on) it.el.style.transform = `translate(${((this.#v.x + 1) / 2 * w).toFixed(1)}px, ${((1 - this.#v.y) / 2 * h).toFixed(1)}px)`;
+    }
+  }
+}
+
+const ORIGIN = new T.Vector3();
+
+/** whether a sphere (centre c, radius R; the Earth is radius 1 at the origin) stands between the camera and a point */
+function behind(cam: T.Vector3, p: T.Vector3, c: T.Vector3, R: number): boolean {
+  const o = cam.clone().sub(c);
+  const d = p.clone().sub(cam), len = d.length();
+  d.divideScalar(len);
+  const b = o.dot(d), q = o.lengthSq() - R * R, disc = b * b - q;
+  if (disc <= 0) return false;
+  const t = -b - Math.sqrt(disc);
+  return t > 0 && t < len - 1e-6;
+}

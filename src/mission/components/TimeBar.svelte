@@ -1,0 +1,45 @@
+<script lang="ts">
+  /* The planner's clock: play and pause, time warp up to ×100,000, the instant on screen, a scrubber over the plan, and Now. */
+  import Segmented from '../../components/ui/Segmented.svelte';
+  import { clock, RATES, type Rate } from '../state/clock.svelte';
+  import { plan } from '../state/plan.svelte';
+  import * as W from '../../lib/text/mission/words';
+
+  const label = (r: number) => r >= 1000 ? '×' + (r / 1000) + 'k' : '×' + r;
+  const WARPS = RATES.map(r => ({ value: r, label: label(r) }));
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
+  const end = $derived(Math.max(plan.end, clock.start + 60_000));
+  const pastEnd = $derived(clock.now > end);
+  $effect(() => { if (pastEnd && clock.playing) { clock.pause(); clock.seek(end); } });
+</script>
+
+<div class="timebar" role="group" aria-label={W.TIME}>
+  <button type="button" class="play" id="mvplay" aria-label={clock.playing ? W.PAUSE : W.PLAY} aria-pressed={clock.playing} onclick={() => clock.toggle()}>
+    {#if clock.playing}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 2h2v8H3zM7 2h2v8H7z" fill="currentColor"/></svg>
+    {:else}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 2l7 4-7 4z" fill="currentColor"/></svg>{/if}
+  </button>
+  <Segmented options={WARPS} value={clock.rate} label={W.WARP} tone="space" size="sm" onchange={v => clock.setRate(v as Rate)} />
+  <output class="when mono" id="mvtime">{iso(clock.now)}</output>
+  <input class="scrub" id="mvscrub" type="range" min={clock.start} max={end} step="1000" value={Math.min(clock.now, end)} aria-label={W.SCRUB}
+    oninput={e => clock.seek(parseFloat((e.currentTarget as HTMLInputElement).value))} />
+  <button type="button" class="now" id="mvnow" title={W.NOW_TITLE} onclick={() => { clock.pause(); clock.setStart(Date.now()); }}>{W.NOW}</button>
+</div>
+
+<style>
+  .timebar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+    background: rgba(5, 9, 12, .78); color: #DCE8EE; backdrop-filter: blur(6px);
+  }
+  .play, .now {
+    min-width: 32px; min-height: 32px; border: 1px solid rgba(180, 200, 212, .28); border-radius: var(--r-2);
+    background: rgba(10, 16, 20, .72); color: #DCE8EE; font: inherit; font-size: var(--fs-1); cursor: pointer;
+  }
+  .now { padding: 0 var(--space-3); }
+  .play:hover, .now:hover { background: rgba(180, 200, 212, .16); }
+  .when { font-size: var(--fs-1); min-width: 17ch; }
+  /* small to start with (and no wider minimum, which a range input has, about 129 px), so the time, the scrubber and Now share
+     a row on a phone */
+  .scrub { flex: 1 1 64px; min-width: 0; accent-color: #17A3CC; }
+  .mono { font-family: var(--font-mono); }
+  @media (pointer: coarse) { .play, .now { min-width: var(--tap); min-height: var(--tap); } }
+</style>

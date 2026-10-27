@@ -33,6 +33,8 @@ const STAGES = [
   { name: 'gate',        script: 'gate/regress.js',               kind: 'numbers', fast: true },
   { name: 'slice',       script: 'suites/verify-slice.js',        kind: 'numbers', fast: true, target: 'new' },
   { name: 'advisor',     script: 'suites/verify-advisor.js',      alone: true, fast: true },
+  /* the mission planner's maths against an Earth-Moon integration (node only; the old page had no planner) */
+  { name: 'mission',     script: 'suites/verify-mission.js',      fast: true, target: 'new' },
   /* the report's words against the old page's: five spacecraft that differ in kind, from one site, for a day; the whole matrix
      (38 x 2 spans x 3 sites, ten minutes) is the stage after it */
   { name: 'golden-lite', script: 'gate/golden.js',                fast: true, target: 'new', args: ['--sats', 'KNACKSAT-2;ISS (ZARYA);CLUSTER II-FM8;INTELSAT 10-02;TEN-KOH', '--sites', 'svalbard', '--spans', '24'] },

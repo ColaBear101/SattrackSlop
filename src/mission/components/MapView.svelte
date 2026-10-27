@@ -1,15 +1,18 @@
 <script lang="ts">
   /* The map view: the canvas the scene draws in, the labels over it, and the focus switch. The scene is made once the canvas is
      in the page and fed the trajectory whenever the plan changes; it draws on demand. */
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Segmented from '../../components/ui/Segmented.svelte';
   import { MissionScene, type SceneColors } from '../scene/scene';
   import { plan } from '../state/plan.svelte';
   import { clock } from '../state/clock.svelte';
   import { view, type Focus } from '../state/view.svelte';
+  import { target } from '../state/target.svelte';
   import { dvMag } from '../../lib/mission/node';
+  import { BODIES } from '../../lib/mission/bodies';
+  import { geometry, transferPath } from '../../lib/mission/wanted';
   import * as W from '../../lib/text/mission/words';
-  import { HANDLE_COLORS, NODE_COLOR } from './palette';
+  import { HANDLE_COLORS, NODE_COLOR, TARGET_COLOR } from './palette';
 
   let canvas: HTMLCanvasElement;
   let overlay: HTMLDivElement;
@@ -20,10 +23,10 @@
     const v = (n: string, f: string) => s.getPropertyValue(n).trim() || f;
     /* the console's palette over its globe: cyan is the track; the Moon's arcs and the planned path take the observer's and the
        contact colours, which read on the dark view in both themes */
-    /* the handles in KSP's colours (palette.ts); the nodes in the planned path's orange */
+    /* the handles in KSP's colours (palette.ts); the nodes in the planned path's orange; the orbit wanted in a colour of its own */
     return {
       earthArc: '#17A3CC', moonArc: '#E2557E', planned: '#CE801A', marker: '#F2F7FA', soi: v('--ink2', '#AEBFC8'), moonOrbit: '#8096A1',
-      node: NODE_COLOR, handleP: HANDLE_COLORS.p, handleN: HANDLE_COLORS.n, handleR: HANDLE_COLORS.r
+      node: NODE_COLOR, handleP: HANDLE_COLORS.p, handleN: HANDLE_COLORS.n, handleR: HANDLE_COLORS.r, target: TARGET_COLOR
     };
   }
 
@@ -45,9 +48,11 @@
       patch: id => plan.patch(id),
       fine: () => plan.fine
     });
+    /* and the orbit wanted's drags are the target's */
+    scene.setTargetEvents({ drag: (h, q, snap) => target.drag(h, q, snap), dragging: on => { target.dragging = on; } });
     /* the browser tests' way in, only when they ask for it before the page loads (as the console's __GT_TEST__) */
     const w = window as unknown as { __MISSION_TEST__?: boolean; __mission?: unknown };
-    if (w.__MISSION_TEST__) w.__mission = { scene, plan, clock };
+    if (w.__MISSION_TEST__) w.__mission = { scene, plan, clock, target };
     const mo = new MutationObserver(() => scene?.setColors(colors()));
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => { mo.disconnect(); scene?.dispose(); scene = null; };
@@ -58,6 +63,24 @@
   $effect(() => {
     const number = new Map(plan.ordered.map(o => [o.node.id, o.number]));
     scene?.setNodes(plan.nodes.map((n, i) => ({ id: n.id, index: i, label: W.nodeLabel(number.get(n.id) ?? i + 1, dvMag(n.dv)) })), plan.selected);
+  });
+  /* the orbit wanted, about its body as the plan's last arc is at its start, and the chosen transfer's own path to it */
+  $effect(() => {
+    const w = target.wanted, g = target.departure;
+    if (!target.on || !w || !g) { scene?.setTarget(null); return; }
+    const c = target.pick;
+    scene?.setTarget({
+      body: w.body,
+      geometry: geometry(w, g.t0),
+      labels: { pe: W.TARGET_LABELS.pe(w.hp), ap: W.TARGET_LABELS.ap(w.ha), an: W.TARGET_LABELS.an(w.raan * 180 / Math.PI), tilt: W.TARGET_LABELS.tilt(w.i * 180 / Math.PI) },
+      path: c && g.body === w.body ? transferPath(g.s0, g.t0, BODIES[g.body].mu, c) : null
+    });
+  });
+  /* a preset, or the ghost shown afresh: the view pulls back until the whole of it is in sight */
+  $effect(() => {
+    if (!target.framed) return;
+    const w = untrack(() => target.wanted);
+    if (w) scene?.frame(w.body, BODIES[w.body].R + w.ha);
   });
   $effect(() => { void clock.now; scene?.request(); });
   $effect(() => { const f = view.focus; scene?.setFocus(f); });
@@ -89,6 +112,10 @@
   .labels :global(.mlabel-body) { color: #F2F7FA; font-family: var(--font-sans); font-weight: 600; }
   /* a node's label below its marker, where the orbit it starts has its Pe or Ap label above (a burn at an apse puts both there) */
   .labels :global(.mlabel-node) { margin: 7px 0 0 10px; color: #F0A040; }
+  .labels :global(.mlabel-target) { color: #7EE0B0; }
+  /* a label near the view's right edge, put to the left of its point (labels.ts) */
+  .labels :global(.mlabel.flip) { margin-left: -8px; }
+  .labels :global(.mlabel-node.flip) { margin-left: -10px; }
   .focus { position: absolute; top: var(--space-2); left: var(--space-2); }
   .nogl { position: absolute; inset: auto var(--space-4) var(--space-4); margin: 0; color: #DCE8EE; font-size: var(--fs-1); }
 </style>

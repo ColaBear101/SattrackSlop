@@ -16,6 +16,7 @@ import { lunar, moonAt, moonPos, moonBody } from '../../lib/mission/ephem';
 import { bodyFixedToModMatrix } from '../../lib/mission/frames';
 import { Labels } from './labels';
 import { NodeGizmo, type NodeEvents, type NodeMark } from './gizmo';
+import { TargetGizmo, type TargetEvents, type TargetShow } from './targetgizmo';
 import { gstime } from 'satellite.js';
 import marbleUrl from '../../assets/globe/bluemarble-2048.jpg?url';
 /* the LROC WAC global mosaic, baked once from NASA Moon Trek by verification/tools/fetch-moon-map.js (its record:
@@ -30,6 +31,8 @@ export interface SceneColors {
   earthArc: string; moonArc: string; planned: string; marker: string; soi: string; moonOrbit: string;
   /** the nodes, and the handles: prograde and retrograde, normal and anti-normal, radial */
   node: string; handleP: string; handleN: string; handleR: string;
+  /** mode B's orbit wanted, its handles and the transfer to it */
+  target: string;
 }
 
 /** a drawn arc's points, for finding the one under the pointer: its anomalies, and its scene points (or, for a lunar orbit drawn
@@ -65,6 +68,7 @@ export class MissionScene {
   #onFrame: (() => void) | null = null;
   #ro: ResizeObserver;
   #gizmo: NodeGizmo;
+  #target: TargetGizmo;
   #picks: PathPick[] = [];
 
   constructor(canvas: HTMLCanvasElement, overlay: HTMLElement, getTime: () => number, colors: SceneColors) {
@@ -112,6 +116,12 @@ export class MissionScene {
     this.scene.add(this.#paths);
 
     this.labels = new Labels(overlay);
+    /* the orbit wanted's handles first: its press listener must run before the nodes' gizmo's, which it can then stop */
+    this.#target = new TargetGizmo({
+      camera: this.camera, canvas, controls: this.controls, scene: this.scene, labels: this.labels,
+      centre: body => body === 'earth' ? new T.Vector3() : this.#moonScene.clone(),
+      request: () => this.request()
+    }, colors.target);
     this.#gizmo = new NodeGizmo({
       camera: this.camera, canvas, controls: this.controls, scene: this.scene, labels: this.labels,
       trajectory: () => this.#trajectory,
@@ -136,22 +146,38 @@ export class MissionScene {
   setNodes(marks: NodeMark[], selected: number | null): void { this.#gizmo.setNodes(marks, selected); }
   /** what the page does when a node is clicked, dragged or added */
   setNodeEvents(e: NodeEvents | null): void { this.#gizmo.setEvents(e); }
+  /** mode B's orbit wanted to draw, with its handles and the chosen transfer (null: none) */
+  setTarget(show: TargetShow | null): void { this.#target.setTarget(show); }
+  /** Pull the camera back along its own direction until a sphere of rKm about a body fits the view, with a margin; never in, and
+   *  only while the view looks at that body (a geostationary ghost is six and a half Earth radii across, past the view's edges). */
+  frame(body: 'earth' | 'moon', rKm: number): void {
+    if (this.#focus !== body) return;
+    const half = Math.tan(this.camera.fov * Math.PI / 360) * Math.min(1, this.camera.aspect);
+    const need = Math.min(this.controls.maxDistance, rKm * U * 1.3 / half);
+    const d = this.camera.position.clone().sub(this.controls.target);
+    if (d.length() >= need) return;
+    this.camera.position.copy(this.controls.target).add(d.setLength(need));
+    this.request();
+  }
+  /** what the page does when one of its handles is dragged */
+  setTargetEvents(e: TargetEvents | null): void { this.#target.setEvents(e); }
 
   /** where the nodes, the selected node's handles and every tenth point of the drawn path are on screen (CSS px), as the last
    *  frame drew them: for the browser tests, which press and drag them */
-  testPoints(): { nodes: { id: number; x: number; y: number }[]; handles: { id: string; x: number; y: number }[]; path: { x: number; y: number }[] } {
+  testPoints(): { nodes: { id: number; x: number; y: number }[]; handles: { id: string; x: number; y: number }[]; path: { x: number; y: number }[]; target: { id: string; x: number; y: number }[] } {
     const c = this.renderer.domElement, w = c.clientWidth, h = c.clientHeight, v = new T.Vector3(), path: { x: number; y: number }[] = [];
     for (const p of this.#picks) for (let k = 0; k < p.nus.length; k += 10) {
       if (p.pts) v.copy(p.pts[k]!); else v.set(p.rel![3 * k]!, p.rel![3 * k + 1]!, p.rel![3 * k + 2]!).add(this.#anchorScene(p.g));
       v.project(this.camera);
       if (v.z <= 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) path.push({ x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h });
     }
-    return { ...this.#gizmo.screenPoints(), path };
+    return { ...this.#gizmo.screenPoints(), path, target: this.#target.screenPoints() };
   }
 
   setColors(c: SceneColors): void {
     this.#colors = c;
     this.#gizmo.setColors(gizmoColors(c));
+    this.#target.setColor(c.target);
     (this.#craft.material as T.PointsMaterial).color.set(c.marker);
     (this.#soi.material as T.MeshBasicMaterial).color.set(c.soi);
     this.#rebuildPaths();
@@ -183,6 +209,7 @@ export class MissionScene {
     cancelAnimationFrame(this.#raf);
     this.#ro.disconnect();
     this.#gizmo.dispose();
+    this.#target.dispose();
     this.controls.dispose();
     this.labels.dispose();
     this.scene.traverse(o => {
@@ -264,6 +291,7 @@ export class MissionScene {
     this.labels.set('moon', 'Moon', ms, 'body');
     /* the nodes sit on the arcs as drawn, and the handles keep their size on screen as the camera moves */
     this.#gizmo.update();
+    this.#target.update();
   }
 
   /** a lunar orbit: a closed arc about the Moon that the craft does not leave for the Earth's side */

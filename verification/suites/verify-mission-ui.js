@@ -193,7 +193,86 @@ const rateAt = px => Math.min(2000, 100 * (Math.max(0, px - 4) / 60) ** 2);
   await page.press('#mvnodetime', 'Tab');
   chk('a time that cannot be read is refused, and says how to write one', (await text('[role=alert]')).includes('2026-10-28 14:05:00'), await text('[role=alert]'));
 
-  console.log('\n6. the page');
+  console.log('\n6. the orbit you want');
+  await page.click('text=Delete all nodes');
+  const tgt = () => page.evaluate(() => { const t = window.__mission.target; return { on: t.on, w: t.wanted && { ...t.wanted }, usable: t.usable.length }; });
+  const onCanvas = h => h.x >= 0 && h.y >= 0 && h.x <= box.width && h.y <= box.height;
+  await page.click('#mvwanted');
+  await page.waitForTimeout(300);
+  let T = await tgt();
+  chk('shown, the ghost starts as the craft\'s own orbit, 300 km at 28.5°, and says it is there already',
+    T.on && Math.abs(T.w.hp - 300) < 1e-6 && Math.abs(T.w.ha - 300) < 1e-6 && Math.abs(T.w.i * 180 / Math.PI - 28.5) < 1e-9 && (await text('#mvarrived')).length > 0);
+  await page.click('#mvwp-geo');
+  await page.waitForTimeout(400);
+  P = await pts();
+  chk('Geostationary: the view pulls back until its four handles are in sight', P.target.length === 4 && P.target.every(onCanvas), JSON.stringify(P.target.map(h => [h.id, Math.round(h.x), Math.round(h.y)])));
+  /* the shared plane change, worked out here: the least sum over the split of the two combined burns */
+  const RG2 = RE + 35786, at2 = (R0 + RG2) / 2, th = 28.5 * Math.PI / 180;
+  const vt1 = Math.sqrt(MU * (2 / R0 - 1 / at2)), vt2 = Math.sqrt(MU * (2 / RG2 - 1 / at2)), vcG = Math.sqrt(MU / RG2);
+  const comb = (a, b, t) => Math.sqrt((a - b) ** 2 + 4 * a * b * Math.sin(t / 2) ** 2);
+  let least = Infinity;
+  for (let k = 0; k <= 20000; k++) least = Math.min(least, comb(VC, vt1, k / 20000 * th) + comb(vt2, vcG, (1 - k / 20000) * th));
+  const geoTxt = await text('#mvtransfer');
+  chk('its transfer is the plane change shared between Hohmann\'s two burns, to the m/s', Math.abs(num(geoTxt) - least * 1000) <= 1 && /in 2 burns/.test(geoTxt), `${geoTxt} (want ${(least * 1000).toFixed(0)} m/s)`);
+  chk('flown with the whole plan, it ends there', (await text('#mvflown')).startsWith('Flown with the whole plan'), await text('#mvflown'));
+  const tankTxt = await text('#mvtank'), shortGeo = num((tankTxt.match(/([\d,]+) m\/s short/) || [])[1]);
+  chk('and the lunar probe\'s tank is short of it by what the rocket equation leaves', Math.abs(shortGeo - (num(geoTxt) - C * Math.log(M0 / 600))) <= 1, tankTxt);
+  await page.click('#mvuse');
+  await page.waitForTimeout(400);
+  s = await plan();
+  chk('Use these burns: two nodes in the plan, and after them the craft is on that orbit', s.nodes.length === 2 && (await text('#mvarrived')).length > 0, `${s.nodes.length} nodes`);
+  await page.locator('.nodes .list .row').nth(1).click();
+  await page.waitForTimeout(200);
+  chk('the second node\'s orbit after the burn is geostationary', Math.abs(num(await text('#mvafterpe')) - 35786) <= 1 && Math.abs(num(await text('#mvafterap')) - 35786) <= 1,
+    `Pe ${await text('#mvafterpe')}, Ap ${await text('#mvafterap')}`);
+  await page.click('text=Delete all nodes');
+  await page.click('#mvwp-geo');
+  await page.waitForTimeout(300);
+  P = await pts();
+  const tAp = P.target.find(h => h.id === 'ap'), tPe = P.target.find(h => h.id === 'pe');
+  const ha0 = (await tgt()).w.ha, before6 = await text('#mvtransfer'), cam6 = await camera();
+  {
+    const a0 = at(tAp), d = { x: tAp.x - tPe.x, y: tAp.y - tPe.y }, L = Math.hypot(d.x, d.y);
+    await page.mouse.move(a0.x, a0.y); await page.mouse.down();
+    for (let k = 1; k <= 10; k++) await page.mouse.move(a0.x + d.x / L * 60 * k / 10, a0.y + d.y / L * 60 * k / 10);
+    await page.mouse.up(); await page.waitForTimeout(300);
+  }
+  T = await tgt();
+  chk('Ap dragged outward lifts the apoapsis, and the transfer follows', T.w.ha > ha0 + 1000 && (await text('#mvtransfer')) !== before6, `${ha0.toFixed(0)} -> ${T.w.ha.toFixed(0)} km; ${await text('#mvtransfer')}`);
+  P = await pts();
+  {
+    const tl = P.target.find(h => h.id === 'tilt'), i0 = T.w.i, a0 = at(tl);
+    await page.mouse.move(a0.x, a0.y); await page.mouse.down();
+    for (let k = 1; k <= 10; k++) await page.mouse.move(a0.x, a0.y - 6 * k);
+    await page.mouse.up(); await page.waitForTimeout(300);
+    chk('the tilt dragged turns the inclination', Math.abs((await tgt()).w.i - i0) > 1e-3, `${(i0 * 180 / Math.PI).toFixed(2)} -> ${((await tgt()).w.i * 180 / Math.PI).toFixed(2)}°`);
+  }
+  {
+    const cam = await camera();
+    chk('a drag of the ghost leaves the camera where it was', cam.every((v, k) => Math.abs(v - cam6[k]) < 1e-9), `${cam6.map(v => v.toFixed(3))} -> ${cam.map(v => v.toFixed(3))}`);
+  }
+  await page.fill('#mvw-hp', '1200'); await page.press('#mvw-hp', 'Tab');
+  await page.waitForTimeout(200);
+  chk('a height typed is the orbit wanted\'s', (await tgt()).w.hp === 1200);
+  await page.click('#mvwp-sso');
+  await page.waitForTimeout(800);
+  /* sun-synchronous by J2's closed form, apart from the console planner's SGP4 rate the page uses: within a tenth of a degree */
+  const J2 = 1.08262668e-3, RHO = 2 * Math.PI / (365.2421897 * 86400), muW = 398600.4418;
+  const iJ2 = Math.acos(-2 * RHO * R0 ** 3.5 / (3 * J2 * RE * RE * Math.sqrt(muW))) * 180 / Math.PI;
+  T = await tgt();
+  chk('Sun-synchronous: a circle at the craft\'s height, at the inclination J2 gives within 0.1°',
+    Math.abs(T.w.hp - 300) < 1e-6 && T.w.ha === T.w.hp && Math.abs(T.w.i * 180 / Math.PI - iJ2) < 0.1,
+    `${T.w.hp.toFixed(6)} × ${T.w.ha.toFixed(6)} km at ${(T.w.i * 180 / Math.PI).toFixed(3)}° against ${iJ2.toFixed(3)}°`);
+  chk('and the other ways there are listed', T.usable > 1, `${T.usable} ways`);
+  await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Lunar orbiter' }).click();
+  await page.locator('section.craft .list .row', { hasText: 'LRO' }).first().click();
+  await page.waitForTimeout(400);
+  chk('an orbit about the Earth wanted from a lunar orbit is no transfer, and says why', (await text('.wanted .note.bad')).includes('about one body'), await text('.wanted .note.bad'));
+  await page.click('#mvwp-lunar-polar');
+  await page.waitForTimeout(400);
+  chk('100 km polar about the Moon: a transfer, which flown ends there', /m\/s/.test(await text('#mvtransfer')) && (await text('#mvflown')).startsWith('Flown with the whole plan'), `${await text('#mvtransfer')}; ${await text('#mvflown')}`);
+
+  console.log('\n7. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

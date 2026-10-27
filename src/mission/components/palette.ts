@@ -3,3 +3,5 @@
    one set. */
 export const HANDLE_COLORS = { p: '#C8D83A', n: '#C36BEA', r: '#5FD6E8' } as const;
 export const NODE_COLOR = '#F0A040';
+/** mode B's orbit wanted, its handles and the transfer to it: a colour none of the paths or handles wears */
+export const TARGET_COLOR = '#7EE0B0';

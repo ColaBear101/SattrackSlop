@@ -7,20 +7,12 @@
   import { clock } from '../state/clock.svelte';
   import { dvMag, type Dv } from '../../lib/mission/node';
   import { orbitSummary, type QuickKind, type QuickRefusal } from '../../lib/mission/nodes';
-  import { hhmmss } from '../../lib/text/fmt';
   import * as W from '../../lib/text/mission/words';
   import { HANDLE_COLORS as COLORS } from './palette';
+  import { dur, km, n0, tplus as tp, utc } from './say';
 
   const KINDS: QuickKind[] = ['circularize-apo', 'circularize-peri', 'apo-to', 'peri-to', 'equator', 'moon-plane'];
-
-  const utc = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
-  const n0 = (x: number) => Math.round(x).toLocaleString('en-US');
-  const km = (x: number) => Number.isFinite(x) ? n0(x) + ' km' : W.READ.escape;
-  const dur = (s: number) => !Number.isFinite(s) ? '—' : s < 3 * 3600 ? (s / 60).toFixed(1) + ' min' : s < 3 * 86400 ? (s / 3600).toFixed(2) + ' h' : (s / 86400).toFixed(2) + ' d';
-  const tplus = (t: number) => {
-    const d = t - clock.start, day = Math.floor(Math.max(0, d) / 86400_000);
-    return W.tPlus((day ? day + ' d ' : '') + hhmmss(Math.max(0, d) - day * 86400_000));
-  };
+  const tplus = (t: number) => tp(t, clock.start);
 
   const sel = $derived(plan.ordered.find(o => o.node.id === plan.selected) ?? null);
   const after = $derived(sel?.row.after ? orbitSummary(sel.row.after) : null);

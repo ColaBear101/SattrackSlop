@@ -173,6 +173,81 @@ export const QUICK_REFUSED = {
   'bad-height': 'A height is 0 km or more.'
 } as const;
 
+/* ---- the orbit you want (mode B) -------------------------------------------------------------------------------------------- */
+export const WANTED = 'The orbit you want';
+export const WANTED_HINT = 'Drag the dashed orbit into the one you want, or type it: the page works out the burns that get there from ' +
+  'the orbit the craft is on after the plan’s last node. Pe moves anywhere in the orbit’s plane (its distance is the height, its ' +
+  'direction the line of the apsides), Ap along that line; the ring on the equator turns the node, the square tilts the orbit. ' +
+  'Shift snaps heights to 10 km and angles to 1°.';
+export const WANTED_SHOW = 'Drag the orbit you want';
+export const WANTED_HIDE = 'Hide it';
+export const WANTED_FROM_HERE = 'Start from the craft’s orbit';
+export const WANTED_FIELDS = {
+  hp: { label: 'Pe height', unit: 'km' },
+  ha: { label: 'Ap height', unit: 'km' },
+  i: { label: 'Inclination', unit: '°' },
+  raan: { label: 'Ascending node', unit: '°' },
+  argp: { label: 'Argument of periapsis', unit: '°' }
+} as const;
+export const WANTED_I_MOON = 'Inclination to the lunar equator';
+export const WANTED_FRAME = {
+  earth: 'Heights are above the surface; angles are to the Earth’s mean equator of the date.',
+  moon: 'Heights are above the surface; angles are to the lunar equator, the node counted from where it crosses the Earth’s.'
+} as const;
+export const PRESETS_LABEL = 'Presets';
+export const WANTED_PRESETS = {
+  geo: 'Geostationary', gto: 'Geostationary transfer', molniya: 'Molniya', sso: 'Sun-synchronous', deorbit: 'Bring it down',
+  graveyard: 'Graveyard', 'lunar-polar': '100 km polar', 'lunar-equatorial': '100 km equatorial'
+} as const;
+export const WANTED_PRESET_TITLES = {
+  geo: '35,786 km over the equator: a day a revolution',
+  gto: 'The craft’s own periapsis and plane, the apoapsis lifted to geostationary height: one burn',
+  molniya: '540 × 39,900 km at 63.4°, the apoapsis over the north',
+  sso: 'A circle at the craft’s mean height, at the inclination whose node keeps pace with the Sun',
+  deorbit: 'The periapsis lowered to 50 km, under the re-entry line: a de-orbit',
+  graveyard: '300 km above geostationary, where spent satellites are parked',
+  'lunar-polar': 'A 100 km circle over the Moon’s poles',
+  'lunar-equatorial': 'A 100 km circle over the Moon’s equator'
+} as const;
+export const SSO_NONE = 'No orbit that high can be sun-synchronous.';
+export const METHODS = {
+  'one-burn': 'One burn',
+  hohmann: 'Hohmann',
+  bielliptic: 'Bi-elliptic',
+  'plane-merged': 'Hohmann, the plane change shared between its two burns',
+  'bielliptic-plane': 'Bi-elliptic, the plane turned at its far apoapsis',
+  lambert: 'Two burns, by Lambert’s problem'
+} as const;
+/** a transfer named by what it does: one that comes down to one burn is one burn, whatever the solver reached it as */
+export const methodName = (m: keyof typeof METHODS, burns: number) => burns <= 1 ? METHODS['one-burn'] : METHODS[m];
+export const transferSay = (dv: number, burns: number, dur: string) =>
+  `${Math.round(dv).toLocaleString('en-US')} m/s in ${burns === 1 ? 'one burn' : burns + ' burns'}` + (burns > 1 ? `, over ${dur}` : '');
+export const burnSay = (k: number, when: string, dv: number) => `Burn ${k} · ${when} · ${Math.round(dv).toLocaleString('en-US')} m/s`;
+export const ARRIVED = 'After the plan’s last node the craft is on this orbit already.';
+export const NO_TRANSFER = 'No transfer the page knows reaches it from the orbit the craft is on.';
+export const unfitSay = (n: number) => `${n === 1 ? 'One more would' : n + ' more would'}, but a burn falls past the end of the arc it leaves from ` +
+  '(a re-entry, the Moon’s sphere, or the end of the plan).';
+export const OTHER_BODY = 'An orbit transfer is about one body, and after the plan’s last node the craft is about the other: a trip ' +
+  'between the Earth and the Moon is not one.';
+export const USE = 'Use these burns';
+export const USE_TITLE = 'Put these burns into the plan as manoeuvre nodes, to fly as they are or to tune with their handles';
+export const ALTERNATIVES = 'Other ways there';
+export const FLOWN = {
+  reached: 'Flown with the whole plan (the Moon’s sphere, the atmosphere), these burns end on that orbit.',
+  reentry: 'The orbit dips under the re-entry line, so the craft then comes down, as a de-orbit does.',
+  not: (why: string) => `Flown with the whole plan, these burns do not end on that orbit: ${why}.`,
+  missed: 'it ends near it, not on it'
+} as const;
+export const tankSay = (need: number, have: number) => have + 0.5 >= need
+  ? `The tank holds ${Math.round(have).toLocaleString('en-US')} m/s after the plan’s burns.`
+  : `The tank holds ${Math.round(have).toLocaleString('en-US')} m/s after the plan’s burns: ${Math.round(need - have).toLocaleString('en-US')} m/s short.`;
+export const TARGET_LABELS = {
+  pe: (h: number) => `Pe ${Math.round(h).toLocaleString('en-US')} km`,
+  ap: (h: number) => `Ap ${Math.round(h).toLocaleString('en-US')} km`,
+  an: (deg: number) => `AN ${deg.toFixed(1)}°`,
+  tilt: (deg: number) => `i ${deg.toFixed(1)}°`
+} as const;
+
 /* ---- time ------------------------------------------------------------------------------------------------------------------ */
 export const TIME = 'Time';
 export const PLAY = 'Play';

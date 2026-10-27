@@ -128,7 +128,9 @@ function targetPeri(T: TargetOrbit): Vec3 {
   const st = stateFromElements({ rp: T.rp, ra: T.ra, i: T.i, raan: T.raan, argp: T.argp, nu: 0 }, 1);
   return unit(st.r);
 }
-function missOf(final: State, mu: number, T: TargetOrbit) {
+/** how far an orbit (a state on it, about a body of parameter mu) is from the target: km in the apsides, radians in the plane and
+ *  the apse line (none for a circle) */
+export function missOf(final: State, mu: number, T: TargetOrbit) {
   const el = elements(final, mu);
   const n = targetNormal(T), h = unit(el.h);
   const plane = Math.atan2(norm(cross(h, n)), dot(h, n));

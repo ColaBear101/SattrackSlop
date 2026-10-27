@@ -23,7 +23,7 @@ It started as a coursework assignment: read a Two-Line Element set, report the o
 - **Set your own place.** Bangkok is the default; search for a town, use your location, type coordinates, or type a Maidenhead grid square such as OK03gs, which the page reads itself and sends nowhere. The form names your site's own square too. Times are shown in UTC and in the observer's local time (exact for a town or your device's location; for typed coordinates or a grid square, the nearest hour of solar time unless you enter an offset).
 - **Take it with you.** Download the passes as a spreadsheet (CSV) or add them to your calendar, every pass at once or the selected one alone (on a phone, offered to the share sheet); the address carries the spacecraft, the window length, the place and the tab, so a link opens what you were looking at.
 - **Design your own orbit.** *Plan an orbit* lets you type altitude, inclination and the rest, and *the Professor* explains in plain words what that orbit does (sun-synchronous or not, how long it survives, when it sees the Sun). Your orbits stay in your browser.
-- **Fly a craft of your own, in testing.** The *Mission planner* is a page of its own that flies a craft the way Kerbal Space Program does, around the Earth and the Moon: start from a catalogue spacecraft, a lunar orbiter or an orbit you drag into shape, give it a mass, propellant and an engine, and see its path and the Δv its tank holds. Manoeuvres and trips to the Moon are being added to it.
+- **Fly a craft of your own, in testing.** The *Mission planner* is a page of its own that flies a craft the way Kerbal Space Program does, around the Earth and the Moon: start from a catalogue spacecraft, a lunar orbiter or an orbit you drag into shape, give it a mass, propellant and an engine, and see its path and the Δv its tank holds. Plan its burns as KSP's manoeuvre nodes, or drag the orbit you want and let the page find the burns that get there. Trips to the Moon are being added to it.
 - **Ask when it will come down.** Where an object's history of element sets supports it, the page estimates the remaining life; for boosted, station-kept or too-little-history objects it refuses, and says why. The search marks *decayed now* the ones the orbit model already has down. *Compare with other spacecraft* sets as many as you like beside it on a chart of its own, seven of them in colour and the rest in grey, each history fetched only when you ask.
 - **See it through your phone.** On a phone or tablet (over https), the AR view draws the sky, with the satellite in it, over the camera picture, and a small radar in the corner shows all of the sky with a blue crosshair where the phone points, at the camera or, if you choose, at the phone's top edge. The *Radar* button opens that radar full screen with no camera at all, and *Snap* saves a picture of what the screen shows. The page sends none of it anywhere: the camera's picture is drawn once, into the picture you save, when you press Snap, and where that file goes (your phone's share sheet, or a download) is your choice.
 - **Radio and eyes.** Doppler shift for the satellites that have a published downlink, with the frequency to tune to, to the hertz, now or at the clock's instant (and the one to send on, for an uplink you type in), and a naked-eye verdict for each pass. Under the countdown, the page says whether the spacecraft is in sunlight or in the Earth's shadow, how fast it is approaching or receding, its speed, and the grid square below it.
@@ -2432,8 +2432,8 @@ the Moon. A craft starts from a catalogue spacecraft (SGP4 on its current elemen
 console (its daily element sets from JPL Horizons), an orbit designed in the console's planner (read, never written) or an orbit
 of the reader's own, dragged into shape with sliders; it is given a dry mass, propellant, an engine's specific impulse and
 thrust, and the page draws its path and says what Δv the tank holds. Manoeuvre nodes are placed on the path and shaped with KSP's
-handles or typed, and each says what its burn costs. Dragging the orbit wanted and trips to the Moon are being added
-(`CHANGES-FROM-LEGACY.md`, L69).
+handles or typed, and each says what its burn costs; or the orbit wanted is dragged into shape, and the page finds the burns that
+reach it. Trips to the Moon are being added (`CHANGES-FROM-LEGACY.md`, L69).
 
 ##### A page beside the console, not in it
 
@@ -2495,6 +2495,75 @@ normal along the orbit's angular momentum, and radial out square to both, all in
 
   Checked in the page, from the 300 km circle: *At Pe, set Ap to 35,786 km* then *Circularize at Ap* are 2,426 and 1,467 m/s,
   Hohmann's two burns to the m/s, and the lunar probe's tank falls 1,062 m/s short of the second.
+
+##### The orbit you want
+
+The other way to plan: say where the craft is to end up, and the page finds the burns. *Drag the orbit you want* draws a ghost
+orbit, dashed and in a colour of its own, that starts as the orbit the craft is on after the plan's last node. It is shaped by four
+handles, or typed:
+- **Pe** (a disc) moves anywhere in the orbit's plane. Its distance is the periapsis, and its direction the line of the apsides.
+- **Ap** (a disc) moves along that line, out and in.
+- **The node** (a ring) moves round the body's equator.
+- **The tilt** (a square) sits 90° on from the node, where the inclination shows as height, and turns the plane about the node
+  line, past 90° into a retrograde orbit.
+
+A handle follows the point where the pointer's ray meets the plane it moves in: the orbit's plane for Pe and Ap, the equator for the
+node, and the plane square to the node line for the tilt. Shift snaps heights to 10 km and angles to 1°.
+- **Limits.** The periapsis is held between the surface and the apoapsis, and the apoapsis under a ceiling:
+  - about the Earth, 277,439 km, short of where the Moon's sphere can come (the Moon is never nearer than 350,000 km), so a
+    transfer there meets no Moon;
+  - about the Moon, inside nine tenths of its sphere, 57,827 km.
+- **Circles.** A circle has no apsides, so its Pe and Ap are drawn 45° on from the node and opposite, clear of the node's ring and
+  the tilt's square. The first drag gives the circle the line of apsides it is dragged to, without a jump.
+- **Frames.** Heights are above the body, and angles are to its own equator. So a polar lunar orbit is polar to the Moon, its node
+  counted from where the lunar equator crosses the Earth's.
+- **Presets.** They follow the body the craft is about after the plan's last node. About the Earth:
+  - geostationary, 35,786 km over the equator;
+  - its transfer orbit: the craft's own periapsis and plane, with the apoapsis lifted to that height, which is one burn;
+  - Molniya, 540 × 39,900 km at 63.4°, with the apoapsis over the north;
+  - sun-synchronous: a circle at the craft's mean height, at the inclination the console's planner finds with SGP4's own node rate;
+  - *Bring it down*: the periapsis lowered to 50 km, under the re-entry line;
+  - the graveyard, 300 km above geostationary.
+
+  About the Moon, 100 km circles, polar and equatorial.
+- **Framing.** When the ghost is shown or a preset is chosen, the view pulls back along its line of sight until the whole orbit is
+  in sight. It never moves in, and does this only when the view is on that orbit's body.
+
+**The transfer.** The solver (`src/lib/mission/transfer.ts`) tries:
+- the closed forms: Hohmann's one or two burns, the bi-elliptic, the plane change shared between Hohmann's two burns, and the
+  bi-elliptic that turns the plane at its far apoapsis;
+- a two-burn Lambert search.
+
+It flies each two-body and keeps those that land on the orbit wanted: within 1 km in the apsides, and a hundredth of a degree in the
+plane and the line of apsides. It takes 2 to 9 ms a target (from the page's default craft, to
+targets from geostationary to a tilted ellipse), so there is no estimate for the drag: the page runs the solver itself on every frame
+of a drag, and the figure under the pointer is the answer. The page shows:
+- the cheapest that fits, named by what it does, with its total, each burn (when, and how much) and how long it takes;
+- whether the tank holds it after the plan's own burns, and if not, how many m/s short it is;
+- whether the whole plan flown with it ends on that orbit: patched conics with the Moon's sphere and the atmosphere, not the
+  solver's two-body flight;
+- the other ways there, one of each, to choose instead. The solver can reach one twice: at either crossing of the two planes, or as
+  a closed form and again as Lambert's answer;
+- how many more would reach it but have a burn past the end of the arc they leave from: a re-entry, the Moon's sphere, or the end
+  of the plan.
+
+*Use these burns* puts the chosen transfer into the plan as manoeuvre nodes. They are then nodes like any other, to fly as they
+are or to tune with their handles, and the page then says the craft is on the orbit wanted. A transfer is about one body. An
+orbit wanted about the other body than the craft's after the plan's last node would be a trip between the Earth and the Moon,
+which is not an orbit transfer, and the page says so.
+
+Checked in the page from the 300 km circle at 28.5° (`verify-mission-ui.js`):
+- **Geostationary:** 4,231 m/s in two burns over 5.28 h. That is the plane change shared between Hohmann's two burns, to the m/s
+  of the suite's own scan of the split.
+  - Flown with the plan, the burns end there.
+  - The lunar probe's tank falls 1,401 m/s short, by the rocket equation.
+  - *Use these burns* gives two nodes, and the second leaves a 35,786 × 35,786 km orbit.
+- **Drags:** Ap dragged out from 35,786 km to 42,676 km makes the answer 4,187 m/s over 5.95 h. A drag of the tilt gives 13.67°.
+  The camera does not move.
+- **Sun-synchronous at 300 km:** 96.695°, 0.023° from J2's closed form; the page uses SGP4's node rate, not the closed form's.
+  Three ways are listed.
+- **From LRO about the Moon:** an orbit about the Earth is refused, and the page says why. 100 km polar is 181 m/s in two burns
+  over 59.4 min, and flown it ends there.
 
 ##### The Moon it draws
 
@@ -2581,7 +2650,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
 
 ##### What is checked
 
-`tests/mission/` (70 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (83 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -2602,14 +2671,29 @@ drag, and the planner does not. The suite holds each of these inside its measure
     never the very instant of the node before;
   - the tank's account, taken in the order the plan reaches the nodes, each burn centred on its node.
 
-  In a browser, `verify-mission-ui.js` (27 checks) works them as a reader would: nodes added, typed, held by their handles, put on
-  the orbit by a click and slid along it, the quick nodes' Hohmann burns to the m/s, the tank's shortfall, the keyboard's way, and
-  nothing fetched from anyone else.
+- **The orbit wanted** (`tests/mission/wanted.test.ts`):
+  - there and back through the body's frame, a polar lunar orbit polar to the lunar equator, and LRO's inclination read in it;
+  - the handles where they are drawn, and dragged: to where they are, nothing changes; a point off the plane counts as its foot;
+    the limits and the ceiling; a circle's handles apart, and its Ap dragged out without a jump; Shift's snapping;
+  - the presets, sun-synchronous at 600 km among them (97.7° to 97.9°);
+  - the shared plane change to geostationary against a scan of its split, the transfer orbit as one burn at the vis-viva Δv,
+    and *Bring it down* reaching its orbit, then re-entering;
+  - the drawn legs meeting the burns, a transfer whose burns fall past the plan's end never the one flown, and the transfer
+    about the Moon.
+
+  In a browser, `verify-mission-ui.js` (42 checks) works the nodes and the orbit wanted as a reader would:
+  - nodes added, typed, held by their handles, put on the orbit by a click and slid along it;
+  - the quick nodes' Hohmann burns to the m/s, the tank's shortfall, and the keyboard's way;
+  - the orbit wanted framed, its transfer to geostationary to the m/s, flown, short of the tank by the rocket equation, and put
+    into the plan, landing there;
+  - its handles dragged and a height typed, sun-synchronous against J2, and from a lunar orbit an Earth orbit refused and a lunar
+    one reached;
+  - nothing fetched from anyone else.
 - **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
   orientation measured at the bake) and to its credit on the page.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 47 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 55 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -2618,10 +2702,17 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
 - no budget, no continuation, no B-plane, and the bi-elliptic threshold typed in;
 - handles that grow in proportion to the pull, creep at rest or push the wrong way, a node that jumps a revolution when dragged
   back, a quick node past its arc's end or at the very instant of the node before, a burn not centred, and the tank drawn on in
-  the wrong order.
+  the wrong order;
+- an orbit wanted about the Moon held in the Earth's frame, or in the Moon's turned over; a Pe dragged off its plane taken as it
+  is; an Ap with no ceiling; the tilt read from the wrong side; a circle's handles on top of each other; a transfer taken to fit
+  wherever its burns fall; and Molniya's apoapsis over the south.
 
-Each of the 46 is caught by a named test or suite check, in 4.4 minutes in all. The one marked equivalent goes through, as it
-must: it inverts a first guess that the check after it corrects.
+Each of the 54 is caught by a named test or suite check, in 5.4 minutes in all (with other checks running beside it). The one
+marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
+
+A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before
+that failure is in it, and exit with an error over a report of tests passed and pending. So the runner then runs the tests again
+to the end, and that report names the test, as it did for four of the 54.
 
 A fault stopped only by the time limit counts as missed. The first full run "caught" one that way, and the hang behind it
 was the planner's own. The Moon search halved a crossing with its midpoint rounded down to a whole millisecond. From a whole

@@ -1,0 +1,246 @@
+/* Mode B, the orbit the reader wants, worked out apart from the page:
+     - the orbit wanted is kept as heights above its body and angles to that body's own equator (the Earth's, or the Moon's about
+       the Moon: a "polar" lunar orbit is polar to the Moon, as the readout's inclination is), and turned into the solver's
+       TargetOrbit (radii, and angles in the planner's frame);
+     - where its handles are, and the orbit a handle dragged to a point gives (the scene finds the point, where the pointer's ray
+       meets that handle's plane);
+     - the presets;
+     - the transfers to it from the arc after the plan's last node, those whose burns all fall inside that arc, and the one
+       chosen flown with the whole plan (the Moon's sphere, the atmosphere), to say whether it really ends there. */
+import type { State, Vec3 } from '../types';
+import { BODIES, R_EARTH, R_MOON, SOI_MOON, type BodyId } from './bodies';
+import { elements, sample } from './conic';
+import { propagate } from './uv';
+import { applyDv } from './node';
+import { buildTrajectory, MOON_NEAREST, type EndKind, type PatchOptions, type PlanNode, type Start, type Trajectory } from './patched';
+import { afterLastNode } from './nodes';
+import { lunarPole } from './target';
+import { missOf, planTransfer, type Candidate, type TargetOrbit } from './transfer';
+import { add, cross, dot, norm, scale, sub, unit, wrap2pi } from './vec';
+
+const DEG = Math.PI / 180;
+
+export interface Wanted {
+  body: BodyId;
+  /** heights above the body, km (ha ≥ hp) */
+  hp: number;
+  ha: number;
+  /** radians, to the body's own equator: the inclination, the ascending node, the argument of periapsis */
+  i: number;
+  raan: number;
+  argp: number;
+}
+
+/* ---- the body's own frame --------------------------------------------------------------------------------------------- */
+
+export interface Frame { x: Vec3; y: Vec3; z: Vec3 }
+const EARTH_FRAME: Frame = { x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } };
+
+/** A body's own equatorial frame, as axes in the planner's frame. The Earth's is the planner's; the Moon's has its pole as z
+ *  (the IAU orientation at that instant, lunarPole) and, as x, the node of the lunar equator on the Earth's. */
+export function bodyFrame(body: BodyId, t: number): Frame {
+  if (body === 'earth') return EARTH_FRAME;
+  const z = lunarPole(t), x = unit(cross({ x: 0, y: 0, z: 1 }, z));
+  return { x, y: cross(z, x), z };
+}
+const out = (F: Frame, v: Vec3): Vec3 => add(add(scale(F.x, v.x), scale(F.y, v.y)), scale(F.z, v.z));
+const into = (F: Frame, v: Vec3): Vec3 => ({ x: dot(v, F.x), y: dot(v, F.y), z: dot(v, F.z) });
+
+/** The highest a wanted orbit may reach above its body, km. About the Earth, short of where the Moon's sphere can come (the Moon is
+ *  never nearer than 350,000 km, its sphere 66,183 km across that), so a transfer there meets no Moon; about the Moon, inside nine
+ *  tenths of its sphere. */
+export const ceiling = (body: BodyId): number => body === 'earth' ? MOON_NEAREST - SOI_MOON - R_EARTH : 0.9 * SOI_MOON - R_MOON;
+/** the same bound, as the radius the solver may take a bi-elliptic apoapsis to */
+export const rbMax = (body: BodyId): number => BODIES[body].R + ceiling(body);
+
+/** the orbit in its body's frame: its size and shape, its normal, node and periapsis directions, the radius at a true anomaly */
+function shape(w: Wanted) {
+  const B = BODIES[w.body], rp = B.R + w.hp, ra = B.R + Math.max(w.hp, w.ha);
+  const e = (ra - rp) / (ra + rp), p = rp * (1 + e);
+  const ci = Math.cos(w.i), si = Math.sin(w.i), cO = Math.cos(w.raan), sO = Math.sin(w.raan);
+  const node = { x: cO, y: sO, z: 0 };
+  const h = { x: sO * si, y: -cO * si, z: ci };
+  const W = cross(h, node);                                     // in the plane, 90° on from the node
+  const cw = Math.cos(w.argp), sw = Math.sin(w.argp);
+  const P = add(scale(node, cw), scale(W, sw)), Q = cross(h, P);
+  return { rp, ra, e, p, node, h, W, P, Q, r: (nu: number) => p / (1 + e * Math.cos(nu)) };
+}
+
+/** The solver's target: the radii, and the angles in the planner's frame (for the Moon, turned out of its own frame). */
+export function targetOf(w: Wanted, t: number): TargetOrbit {
+  const s = shape(w), F = bodyFrame(w.body, t);
+  const el = elements({ r: out(F, scale(s.P, s.rp)), v: out(F, scale(s.Q, Math.sqrt((1 + s.e) / s.rp))) }, 1);
+  return { rp: s.rp, ra: s.ra, i: el.i, raan: el.raan, argp: el.argp };
+}
+
+/** The orbit a state is on, as a wanted orbit about its body (an open one as the circle at its periapsis): where the ghost starts. */
+export function wantedOf(s: State, body: BodyId, t: number): Wanted {
+  const B = BODIES[body], F = bodyFrame(body, t);
+  const el = elements({ r: into(F, s.r), v: into(F, s.v) }, B.mu);
+  const hp = el.rp - B.R;
+  return { body, hp, ha: el.e < 1 ? el.ra - B.R : hp, i: el.i, raan: el.raan, argp: el.e < 1 ? el.argp : 0 };
+}
+
+/* ---- the handles --------------------------------------------------------------------------------------------------------- */
+
+export type TargetHandle = 'pe' | 'ap' | 'an' | 'tilt';
+
+export interface TargetGeometry {
+  /** where the handles are: km from the body's centre, planner frame */
+  pe: Vec3; ap: Vec3; an: Vec3; tilt: Vec3;
+  /** the plane each handle moves in, by its normal (all through the body's centre): Pe and Ap in the orbit's plane, the node in
+   *  the body's equator, the tilt point round the node line */
+  normal: Record<TargetHandle, Vec3>;
+  /** the ellipse, for drawing */
+  points: Vec3[];
+}
+
+/** Where the handles are: Pe and Ap at the apsides, the ascending node on the body's equator, the tilt point at the orbit's highest
+ *  above that equator (90° on from the node, where the inclination shows as height). A circle has no apsides: its Pe and Ap
+ *  handles are drawn 45° on from the node and opposite, so they lie apart from the node's and the tilt's (the convention that puts a
+ *  circle's periapsis at its node would lay Pe on the node's ring); the first drag of Pe gives the circle the apse line it is
+ *  dragged to. */
+export function geometry(w: Wanted, t: number, n = 256): TargetGeometry {
+  const s = shape(w), F = bodyFrame(w.body, t);
+  const at = (nu: number): Vec3 => scale(add(scale(s.P, Math.cos(nu)), scale(s.Q, Math.sin(nu))), s.r(nu));
+  const points: Vec3[] = [];
+  for (let k = 0; k < n; k++) points.push(out(F, at(2 * Math.PI * k / n)));
+  const orbit = out(F, s.h);
+  const apse = s.e > 0 ? 0 : Math.PI / 4;
+  return {
+    pe: out(F, at(apse)), ap: out(F, at(apse + Math.PI)), an: out(F, at(-w.argp)), tilt: out(F, at(Math.PI / 2 - w.argp)),
+    normal: { pe: orbit, ap: orbit, an: F.z, tilt: out(F, s.node) },
+    points
+  };
+}
+
+/** The wanted orbit with one handle dragged to the point q (km from the body's centre, planner frame; the scene puts q where the
+ *  pointer's ray meets that handle's plane).
+ *  - Pe: anywhere in the orbit's plane. Its distance is the periapsis (held between the surface and the apoapsis), its direction
+ *    the apse line.
+ *  - Ap: along the apse line, held between the periapsis and the ceiling.
+ *  - The node: round the body's equator.
+ *  - The tilt point: round the node line; its angle above the equator is the inclination (retrograde past 90°).
+ *  `snap` rounds heights to 10 km and angles to 1°. */
+export function dragTo(w: Wanted, h: TargetHandle, q: Vec3, t: number, snap = false): Wanted {
+  const s = shape(w), qb = into(bodyFrame(w.body, t), q), R = BODIES[w.body].R;
+  const H = (x: number) => snap ? Math.round(x / 10) * 10 : x, A = (x: number) => snap ? Math.round(x / DEG) * DEG : x;
+  if (h === 'pe') {
+    const qp = sub(qb, scale(s.h, dot(qb, s.h)));
+    return { ...w, hp: Math.min(w.ha, Math.max(0, H(norm(qp) - R))), argp: wrap2pi(A(Math.atan2(dot(qp, s.W), dot(qp, s.node)))) };
+  }
+  if (h === 'ap') {
+    /* a circle's Ap is drawn 45° on from the opposite of its node (geometry): dragged out, the ellipse takes its apse line there */
+    const circle = !(s.e > 0), P = circle ? unit(add(scale(s.P, Math.SQRT1_2), scale(s.Q, Math.SQRT1_2))) : s.P;
+    const ha = Math.max(w.hp, Math.min(ceiling(w.body), H(-dot(qb, P) - R)));
+    return { ...w, ha, argp: circle && ha > w.hp ? wrap2pi(w.argp + Math.PI / 4) : w.argp };
+  }
+  if (h === 'an') return { ...w, raan: wrap2pi(A(Math.atan2(qb.y, qb.x))) };
+  const m = { x: -s.node.y, y: s.node.x, z: 0 };                // the pole crossed with the node: in the equator, 90° on
+  return { ...w, i: Math.min(Math.PI, Math.max(0, A(Math.atan2(qb.z, dot(qb, m))))) };
+}
+
+/* ---- presets --------------------------------------------------------------------------------------------------------------- */
+
+export type PresetId = 'geo' | 'gto' | 'molniya' | 'sso' | 'deorbit' | 'graveyard' | 'lunar-polar' | 'lunar-equatorial';
+export const PRESETS_FOR: Record<BodyId, readonly PresetId[]> = {
+  earth: ['geo', 'gto', 'molniya', 'sso', 'deorbit', 'graveyard'],
+  moon: ['lunar-polar', 'lunar-equatorial']
+};
+/** geostationary height, km, and the graveyard's height 300 km above it */
+export const GEO_H = 35786, GRAVEYARD_H = GEO_H + 300;
+
+/** A preset, from the orbit the craft is on (`from`), whose plane it keeps where the preset does not set one; null when the preset
+ *  is not about from's body.
+ *  - GEO is 35,786 km over the equator, and the graveyard 300 km above it.
+ *  - GTO keeps the craft's periapsis and lifts the apoapsis to GEO's height in the craft's plane: one burn at periapsis.
+ *  - Molniya is 540 × 39,900 km at the critical 63.4°, its apoapsis over the north (ω 270°).
+ *  - A sun-synchronous circle is at the craft's mean height, at the inclination given (`sso`, which the console's planner finds
+ *    with SGP4's own node rate).
+ *  - "Bring it down" lowers the periapsis under the craft's apoapsis to 50 km: a de-orbit.
+ *  - About the Moon: 100 km circles, polar and equatorial to the lunar equator. */
+export function preset(id: PresetId, from: Wanted, sso?: { h: number; i: number } | null): Wanted | null {
+  const earth = from.body === 'earth';
+  switch (id) {
+    case 'geo': return earth ? { body: 'earth', hp: GEO_H, ha: GEO_H, i: 0, raan: 0, argp: 0 } : null;
+    case 'graveyard': return earth ? { body: 'earth', hp: GRAVEYARD_H, ha: GRAVEYARD_H, i: 0, raan: 0, argp: 0 } : null;
+    case 'gto': return earth && from.hp < GEO_H ? { ...from, ha: GEO_H } : null;
+    case 'molniya': return earth ? { body: 'earth', hp: 540, ha: 39900, i: 63.4 * DEG, raan: from.raan, argp: 270 * DEG } : null;
+    case 'sso': return earth && sso ? { body: 'earth', hp: sso.h, ha: sso.h, i: sso.i, raan: from.raan, argp: 0 } : null;
+    case 'deorbit': return earth && from.ha > 50 ? { ...from, hp: 50 } : null;
+    case 'lunar-polar': return !earth ? { body: 'moon', hp: 100, ha: 100, i: 90 * DEG, raan: from.raan, argp: 0 } : null;
+    case 'lunar-equatorial': return !earth ? { body: 'moon', hp: 100, ha: 100, i: 0, raan: 0, argp: 0 } : null;
+  }
+}
+
+/* ---- the transfer to it ------------------------------------------------------------------------------------------------------ */
+
+export interface Toward {
+  /** the arc the transfer leaves from: the first after the plan's last node */
+  arc: number;
+  t0: number;
+  t1: number;
+  target: TargetOrbit;
+  /** every candidate that arrives (flown two-body by the solver), cheapest first, with whether its burns all fall inside the arc it
+   *  leaves from (a burn past the arc's end, a re-entry or the end of the plan, is never given) */
+  candidates: { c: Candidate; fits: boolean }[];
+}
+
+/** The transfers from the arc after the plan's last node to the wanted orbit. Null when the plan has no arc there, or that arc is
+ *  about the other body: a trip between the Earth and the Moon is not an orbit transfer about one body. */
+export function toward(tr: Trajectory, w: Wanted): Toward | null {
+  const arc = afterLastNode(tr), g = tr.segments[arc];
+  if (!g || g.body !== w.body) return null;
+  const target = targetOf(w, g.t0);
+  const res = planTransfer(g.s0, g.t0, BODIES[g.body].mu, target, rbMax(g.body));
+  return {
+    arc, t0: g.t0, t1: g.t1, target,
+    candidates: res.candidates.map(c => ({ c, fits: c.burns.every(b => b.t >= g.t0 && b.t <= g.t1) }))
+  };
+}
+
+/** The transfer's own path, for drawing: each leg from one burn to the next, flown two-body as the solver flies its candidates (km
+ *  from the body's centre, `n` points a leg, evenly in true anomaly, so a long ellipse is as smooth at its periapsis as at its
+ *  apoapsis), and where each burn is given. A transfer of one burn has no leg: the orbit wanted is its whole result. */
+export function transferPath(s0: State, t0: number, mu: number, c: Candidate, n = 160): { legs: Vec3[][]; burns: Vec3[] } {
+  const legs: Vec3[][] = [], burns: Vec3[] = [];
+  let s = s0, t = t0;
+  for (let k = 0; k < c.burns.length; k++) {
+    const b = c.burns[k]!;
+    s = propagate(s, (b.t - t) / 1000, mu)!;
+    t = b.t;
+    burns.push({ ...s.r });
+    s = applyDv(s, b.dv);
+    const next = c.burns[k + 1];
+    if (!next) continue;
+    const el = elements(s, mu), at = elements(propagate(s, (next.t - t) / 1000, mu)!, mu);
+    let nu1 = at.nu;
+    if (el.e < 1) while (nu1 < el.nu) nu1 += 2 * Math.PI;
+    legs.push(sample(el, el.nu, nu1, n));
+  }
+  return { legs, burns };
+}
+
+export interface Flown {
+  /** every burn was given, and the arc after the last is on the wanted orbit */
+  reached: boolean;
+  /** every one of the candidate's burns was given (none fell past the plan's end) */
+  allBurned: boolean;
+  /** how the plan ends after it: an orbit reached and then a re-entry is a de-orbit */
+  ended: EndKind;
+  miss: Candidate['miss'] | null;
+}
+
+/** The plan with a candidate's burns added, flown as patched conics (the Moon's sphere, the atmosphere): whether the arc after its
+ *  last burn is about the target's body and on the wanted orbit, held as the solver holds its own candidates (within 1 km in the
+ *  apsides and a hundredth of a degree in the plane and apse line). What the plan does after that is `ended`'s to say. */
+export function flyToward(start: Start, nodes: readonly PlanNode[], c: Candidate, t: Toward, body: BodyId, opts: PatchOptions): Flown {
+  const tr = buildTrajectory(start, [...nodes, ...c.burns.map(b => ({ t: b.t, dv: { ...b.dv } }))], opts);
+  const burned = new Set(tr.segments.filter(g => g.end === 'node' && g.node !== null).map(g => g.node!));
+  const allBurned = c.burns.every((_, k) => burned.has(nodes.length + k));
+  const last = c.burns.length ? tr.segments.find(g => g.t0 === c.burns[c.burns.length - 1]!.t && g.t1 >= g.t0) : tr.segments[t.arc];
+  if (!last || last.body !== body) return { reached: false, allBurned, ended: tr.ended, miss: null };
+  const miss = missOf(last.s0, BODIES[body].mu, t.target);
+  const on = miss.rp < 1 && miss.ra < 1 && miss.plane < 1.75e-4 && miss.apse < 1.75e-4;
+  return { reached: allBurned && on, allBurned, ended: tr.ended, miss };
+}

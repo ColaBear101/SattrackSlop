@@ -7,6 +7,7 @@
   import CraftPanel from './components/CraftPanel.svelte';
   import OrbitReadout from './components/OrbitReadout.svelte';
   import NodePanel from './components/NodePanel.svelte';
+  import TargetPanel from './components/TargetPanel.svelte';
   import * as W from '../lib/text/mission/words';
 </script>
 
@@ -29,6 +30,7 @@
     <aside class="panel">
       <div class="readout"><OrbitReadout /></div>
       <NodePanel />
+      <TargetPanel />
       <CraftPanel />
       <p class="model">{W.MODEL_NOTE}</p>
       <p class="model credit">{W.IMAGERY}</p>

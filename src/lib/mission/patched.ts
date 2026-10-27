@@ -68,7 +68,7 @@ export interface PatchOptions {
 
 /** the Moon is never nearer than this (its least perigee is about 356,400 km), so an orbit whose apoapsis stays below it
  *  less the sphere's radius cannot meet the sphere and is not searched */
-const MOON_NEAREST = 350000;
+export const MOON_NEAREST = 350000;
 /** the Moon's speed about the Earth never reaches this, km/s, nor its acceleration this, km/s² (μE/356,000²) */
 const MOON_VMAX = 1.2;
 const MOON_ACC = 3.3e-6;

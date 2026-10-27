@@ -90,6 +90,12 @@ export function timeAtAnomaly(g: Segment, nu: number, from: number): number | nu
   return at <= g.t1 ? at : null;
 }
 
+/** The index of the first arc after the plan's last node (0 with no node): where a quick node or a transfer starts from. */
+export function afterLastNode(tr: Trajectory): number {
+  for (let i = tr.segments.length - 1; i >= 0; i--) if (tr.segments[i]!.end === 'node') return i + 1;
+  return 0;
+}
+
 /* ---- the quick nodes ------------------------------------------------------------------------------------------------------ */
 
 export type QuickKind = 'circularize-apo' | 'circularize-peri' | 'apo-to' | 'peri-to' | 'equator' | 'moon-plane';
@@ -111,9 +117,7 @@ export function quickNode(tr: Trajectory, kind: QuickKind, opts: { height?: numb
   { node: PlanNode; arc: number } | { refused: QuickRefusal } {
   const h = opts.height;
   if ((kind === 'apo-to' || kind === 'peri-to') && !(h !== undefined && Number.isFinite(h) && h >= 0)) return { refused: 'bad-height' };
-  const segs = tr.segments;
-  let from = 0;
-  for (let i = segs.length - 1; i >= 0; i--) if (segs[i]!.end === 'node') { from = i + 1; break; }
+  const segs = tr.segments, from = afterLastNode(tr);
   for (let i = from; i < segs.length; i++) {
     const g = segs[i]!, B = BODIES[g.body];
     let p: Placed | null = null;

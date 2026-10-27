@@ -3,7 +3,7 @@
    written with textContent, as the console's globe labels are. */
 import * as T from './three';
 
-export type LabelKind = 'body' | 'apsis' | 'event' | 'node';
+export type LabelKind = 'body' | 'apsis' | 'event' | 'node' | 'target';
 
 interface Item { el: HTMLSpanElement; at: T.Vector3; kind: LabelKind }
 
@@ -53,10 +53,20 @@ export class Labels {
       const on = this.#v.z < 1 && Math.abs(this.#v.x) <= 1.05 && Math.abs(this.#v.y) <= 1.05 && !behind(cam, it.at, ORIGIN, 1) &&
         (it.kind === 'body' || !behind(cam, it.at, moon, moonR));
       it.el.hidden = !on;
-      if (on) it.el.style.transform = `translate(${((this.#v.x + 1) / 2 * w).toFixed(1)}px, ${((1 - this.#v.y) / 2 * h).toFixed(1)}px)`;
+      if (!on) continue;
+      const x = (this.#v.x + 1) / 2 * w, y = (1 - this.#v.y) / 2 * h;
+      /* a label runs to the right of its point; one that would run past the view's right edge goes to its left (MapView's .flip) */
+      const flip = it.kind !== 'body' && x + GAP + widthOf(it.el.textContent ?? '') > w;
+      if (it.el.classList.contains('flip') !== flip) it.el.classList.toggle('flip', flip);
+      it.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` + (flip ? ' translateX(-100%)' : '');
     }
   }
 }
+
+/** a label's width from its text, without asking the page for a layout: MapView's .mlabel is 12 px IBM Plex Mono (0.6 em a
+ *  character) with 5 px of padding each side, set 8 px (a node's 10) right of its point */
+const widthOf = (text: string): number => text.length * 7.2 + 10;
+const GAP = 10;
 
 const ORIGIN = new T.Vector3();
 

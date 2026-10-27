@@ -21,7 +21,10 @@
  * A fault "caught" only by the time limit is reported as TIMEOUT and counts as WRONG: a check that hangs has not said what is
  * wrong, and a hang is a fault of its own in the planner, which the page would freeze on. (The first full run caught dv-units
  * that way; the hang was an endless halving in the Moon search, there before the mutant too.) So does UNCLEAR, a vitest run
- * that failed with no failed test in its JSON report (written to the scratch folder, vitest.json).
+ * that failed with no failed test in its JSON report (written to the scratch folder, vitest.json). Stopped at its first failure,
+ * vitest 5 can write the report before that failure is in it, and exit 1 over a report that says every test passed or is pending:
+ * then the tests are run again without --bail, to the end, and that report names the test (the first M4 run showed it, for
+ * fdot-sign and dv-units, which fail 26 tests and more run to the end). UNCLEAR is a run that fails even so and names nothing.
  *
  *   node verification/tools/mutate-mission.js --list            every mutant, and whether its anchor matches exactly once
  *   node verification/tools/mutate-mission.js                   the unmutated copy, then every mutant, one at a time (10 to 60 s each)
@@ -111,11 +114,19 @@ function vitestFailure(dir) {
 }
 /** null when everything passes, else where it first failed, and whether only the time limit stopped it */
 function check(dir) {
-  const vt = run([VITEST, 'run', 'tests/mission', '--reporter=dot', '--reporter=json', '--outputFile.json=vitest.json', '--pool=threads', '--bail=1'], dir);
+  const vargs = [VITEST, 'run', 'tests/mission', '--reporter=dot', '--reporter=json', '--outputFile.json=vitest.json', '--pool=threads'];
+  const vt = run([...vargs, '--bail=1'], dir);
   if (vt.timedOut) return { where: 'vitest: over ' + LIMIT_MS / 60000 + ' min', timeout: true };
   if (vt.code !== 0) {
     const f = vitestFailure(dir);
-    return f ? { where: 'vitest: ' + f.slice(0, 160) } : { where: `vitest exited ${vt.code} and its report has no failed test`, unclear: true };
+    if (f) return { where: 'vitest: ' + f.slice(0, 160) };
+    /* stopped at its first failure, vitest 5 can write its report before that failure is in it (the tests it had not finished
+       "pending", none failed, "success": true) and still exit 1: then the tests are run again to the end, and that report names it */
+    const all = run(vargs, dir);
+    if (all.timedOut) return { where: 'vitest, run to the end: over ' + LIMIT_MS / 60000 + ' min', timeout: true };
+    const g = all.code !== 0 ? vitestFailure(dir) : null;
+    if (g) return { where: 'vitest, run to the end: ' + g.slice(0, 160) };
+    if (all.code !== 0) return { where: `vitest exited ${all.code} and its report has no failed test`, unclear: true, out: all.out };
   }
   const b = run([path.join('scripts', 'build-shims.mjs')], dir);
   if (b.code !== 0) return { where: 'shim build failed' };
@@ -146,6 +157,8 @@ for (const m of LIST) {
     const ok = m.equivalent ? !caught : caught && !timeout && !unclear;
     if (!ok) wrong++;
     console.log(`  ${!caught ? 'SURVIVED' : timeout ? 'TIMEOUT ' : unclear ? 'UNCLEAR ' : 'CAUGHT  '}${ok ? '' : ' (!)'} ${m.id}${m.equivalent ? ' (equivalent)' : ''}${caught ? '   ' + res.where : ''}`);
+    /* what vitest said, when its report does not: an error outside every test (a module that throws as it loads, a worker lost) */
+    if (unclear) for (const line of res.out.split('\n').map(l => l.trimEnd()).filter(Boolean).slice(-14)) console.log('             | ' + line.slice(0, 200));
   } finally { remove(dir); }
 }
 console.log(`\n${wrong ? wrong + ' MUTANT(S) WRONG (a survivor, a fault only the time limit stopped (find the hang), or a run no test failed in)' : 'EVERY MUTANT AS EXPECTED'}  (${((Date.now() - t0) / 60000).toFixed(1)} min)`);

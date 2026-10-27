@@ -36,6 +36,7 @@ const mm = (a: M3, b: M3): M3 => [
   a[3] * b[0] + a[4] * b[3] + a[5] * b[6], a[3] * b[1] + a[4] * b[4] + a[5] * b[7], a[3] * b[2] + a[4] * b[5] + a[5] * b[8],
   a[6] * b[0] + a[7] * b[3] + a[8] * b[6], a[6] * b[1] + a[7] * b[4] + a[8] * b[7], a[6] * b[2] + a[7] * b[5] + a[8] * b[8]
 ];
+const tr = (m: M3): M3 => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 /* passive rotations of the axes (Vallado's ROT1, ROT2, ROT3) */
 const rot1 = (t: number): M3 => { const c = Math.cos(t), s = Math.sin(t); return [1, 0, 0, 0, c, s, 0, -s, c]; };
 const rot2 = (t: number): M3 => { const c = Math.cos(t), s = Math.sin(t); return [c, 0, -s, 0, 1, 0, s, 0, c]; };
@@ -58,6 +59,15 @@ export function j2000ToModMatrix(ms: number): M3 {
   const z = (2306.2181 * T + 1.09468 * T2 + 0.018203 * T3) * AS;
   const theta = (2004.3109 * T - 0.42665 * T2 - 0.041833 * T3) * AS;
   return mm(rot3(-z), mm(rot2(theta), rot3(-zeta)));
+}
+
+/** A body's own frame (x through its prime meridian, z its north pole) turned into the planner's frame at an instant, from
+ *  its IAU orientation: the pole's right ascension and declination and the prime meridian's angle W, radians, referred to
+ *  ICRF (src/lib/core/moon-body.ts gives the Moon's). ICRF → body-fixed is ROT3(W)·ROT1(90° − δ)·ROT3(90° + α), which
+ *  moon-body.ts's toFixed writes out, so body-fixed → planner is the precession times its transpose: a body-fixed b is M·b
+ *  here. The map view draws the Moon's face with it. */
+export function bodyFixedToModMatrix(o: { ra: number; dec: number; W: number }, ms: number): M3 {
+  return mm(j2000ToModMatrix(ms), tr(mm(rot3(o.W), mm(rot1(Math.PI / 2 - o.dec), rot3(Math.PI / 2 + o.ra)))));
 }
 
 export const rotate3 = mul;

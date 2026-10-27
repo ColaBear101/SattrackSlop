@@ -13,10 +13,13 @@ import { craftAt } from '../../lib/mission/patched';
 import { R_EARTH, R_MOON, SOI_MOON, GM_EARTH, GM_MOON } from '../../lib/mission/bodies';
 import { elements, sample, timeFromPeri, type Elements } from '../../lib/mission/conic';
 import { lunar, moonAt, moonPos, moonBody } from '../../lib/mission/ephem';
-import { j2000ToModMatrix } from '../../lib/mission/frames';
+import { bodyFixedToModMatrix } from '../../lib/mission/frames';
 import { Labels } from './labels';
 import { gstime } from 'satellite.js';
 import marbleUrl from '../../assets/globe/bluemarble-2048.jpg?url';
+/* the LROC WAC global mosaic, baked once from NASA Moon Trek by verification/tools/fetch-moon-map.js (its record:
+   verification/fixtures/moon-map.json); equirectangular, longitude 0 in the middle, the layout the sphere's UVs have */
+import moonMapUrl from '../../assets/mission/moon-lroc-wac-2048.jpg?url';
 
 const U = 1 / R_EARTH;
 const toScene = (v: Vec3): T.Vector3 => new T.Vector3(v.x * U, v.z * U, -v.y * U);
@@ -77,7 +80,13 @@ export class MissionScene {
     this.#earth = new T.Mesh(new T.SphereGeometry(1, 96, 64), new T.MeshPhongMaterial({ map: tex, shininess: 6 }));
     this.scene.add(this.#earth);
 
-    this.#moon = new T.Mesh(new T.SphereGeometry(R_MOON * U, 64, 48), new T.MeshPhongMaterial({ map: proceduralMoon(), shininess: 2 }));
+    const moonTex = new T.TextureLoader().load(moonMapUrl, () => this.request());
+    moonTex.encoding = T.sRGBEncoding;
+    moonTex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    /* the mosaic is the Moon's own reflectance, about 0.12, as dark as worn asphalt: it is lifted as a photograph's exposure
+       would lift it (a factor in linear light, the map itself untouched), so its maria and craters read in the view */
+    this.#moon = new T.Mesh(new T.SphereGeometry(R_MOON * U, 64, 48),
+      new T.MeshPhongMaterial({ map: moonTex, color: new T.Color(2.2, 2.2, 2.2), shininess: 2 }));
     this.#moon.matrixAutoUpdate = false;
     this.scene.add(this.#moon);
     this.#soi = new T.Mesh(new T.SphereGeometry(SOI_MOON * U, 48, 32),
@@ -215,20 +224,15 @@ export class MissionScene {
     this.labels.set('moon', 'Moon', ms, 'body');
   }
 
-  /** The Moon's face: the IAU orientation (body.js), which is referred to ICRF, precessed to the mean frame of date and
-   *  turned into the scene's axes. The sphere's own x axis is the prime meridian (the middle of the near side) and its y
-   *  axis the north pole, which is the body-fixed frame drawn with the scene's (x, z, −y). */
+  /** The Moon's face: its IAU orientation (moon-body.ts, after body.js) turned into the planner's frame by frames.ts's
+   *  bodyFixedToModMatrix (held to the classic toFixed and to the librations by tests/mission/pieces.test.ts), then into the
+   *  scene's axes. The sphere's own x axis is the prime meridian (the middle of the near side, and of the map) and its y axis
+   *  the north pole, which is the body-fixed frame drawn with the scene's (x, z, −y): S·M·Sᵀ. */
   #placeMoon(t: number, at: T.Vector3): void {
-    const o = moonBody().orientation(new Date(t));
-    /* body-fixed → ICRF: the transpose of Rz(W)·Rx(90° − dec)·Rz(90° + ra) */
-    const rz = (a: number) => new T.Matrix4().makeRotationZ(a), rx = (a: number) => new T.Matrix4().makeRotationX(a);
-    const toFixed = rz(-o.W).multiply(rx(-(Math.PI / 2 - o.dec))).multiply(rz(-(Math.PI / 2 + o.ra)));
-    const toIcrf = toFixed.clone().transpose();
-    const p = j2000ToModMatrix(t);
-    const P = new T.Matrix4().set(p[0], p[1], p[2], 0, p[3], p[4], p[5], 0, p[6], p[7], p[8], 0, 0, 0, 0, 1);
-    const S = new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
-    const R = S.clone().multiply(P).multiply(toIcrf).multiply(S.clone().transpose());
-    this.#moon.matrix.copy(R).setPosition(at);
+    const m = bodyFixedToModMatrix(moonBody().orientation(new Date(t)), t);
+    const M = new T.Matrix4().set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
+    const S = new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1), St = S.clone().transpose();
+    this.#moon.matrix.copy(S.multiply(M).multiply(St)).setPosition(at);
     this.#moon.matrixWorldNeedsUpdate = true;
   }
 
@@ -361,30 +365,3 @@ function arcPoints(g: Segment): { geo: Vec3; rel: Vec3 }[] {
 
 /** Greenwich mean sidereal time, radians: satellite.js's own (IAU 1982), as the console's globe turns by */
 const gmst = (ms: number): number => gstime(new Date(ms));
-
-/** a grey Moon with maria and craters painted in, until a real map is baked (the Moon pages' fallback did the same) */
-function proceduralMoon(): T.CanvasTexture {
-  const w = 512, h = 256, c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const x = c.getContext('2d')!;
-  x.fillStyle = '#9a9a96';
-  x.fillRect(0, 0, w, h);
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  /* the near side's maria, roughly where they are (longitude 0 is the middle of the image) */
-  const maria: [number, number, number][] = [[-15, 33, 22], [17, 28, 13], [31, 8, 12], [-57, 18, 26], [59, 17, 8], [-38, -21, 9], [-5, -8, 8], [24, 0, 8]];
-  x.fillStyle = 'rgba(70,70,72,0.75)';
-  for (const [lon, lat, r] of maria) {
-    x.beginPath();
-    x.ellipse((lon + 180) / 360 * w, (90 - lat) / 180 * h, r / 360 * w, r / 180 * h * 0.9, 0, 0, TWO_PI);
-    x.fill();
-  }
-  for (let k = 0; k < 420; k++) {
-    const px = rnd() * w, py = rnd() * h, r = 0.6 + rnd() * rnd() * 7;
-    x.fillStyle = `rgba(${rnd() < 0.5 ? '60,60,62' : '190,190,186'},${0.15 + rnd() * 0.25})`;
-    x.beginPath(); x.arc(px, py, r, 0, TWO_PI); x.fill();
-  }
-  const t = new T.CanvasTexture(c);
-  t.encoding = T.sRGBEncoding;
-  return t;
-}

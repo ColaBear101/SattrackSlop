@@ -86,7 +86,7 @@ A Maidenhead grid square (such as OK03gs) typed where a place name goes is resol
 
 What the page keeps, it keeps in your browser and nowhere else: the site you saved and your last few places, your theme, tab and globe surface, the AR view's settings, the pass list's filter, the spacecraft you watch, the orbits you designed, and the element sets and decay histories it fetched (each is used for a few hours, and kept until it is fetched again or forgotten). *Forget what this page stored*, at the foot of the page, removes all of it: the first press says what will go, the second removes it and reloads the page.
 
-The mission planner (`/mission.html`) asks for one thing: the current element set of the catalogue spacecraft you start a craft from, the console's own request through the same cache and the same three hours. It stores nothing of its own; it reads, and never changes, the orbits you designed in the console, and it loads the lunar orbiters' element sets from the lunar track console's own file.
+The mission planner (`/mission.html`) asks for one thing: the current element set of the catalogue spacecraft you start a craft from, the console's own request through the same cache and the same three hours. It stores nothing of its own; it reads, and never changes, the orbits you designed in the console, and it loads the lunar orbiters' element sets from the lunar track console's own file. Its two pictures, the Blue Marble and the Moon (the LRO Wide Angle Camera's global mosaic, baked once from NASA Moon Trek), are files of its own.
 
 The camera, motion sensors and your location are used only when you tap the button that needs them, and the page sends none of them anywhere. The camera's picture has one way out, and it is yours to use: *Snap*, in the AR and radar views, draws what the screen shows (the camera's picture, where there is one, with the sky and the radar) into one image, with a caption that carries the place's name and coordinates and the time, and hands it to your phone's share sheet or downloads it. The page sends that image nowhere; where it goes from the share sheet is your choice.
 
@@ -95,7 +95,7 @@ The camera, motion sensors and your location are used only when you tap the butt
 | | |
 |---|---|
 | `src/` | the console: `lib/` the maths and the sentences, `state/` the stores, `components/` the screens, `scene/` the 3D globe |
-| `mission.html`, `src/mission/`, `src/lib/mission/` | the mission planner: a page of its own with a build of its own (`vite.mission.config.ts`), and its maths |
+| `mission.html`, `src/mission/`, `src/lib/mission/` | the mission planner: a page of its own with a build of its own (`vite.mission.config.ts`), and its maths; its Moon in `src/assets/mission/`, baked by `npm run moon:map` |
 | `server/`, `shared/` | the optional cache API |
 | `data/` | the catalogue, the coastlines, the radio table, the magnetic model |
 | `public/` | the two Moon pages, as they always were |
@@ -133,8 +133,8 @@ rest. It needs no server of its own, though: `dist/` is static files, and the ca
 `server/` is optional. Every difference from the old page is listed, with its reason, in
 `CHANGES-FROM-LEGACY.md`. The Moon pages are the plain scripts they always were, in `public/`,
 copied to `dist/` as they are, and they still open from disk. The satellite catalogue, the
-coastlines, the Blue Marble imagery and the city lights, and the lunar ephemerides ship with the
-pages. What they fetch, and what happens without it:
+coastlines, the Blue Marble imagery and the city lights, the mission planner's Moon and the lunar
+ephemerides ship with the pages. What they fetch, and what happens without it:
 
 - **On load, from cdnjs, on the Moon pages only:** `three.js` r128 for their 3D views, which fall
   back to the flat map or the tables without it. They pin it by a Subresource Integrity hash as
@@ -150,7 +150,8 @@ pages. What they fetch, and what happens without it:
   three hours and a failure retried after five minutes (the embedded snapshot otherwise; never
   under `?tle=embedded`, which asks no one for an element set, the page's own API included). On
   the lunar track page, the LRO surface mosaic from NASA Moon Trek (a surface painted from the
-  feature list otherwise). The Earth–Moon page fetches nothing past the fonts and `three.js`.
+  feature list otherwise). The mission planner draws the same mosaic from a copy of its own, baked
+  once (`npm run moon:map`), and asks Moon Trek nothing. The Earth–Moon page fetches nothing past the fonts and `three.js`.
 - **Only when asked:** an object's element-set history for the decay forecast, from the page's own
   cache API, `/api/history/<n>`, if one answers as itself (see **Staying current**), and
   otherwise from CelesTrak's `graph-orbit-data.php`; a place-name search from Open-Meteo's
@@ -2442,6 +2443,31 @@ for byte what they are without the planner (all 57 files hashed against a build 
 maths, catalogue, element-set source, styles and UI pieces, and `npm run check:deps` refuses the other direction. It has a clock of
 its own, and its 3D view (three r128, with three's own OrbitControls) draws a frame only when something moved.
 
+##### The Moon it draws
+
+The surface is the LRO Wide Angle Camera's global morphology mosaic, 100 m a pixel (the LROC Team at Arizona State University;
+NASA/GSFC/Arizona State University, as LROC asks to be credited). It is archived in NASA's PDS and is in the public domain. NASA Moon
+Trek tiles it as the layer the lunar track console fetches each time it opens.
+
+`npm run moon:map` (`verification/tools/fetch-moon-map.js`) fetched Moon Trek's level 2 once: 32 tiles of 256 px, 1.6 MB. It
+stitched them in Chromium into one 2048 × 1024 equirectangular map, 745 KB, the size of the Earth the planner draws. It writes
+`src/assets/mission/moon-lroc-wac-2048.jpg`, and `verification/fixtures/moon-map.json` records the source, every tile's size and
+SHA-256, and the result's.
+
+Before it writes anything, the tool measures the map's mean brightness within 60° of the equator, and it refuses a map that is turned,
+upside down or mirrored. The maria make three halves darker:
+- the near side, 72.1 against the far side's 88.9;
+- the near side's north (Imbrium, Serenitatis, Frigoris), 64.8 against its south's 79.3;
+- the near side's west (Oceanus Procellarum), 67.7 against its east's 76.5.
+
+The map's own brightness is the Moon's, a reflectance of about 0.12, as dark as worn asphalt. The view lifts it as a photograph's
+exposure would, by a factor in linear light, and leaves the map untouched.
+
+The sphere is turned by the Moon's IAU rotation (`bodyFixedToModMatrix` in `src/lib/mission/frames.ts`, held to the lunar track
+console's own `toFixed`). Over a year its sub-Earth point stays within the librations: at most 7.90° in longitude and 6.84° in
+latitude, with a mean longitude of 0.01°. A screenshot checks the same thing by eye. The predicted places of the north pole, Mare
+Crisium and Mare Smythii on the drawn disc are where they appear.
+
 ##### The model
 
 **Patched conics.** Two-body arcs about the Earth or the Moon, handed from one to the other at the Moon's sphere of influence, the
@@ -2502,7 +2528,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
 
 ##### What is checked
 
-`tests/mission/` (52 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (56 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -2515,15 +2541,19 @@ drag, and the planner does not. The suite holds each of these inside its measure
   the climb, the bi-elliptic turn, a Molniya-like target and 300 random ones, each flown to land on its target.
 - **The quick nodes, and the aiming:** the B-plane identity, its refusal of an inclination the approach cannot give, and its
   budget counted from outside the solver.
+- **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
+  stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
+  orientation measured at the bake) and to its credit on the page.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 37 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 38 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
-- signs in Lambert and in the frames, radial out pointing in, g0 rounded, and a frame change skipped;
+- signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
+  meridian turned the wrong way;
 - the Moon search stepping too far, or taking an approach for a retreat;
 - no budget, no continuation, no B-plane, and the bi-elliptic threshold typed in.
 
-Each of the 36 is caught by a named test or suite check, in 2.9 minutes in all. The one marked equivalent goes through, as it
+Each of the 37 is caught by a named test or suite check, in 3.0 minutes in all. The one marked equivalent goes through, as it
 must: it inverts a first guess that the check after it corrects.
 
 A fault stopped only by the time limit counts as missed. The first full run "caught" one that way, and the hang behind it

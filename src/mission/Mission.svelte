@@ -29,6 +29,7 @@
       <div class="readout"><OrbitReadout /></div>
       <CraftPanel />
       <p class="model">{W.MODEL_NOTE}</p>
+      <p class="model credit">{W.IMAGERY}</p>
     </aside>
   </main>
 </div>
@@ -52,6 +53,7 @@
   .panel { overflow: auto; background: var(--panel); border-left: 1px solid var(--rule); }
   .readout { padding: var(--space-4); border-bottom: 1px solid var(--rule); }
   .model { margin: 0; padding: var(--space-4); font-size: var(--fs-0); color: var(--muted); line-height: var(--lh-body); }
+  .credit { padding-top: 0; }
   @media (max-width: 899px) {
     .mission { height: auto; min-height: 100dvh; }
     .body { grid-template-columns: minmax(0, 1fr); }

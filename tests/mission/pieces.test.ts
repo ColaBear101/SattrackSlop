@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { applyDv, dvComponents, dvVector, nodeFrame } from '../../src/lib/mission/node';
 import { burnSeconds, dvAvailable, exhaust, ledger, massAfter } from '../../src/lib/mission/rocket';
-import { j2000ToModMatrix, rotateState, rotateStateT, temeToModMatrix, centuriesTT } from '../../src/lib/mission/frames';
-import { lunar, moonAt, moonPos } from '../../src/lib/mission/ephem';
+import { bodyFixedToModMatrix, j2000ToModMatrix, rotate3, rotate3T, rotateState, rotateStateT, temeToModMatrix, centuriesTT } from '../../src/lib/mission/frames';
+import { lunar, moonAt, moonBody, moonPos } from '../../src/lib/mission/ephem';
 import { A_MOON, G0, GM_EARTH, GM_MOON, REENTRY_ALT, SOI_EARTH, SOI_MOON } from '../../src/lib/mission/bodies';
 import { Earth } from '../../src/lib/core/body';
 import * as satellite from 'satellite.js';
 import { cross, dot } from '../../src/lib/mission/vec';
-import { dist, mag, rng, worst } from './helpers';
+import { DEG, dist, mag, rng, worst } from './helpers';
 
 describe('the planner\'s constants', () => {
   it('are lunar.ts\'s DE440 pair, bit for bit, and give the spheres of influence their usual size', () => {
@@ -151,5 +151,30 @@ describe('frames', () => {
       expect(Math.abs(xTeme.y)).toBeLessThan(1e-8);
       expect(Math.abs(xTeme.z + dpsi * Math.sin(eps))).toBeLessThan(1e-8);
     }
+  });
+
+  it('turns the Moon\'s own frame into the planner\'s as moon-body.ts\'s toFixed undoes, and keeps its near side to the Earth within the librations', () => {
+    const body = moonBody(), R = rng(11), DAY = 86400_000;
+    let back = 0, lonMax = 0, latMax = 0;
+    for (let k = 0; k < 400; k++) {
+      const ms = T + k * 0.913 * DAY;                     // a year, in steps that do not keep time with the month
+      const o = body.orientation(new Date(ms));
+      const M = bodyFixedToModMatrix(o, ms);
+      expect(ortho(M)).toBeLessThan(1e-15);
+      /* a body-fixed vector, into the planner's frame, back to ICRF and through the classic toFixed: itself again */
+      const b = { x: R() - 0.5, y: R() - 0.5, z: R() - 0.5 };
+      back = Math.max(back, dist(body.toFixed(rotate3T(j2000ToModMatrix(ms), rotate3(M, b)), o), b) / mag(b));
+      /* the Earth from the Moon in the Moon's own axes, which is minus the Moon from the Earth: the sub-Earth point */
+      const m = rotate3T(M, moonPos(ms));
+      lonMax = Math.max(lonMax, Math.abs(Math.atan2(-m.y, -m.x)));
+      latMax = Math.max(latMax, Math.abs(Math.asin(-m.z / mag(m))));
+    }
+    expect(back).toBeLessThan(1e-14);
+    /* the optical librations, about ±7.9° in longitude and ±6.9° in latitude; a face fixed on the Earth would show neither,
+       and a wrong spin, pole or prime meridian far more */
+    expect(lonMax / DEG).toBeLessThan(8.5);
+    expect(lonMax / DEG).toBeGreaterThan(6);
+    expect(latMax / DEG).toBeLessThan(7.5);
+    expect(latMax / DEG).toBeGreaterThan(5.5);
   });
 });

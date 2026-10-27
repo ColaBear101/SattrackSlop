@@ -10,8 +10,9 @@
  * Before any fault, the copy is checked UNMUTATED: every test and the suite must pass there, or every mutant would be "caught" by
  * whatever the copy lacks (the first version of this tool forgot verification/package.json, which makes verification/ CommonJS, and
  * caught everything with the same failing test). Then, for each mutant, a scratch folder under the temp directory gets a copy of
- * src/lib, shared/, tests/mission, the test configs, verification/{package.json,lib,reference}, verify-mission.js, data/ and
- * scripts/build-shims.mjs, and a link to the shared node_modules; the fault goes into the COPY. Node runs vitest and the suite
+ * src/lib, shared/, tests/mission, the test configs, verification/{package.json,lib,reference}, verify-mission.js, data/,
+ * the Moon map and its record (src/assets/mission, verification/fixtures/moon-map.json) and scripts/build-shims.mjs, and a link
+ * to the shared node_modules; the fault goes into the COPY. Node runs vitest and the suite
  * directly (no shell between, and vitest on threads, so a time limit stops the whole run and leaves no process behind); vitest
  * stops at its first failure (--bail), so a fault one test catches is not kept waiting on another it makes slow. The folder is
  * deleted afterwards: the link first, on its own, and the rest only once the link is confirmed gone, so nothing can ever delete
@@ -72,6 +73,10 @@ function scratch() {
   fs.mkdirSync(path.join(dir, 'verification', 'suites'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'verification', 'suites', 'verify-mission.js'), path.join(dir, 'verification', 'suites', 'verify-mission.js'));
   copyDir(path.join(ROOT, 'data'), path.join(dir, 'data'));
+  /* the Moon map and its record, which tests/mission/moon-map.test.ts holds to each other */
+  copyDir(path.join(ROOT, 'src', 'assets', 'mission'), path.join(dir, 'src', 'assets', 'mission'));
+  fs.mkdirSync(path.join(dir, 'verification', 'fixtures'), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, 'verification', 'fixtures', 'moon-map.json'), path.join(dir, 'verification', 'fixtures', 'moon-map.json'));
   fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'scripts', 'build-shims.mjs'), path.join(dir, 'scripts', 'build-shims.mjs'));
   for (const f of ['vitest.config.ts', 'tsconfig.json', 'svelte.config.js', 'package.json']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));

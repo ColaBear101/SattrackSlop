@@ -9,6 +9,10 @@ export const BACK_TO_CONSOLE = 'Ground Track Console';
 export const BACK_SHORT = 'Console';
 export const BACK_TITLE = 'Back to the ground-track console';
 
+/** where the two pictures come from: both ship with the page, so drawing them asks nobody for anything */
+export const IMAGERY = 'The Earth is NASA’s Blue Marble. The Moon is the LRO Wide Angle Camera’s global mosaic, 100 m a pixel ' +
+  '(NASA/GSFC/Arizona State University), as NASA Moon Trek tiles it.';
+
 /** the model, said once near the view: what the drawn path is and what it leaves out */
 export const MODEL_NOTE = 'Patched conics, as Kerbal Space Program flies them: one body’s pull at a time, switched where the Moon’s ' +
   'sphere of influence begins. Burns are instantaneous. This page does not model the Earth’s bulge, drag above the ' +

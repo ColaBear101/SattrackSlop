@@ -34,6 +34,7 @@
     "planner": "node verification/suites/verify-planner.js",
     "advisor": "node verification/suites/verify-advisor.js",
     "mission": "node verification/suites/verify-mission.js",
+    "mission-ui": "node verification/suites/verify-mission-ui.js",
     "mutate:mission": "node verification/tools/mutate-mission.js",
     "evec": "node verification/suites/verify-evec.js",
     "custom": "node verification/suites/verify-custom.js",

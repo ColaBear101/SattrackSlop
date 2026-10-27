@@ -2431,8 +2431,9 @@ planner open among its states, at five viewports in both colour schemes.
 the Moon. A craft starts from a catalogue spacecraft (SGP4 on its current element set), a lunar orbiter of the lunar track
 console (its daily element sets from JPL Horizons), an orbit designed in the console's planner (read, never written) or an orbit
 of the reader's own, dragged into shape with sliders; it is given a dry mass, propellant, an engine's specific impulse and
-thrust, and the page draws its path and says what Δv the tank holds. Manoeuvre nodes, dragging the orbit wanted and trips to the
-Moon are being added (`CHANGES-FROM-LEGACY.md`, L69).
+thrust, and the page draws its path and says what Δv the tank holds. Manoeuvre nodes are placed on the path and shaped with KSP's
+handles or typed, and each says what its burn costs. Dragging the orbit wanted and trips to the Moon are being added
+(`CHANGES-FROM-LEGACY.md`, L69).
 
 ##### A page beside the console, not in it
 
@@ -2442,6 +2443,58 @@ and three between the pages and re-cut the console's chunks; as it is, the conso
 for byte what they are without the planner (all 57 files hashed against a build of `main`). The planner imports the console's
 maths, catalogue, element-set source, styles and UI pieces, and `npm run check:deps` refuses the other direction. It has a clock of
 its own, and its 3D view (three r128, with three's own OrbitControls) draws a frame only when something moved.
+
+The view draws the path as KSP's map view does, arc by arc in the colour of the body it is about, and after the first node in the
+planned colour. A lunar orbit is drawn about the Moon. Drawn as flown (each point with the Moon where it is when the craft passes),
+the Moon's own motion, 7,000 km in a low orbit's two hours, smears the loop into a coil beside the Moon. So a run of lunar orbits
+joined by nodes is drawn about one Moon:
+- where it is now, while the craft is in the run;
+- where it is at the run's start, before then, so the run meets the flyby that brought the craft in;
+- where it is at the run's end, after then.
+
+A flyby is drawn as flown, so it meets the Earth arcs it joins.
+
+##### Manoeuvre nodes
+
+A node is a burn at an instant on the path, given in the frame of the orbit there, as KSP gives it: prograde along the velocity,
+normal along the orbit's angular momentum, and radial out square to both, all in metres per second. A burn is instantaneous.
+
+- **Placing one.** A click on the drawn path puts a node at the next time the craft passes that point after the instant on screen,
+  so on an orbit drawn once and flown a hundred times it is the next pass. *Add a node* puts one at the instant on screen. A click
+  is a press that moved less than 5 px from where it went down. A node dragged slides along its arc, a revolution at a time,
+  between the node or event before it and the one after: it never jumps onto another body's arc or past another node.
+- **The handles.** The selected node has six, in KSP's colours: prograde and retrograde (yellow-green), normal and anti-normal
+  (violet), and radial out and in (cyan). The positive way is a disc and the negative a ring, each on a stalk 46 px long on screen
+  however far away the camera is. They are picked on screen, within 16 px of the pointer (26 px with a finger).
+  - Held out, a handle changes its component at a rate that grows as the square of the pull: nothing in the first 4 px, 100 m/s
+    each second at 64 px, and at most 2,000 m/s each second. *Fine*, or Shift, gives a tenth of that.
+  - A drag that starts on a handle or a node turns the camera controls off until the pointer is let go.
+  - `verification/suites/verify-mission-ui.js` holds the handles with the mouse in Chromium. How much a held handle adds depends
+    on the frames it is held for, so the suite checks what does not: the burn grows no faster than the law allows for the time
+    held (one run added 155.4 m/s in 1.05 s at 80 px, against the law's 169), a pull inside the dead zone adds nothing, fine mode
+    gives under a quarter, and the camera does not turn.
+- **Typed.** Every component and the instant (UTC) can be typed, and the instant moved by a minute or an orbit. This is also the
+  keyboard's way, since the handles are pointer only.
+- **What it costs.** The tank is drawn on by the nodes the plan reaches, in the order it reaches them. Each node shows:
+  - its Δv and its burn time, which starts half of it before the node, as KSP times a burn;
+  - the propellant used and left, and the mass and the Δv left;
+  - the orbit it leaves.
+
+  It also warns:
+  - a burn the tank cannot give says how many m/s short it is, and the path drawn after it is still the whole burn's;
+  - a burn longer than a tenth of an orbit says that an instantaneous impulse is a poor picture of it;
+  - a node before the plan's start, or past its end (a re-entry, an impact), is flown by nobody, and says so.
+- **Quick nodes.** These are:
+  - circularize at Ap or Pe;
+  - set Ap at the next Pe, or Pe at the next Ap, to a height;
+  - match the equator (the Earth's, or the Moon's about the Moon) or the Moon's orbit plane, at the next crossing.
+
+  Each is worked out in closed form on the first arc after the plan's last node that reaches its point before it ends. So a craft
+  sent to the Moon by a burn at perigee is circularized at its periselene. A quick node is never put at the very instant of the
+  node before it: an arc that starts at its own apse has its next one a revolution on.
+
+  Checked in the page, from the 300 km circle: *At Pe, set Ap to 35,786 km* then *Circularize at Ap* are 2,426 and 1,467 m/s,
+  Hohmann's two burns to the m/s, and the lunar probe's tank falls 1,062 m/s short of the second.
 
 ##### The Moon it draws
 
@@ -2528,7 +2581,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
 
 ##### What is checked
 
-`tests/mission/` (56 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (70 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -2541,19 +2594,33 @@ drag, and the planner does not. The suite holds each of these inside its measure
   the climb, the bi-elliptic turn, a Molniya-like target and 300 random ones, each flown to land on its target.
 - **The quick nodes, and the aiming:** the B-plane identity, its refusal of an inclination the approach cannot give, and its
   budget counted from outside the solver.
+- **The nodes** (`tests/mission/nodes.test.ts`):
+  - the handles' rate law (the dead zone, the square, the ceiling, fine mode's tenth), and each handle's component and sign;
+  - a click on an orbit flown many times (the next pass after the instant on screen), and a node dragged round and round (a
+    revolution at a time, held inside its arc);
+  - the quick nodes flown: circles, Hohmann, the equator and the Moon's plane, the refusals, the periselene after a TLI, and
+    never the very instant of the node before;
+  - the tank's account, taken in the order the plan reaches the nodes, each burn centred on its node.
+
+  In a browser, `verify-mission-ui.js` (27 checks) works them as a reader would: nodes added, typed, held by their handles, put on
+  the orbit by a click and slid along it, the quick nodes' Hohmann burns to the m/s, the tank's shortfall, the keyboard's way, and
+  nothing fetched from anyone else.
 - **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
   orientation measured at the bake) and to its credit on the page.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 38 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 47 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
   meridian turned the wrong way;
 - the Moon search stepping too far, or taking an approach for a retreat;
-- no budget, no continuation, no B-plane, and the bi-elliptic threshold typed in.
+- no budget, no continuation, no B-plane, and the bi-elliptic threshold typed in;
+- handles that grow in proportion to the pull, creep at rest or push the wrong way, a node that jumps a revolution when dragged
+  back, a quick node past its arc's end or at the very instant of the node before, a burn not centred, and the tank drawn on in
+  the wrong order.
 
-Each of the 37 is caught by a named test or suite check, in 3.0 minutes in all. The one marked equivalent goes through, as it
+Each of the 46 is caught by a named test or suite check, in 4.4 minutes in all. The one marked equivalent goes through, as it
 must: it inverts a first guess that the check after it corrects.
 
 A fault stopped only by the time limit counts as missed. The first full run "caught" one that way, and the hang behind it

@@ -31,6 +31,12 @@ export class Labels {
   /** move a label already set to a new point, keeping its text */
   move(id: string, at: T.Vector3): void { this.#items.get(id)?.at.copy(at); }
 
+  /** take one label away */
+  drop(id: string): void {
+    const it = this.#items.get(id);
+    if (it) { it.el.remove(); this.#items.delete(id); }
+  }
+
   clear(kind: LabelKind): void {
     for (const [id, it] of this.#items) if (it.kind === kind) { it.el.remove(); this.#items.delete(id); }
   }

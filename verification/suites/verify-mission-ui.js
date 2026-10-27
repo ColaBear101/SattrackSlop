@@ -1,0 +1,203 @@
+/*
+ * verify-mission-ui.js - the mission planner's page in a browser: its manoeuvre nodes as a reader works them.
+ *
+ * The maths behind every figure is checked in node (tests/mission, verify-mission.js); this checks that the page puts it in a
+ * reader's hands: a node added and typed, its handles held out, a click on the orbit, a node slid along it, the quick nodes, the
+ * tank's warnings, the keyboard's way through, and nothing fetched from anyone. The figures it reads off the page are worked
+ * out here apart from the planner (vis-viva, the rocket equation, Hohmann's two burns).
+ *
+ * The handles are held for real, with the mouse. How much a held handle adds depends on how many frames it is held for, so what is
+ * checked is what does not: the burn grows while a handle is held and no faster than the rate law allows for the time held, a pull
+ * inside the dead zone adds nothing, fine mode gives under a quarter of the same pull, the camera does not turn. The law's own
+ * numbers are tests/mission/nodes.test.ts's.
+ *
+ * The page's test facade (window.__mission: the scene, the plan, the clock) is installed only when window.__MISSION_TEST__ is set
+ * before the page loads; the scene's testPoints() says where the nodes, the handles and the drawn path are on screen.
+ *
+ *   npm run build:site && node verification/suites/verify-mission-ui.js        (npm run mission-ui)
+ */
+'use strict';
+const H = require('../lib/harness');
+
+if (H.targetName() !== 'new') {
+  console.error('verify-mission-ui checks the rebuilt repository (the old page had no mission planner): GT_TARGET=new');
+  process.exit(2);
+}
+
+let fails = 0;
+const chk = (name, ok, detail) => {
+  if (!ok) fails++;
+  console.log((ok ? '  PASS  ' : '  FAIL  ') + name + (detail !== undefined && detail !== '' ? '   ' + detail : ''));
+};
+const num = s => parseFloat(String(s).replace(/,/g, ''));
+
+/* the craft every check starts from: the page's default, a 300 km circle, and its default engine (the lunar probe) */
+const MU = 398600.435507, RE = 6378.137, G0 = 9.80665;
+const R0 = RE + 300, VC = Math.sqrt(MU / R0), M0 = 1500, ISP = 315, F = 440, C = ISP * G0;
+/* the rate law's ceiling for a pull (nodes.ts: 100 m/s each second at 60 px past a 4 px dead zone, as the square) */
+const rateAt = px => Math.min(2000, 100 * (Math.max(0, px - 4) / 60) ** 2);
+
+(async () => {
+  const srv = await H.up({ target: 'new' });
+  const { chromium } = H.playwright({ testFlag: false });
+  const browser = await chromium.launch({ args: H.GL_ARGS });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => { window.__MISSION_TEST__ = true; });
+  const page = await ctx.newPage();
+  const errs = [], away = new Set();
+  page.on('pageerror', e => errs.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin !== srv.origin) away.add(u.hostname); });
+  await page.goto(srv.url('mission.html'), { waitUntil: 'load' });
+  await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+  await page.waitForTimeout(600);
+
+  const pts = () => page.evaluate(() => window.__mission.scene.testPoints());
+  const plan = () => page.evaluate(() => { const p = window.__mission.plan; return { nodes: p.nodes.map(n => ({ id: n.id, t: n.t, dv: { ...n.dv } })), selected: p.selected }; });
+  const text = async sel => (await page.locator(sel).count()) ? page.locator(sel).first().innerText() : '';
+  const box = await page.locator('#mvcanvas').boundingBox();
+  const at = p => ({ x: box.x + p.x, y: box.y + p.y });
+  const camera = () => page.evaluate(() => window.__mission.scene.camera.position.toArray());
+  /* hold a handle out `pull` px along its stalk for `ms`, the mouse moved there in eight steps; returns how long it was held */
+  const hold = async (h, node, pull, ms) => {
+    const len = Math.hypot(h.x - node.x, h.y - node.y), d = { x: (h.x - node.x) / len, y: (h.y - node.y) / len }, a = at(h);
+    await page.mouse.move(a.x, a.y);
+    const t0 = Date.now();
+    await page.mouse.down();
+    for (let k = 1; k <= 8; k++) await page.mouse.move(a.x + d.x * pull * k / 8, a.y + d.y * pull * k / 8);
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+    const held = (Date.now() - t0) / 1000;
+    await page.waitForTimeout(150);
+    return held;
+  };
+
+  console.log('\n1. a node added and typed');
+  await page.click('#mvaddnode');
+  await page.waitForTimeout(250);
+  let s = await plan(), P = await pts();
+  chk('Add a node puts one node in the plan, selected, drawn with six handles', s.nodes.length === 1 && s.selected === s.nodes[0].id && P.nodes.length === 1 && P.handles.length === 6,
+    `${s.nodes.length} node(s), ${P.nodes.length} drawn, ${P.handles.length} handles`);
+  await page.fill('#mvdv-p', '500');
+  await page.press('#mvdv-p', 'Tab');
+  await page.waitForTimeout(250);
+  const v = VC + 0.5, a = 1 / (2 / R0 - v * v / MU), apWant = 2 * a - R0 - RE;
+  const used = M0 * (1 - Math.exp(-500 / C)), secs = used * C / F;
+  chk('typed 500 m/s prograde, the node reads 500 m/s', (await text('#mvnodedv')) === '500 m/s', await text('#mvnodedv'));
+  chk('and the orbit it leaves has the apoapsis vis-viva gives', Math.abs(num(await text('#mvafterap')) - apWant) <= 1, `${await text('#mvafterap')} against ${apWant.toFixed(1)} km`);
+  const burn = await text('#mvburn');
+  chk('its burn time is the rocket equation\'s, started half of it before the node', burn.startsWith(Math.round(secs).toLocaleString('en-US') + ' s, from ' + Math.round(secs / 2).toLocaleString('en-US') + ' s before'), burn);
+  chk('and the Δv left is the tank\'s less it', Math.abs(num(await text('#mvdvleft')) - (C * Math.log(M0 / 600) - 500)) <= 1, await text('#mvdvleft'));
+
+  console.log('\n2. the handles, held out');
+  P = await pts();
+  const node = P.nodes[0], hp = id => P.handles.find(h => h.id === id);
+  const cam0 = await camera();
+  let before = (await plan()).nodes[0].dv;
+  await hold(hp('prograde'), node, 3, 500);
+  let now = (await plan()).nodes[0].dv;
+  chk('held inside the dead zone, a handle adds nothing', now.p === before.p, `${before.p} -> ${now.p}`);
+  const held = await hold(hp('prograde'), node, 80, 900);
+  now = (await plan()).nodes[0].dv;
+  const coarse = now.p - before.p;
+  chk('held 80 px out, prograde grows, and no faster than the rate law allows for the time held', coarse > 0 && coarse <= rateAt(80) * held * 1.05,
+    `+${coarse.toFixed(1)} m/s in ${held.toFixed(2)} s (at most ${(rateAt(80) * held).toFixed(0)})`);
+  chk('the others stay put', now.n === before.n && now.r === before.r);
+  chk('the camera did not turn while a handle was held', (await camera()).every((x, k) => Math.abs(x - cam0[k]) < 1e-9));
+  chk('the typed field follows the handle', Math.abs(num(await page.inputValue('#mvdv-p')) - now.p) < 0.06, await page.inputValue('#mvdv-p'));
+  await page.check('#mvfine');
+  P = await pts();
+  before = now;
+  await hold(P.handles.find(h => h.id === 'prograde'), P.nodes[0], 80, 900);
+  now = (await plan()).nodes[0].dv;
+  chk('Fine: the same pull for the same time gives under a quarter of it', now.p - before.p > 0 && now.p - before.p < coarse / 4, `+${(now.p - before.p).toFixed(1)} m/s against +${coarse.toFixed(1)}`);
+  await page.uncheck('#mvfine');
+  P = await pts();
+  for (const [id, k, sign] of [['retrograde', 'p', -1], ['antinormal', 'n', -1], ['radialOut', 'r', 1]]) {
+    const h = P.handles.find(x => x.id === id), n0 = P.nodes[0];
+    if (!h || Math.hypot(h.x - n0.x, h.y - n0.y) < 8) { console.log(`        (${id} points at the camera: not pulled)`); continue; }
+    before = (await plan()).nodes[0].dv;
+    await hold(h, n0, 70, 500);
+    now = (await plan()).nodes[0].dv;
+    chk(`${id} moves ${k} ${sign > 0 ? 'up' : 'down'}`, sign * (now[k] - before[k]) > 5, `${before[k].toFixed(1)} -> ${now[k].toFixed(1)} m/s`);
+    P = await pts();
+  }
+
+  console.log('\n3. the orbit clicked, and a node slid along it');
+  P = await pts();
+  const n1 = P.nodes[0];
+  const far = P.path.map(p => ({ p, d: Math.hypot(p.x - n1.x, p.y - n1.y) })).filter(x => x.d > 120).sort((x, y) => x.d - y.d)[0];
+  if (!far) chk('a point of the orbit away from the node is on screen', false);
+  else {
+    const c = at(far.p);
+    await page.mouse.click(c.x, c.y);
+    await page.waitForTimeout(250);
+    s = await plan();
+    chk('a click on the orbit puts a second node there, selected', s.nodes.length === 2 && s.selected === s.nodes[1].id, `${s.nodes.length} nodes`);
+    const t0 = s.nodes[1]?.t;
+    P = await pts();
+    const n2 = s.nodes[1] && P.nodes.find(n => n.id === s.nodes[1].id);
+    const near = n2 && P.path.map(p => ({ p, d: Math.hypot(p.x - n2.x, p.y - n2.y) })).filter(x => x.d > 40 && x.d < 140).sort((x, y) => x.d - y.d)[0];
+    if (!n2 || !near) chk('the second node, and a point of the orbit near it, are on screen', false);
+    else {
+      const b0 = at(n2), b1 = at(near.p);
+      await page.mouse.move(b0.x, b0.y); await page.mouse.down();
+      for (let k = 1; k <= 10; k++) await page.mouse.move(b0.x + (b1.x - b0.x) * k / 10, b0.y + (b1.y - b0.y) * k / 10);
+      await page.mouse.up(); await page.waitForTimeout(250);
+      const t1 = (await plan()).nodes[1].t;
+      chk('dragged along the orbit, the node moves in time, and only it', Math.abs(t1 - t0) > 30_000 && (await plan()).nodes[0].t === s.nodes[0].t, `${((t1 - t0) / 1000).toFixed(0)} s`);
+    }
+    const sel0 = (await plan()).selected;
+    const blank = at({ x: 40, y: box.height - 120 });
+    await page.mouse.click(blank.x, blank.y);
+    await page.waitForTimeout(200);
+    chk('a click on empty sky selects no node', sel0 !== null && (await plan()).selected === null);
+  }
+
+  console.log('\n4. the quick nodes: a Hohmann climb to geostationary height, and a tank it overruns');
+  await page.click('text=Delete all nodes');
+  await page.fill('.q input >> nth=0', '35786');
+  await page.click('#mvq-apo-to');
+  await page.waitForTimeout(250);
+  const RG = RE + 35786, h1 = (Math.sqrt(MU * (2 / R0 - 2 / (R0 + RG))) - VC) * 1000, h2 = (Math.sqrt(MU / RG) - Math.sqrt(MU * (2 / RG - 2 / (R0 + RG)))) * 1000;
+  chk('At Pe, set Ap to 35,786 km is Hohmann\'s first burn', Math.abs(num(await text('#mvnodedv')) - h1) <= 1 && Math.abs(num(await text('#mvafterap')) - 35786) <= 1,
+    `${await text('#mvnodedv')} (want ${h1.toFixed(0)}), Ap ${await text('#mvafterap')}`);
+  await page.click('#mvq-circularize-apo');
+  await page.waitForTimeout(250);
+  chk('Circularize at Ap is its second, and leaves a circle at that height', Math.abs(num(await text('#mvnodedv')) - h2) <= 1 && Math.abs(num(await text('#mvafterpe')) - 35786) <= 1,
+    `${await text('#mvnodedv')} (want ${h2.toFixed(0)}), Pe ${await text('#mvafterpe')}`);
+  const tank = C * Math.log(M0 / 600), left = tank - h1;
+  const shortTxt = await text('#mvshort'), shortBy = num((shortTxt.match(/([\d,]+) m\/s short/) || [])[1]);
+  chk('the lunar probe\'s tank cannot give both: the second says how short, as the rocket equation does', Math.abs(shortBy - (h2 - left)) <= 1, `${shortTxt.slice(0, 60)} (want ${(h2 - left).toFixed(0)} m/s)`);
+  chk('and the total says so, against the tank', (await text('.nodes .note.mono.bad')).includes('of 2,831 m/s'), await text('.nodes .note.mono'));
+  await page.click('#mvq-equator'); await page.waitForTimeout(150);
+  await page.click('#mvq-equator'); await page.waitForTimeout(150);
+  chk('Match the equator twice: the second is refused, the orbit is in that plane already', (await text('#mvquickmsg')).includes('in that plane already'), await text('#mvquickmsg'));
+  const count = (await plan()).nodes.length;
+  await page.click('text=Delete this node');
+  chk('Delete this node takes the selected one away', (await plan()).nodes.length === count - 1);
+
+  console.log('\n5. the keyboard\'s way');
+  await page.click('text=Delete all nodes');
+  await page.focus('#mvaddnode');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  await page.focus('#mvdv-n');
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('-250');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(250);
+  s = await plan();
+  chk('Enter on Add a node, then a typed normal of −250 m/s: a node with that burn', s.nodes.length === 1 && s.nodes[0].dv.n === -250 && (await text('#mvnodedv')) === '250 m/s', JSON.stringify(s.nodes[0]?.dv));
+  await page.fill('#mvnodetime', 'not a time');
+  await page.press('#mvnodetime', 'Tab');
+  chk('a time that cannot be read is refused, and says how to write one', (await text('[role=alert]')).includes('2026-10-28 14:05:00'), await text('[role=alert]'));
+
+  console.log('\n6. the page');
+  chk('no errors on the page', errs.length === 0, errs.join(' | '));
+  chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
+  await browser.close();
+  await srv.close();
+  console.log(fails ? `\n${fails} CHECK(S) FAILED` : '\nALL CHECKS PASS');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e && e.stack || e); process.exit(1); });

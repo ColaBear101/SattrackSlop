@@ -105,6 +105,74 @@ export const ENDS = {
   node: 'a manoeuvre'
 } as const;
 
+/* ---- manoeuvre nodes -------------------------------------------------------------------------------------------------------- */
+export const NODES = 'Manoeuvre nodes';
+export const NODES_HINT = 'Click the orbit to put a node there, then drag its handles out: the further you pull, the faster the burn ' +
+  'grows. Shift, or Fine, gives a tenth of the rate. A node dragged slides along its orbit. Every figure can be typed instead.';
+export const LEGEND = [
+  { axis: 'p', text: 'prograde ● and retrograde ○' },
+  { axis: 'n', text: 'normal ● and anti-normal ○' },
+  { axis: 'r', text: 'radial out ● and in ○' }
+] as const;
+export const ADD_NODE = 'Add a node';
+export const ADD_NODE_TITLE = 'A node at the instant on screen, with no burn yet';
+export const FINE = 'Fine';
+export const FINE_TITLE = 'Every handle at a tenth of its rate';
+export const CLEAR_NODES = 'Delete all nodes';
+export const NODES_NONE = 'No nodes yet: the path drawn is the orbit the craft is on.';
+export const nodeName = (k: number) => `Node ${k}`;
+export const nodeLabel = (k: number, dv: number) => `${nodeName(k)} · ${Math.round(dv).toLocaleString('en-US')} m/s`;
+export const DV_FIELDS = {
+  p: { label: 'Prograde', unit: 'm/s', title: 'Along the velocity; negative is retrograde' },
+  n: { label: 'Normal', unit: 'm/s', title: 'Along the orbit’s angular momentum; negative is anti-normal' },
+  r: { label: 'Radial out', unit: 'm/s', title: 'Away from the body, square to the velocity; negative is radial in' }
+} as const;
+export const NODE_TIME = 'At, UTC';
+export const NODE_TIME_BAD = 'A time is written as 2026-10-28 14:05:00, in UTC.';
+export const tPlus = (s: string) => `T+${s}`;
+export const SHIFT = { minus: '−1 min', plus: '+1 min', minusOrbit: '−1 orbit', plusOrbit: '+1 orbit' } as const;
+export const GO_TO_BURN = 'Go to the burn';
+export const GO_TO_BURN_TITLE = 'Put the instant on screen where the burn starts';
+export const DELETE_NODE = 'Delete this node';
+export const BURN = {
+  dv: 'Δv', time: 'Burn time', fuel: 'Propellant', mass: 'Mass after', left: 'Δv left', after: 'Orbit after the burn'
+} as const;
+export const burnTime = (s: number) => !Number.isFinite(s) ? 'never: the engine gives no thrust'
+  : `${s < 100 ? s.toFixed(1) : Math.round(s).toLocaleString('en-US')} s, from ${s / 2 < 100 ? (s / 2).toFixed(1) : Math.round(s / 2).toLocaleString('en-US')} s before the node`;
+export const fuelSay = (used: number, left: number) => `${Math.round(used).toLocaleString('en-US')} kg used, ${Math.round(left).toLocaleString('en-US')} kg left`;
+export const short = (dv: number) => `The tank cannot give this burn: it is ${Math.round(dv).toLocaleString('en-US')} m/s short. ` +
+  'The path drawn after it is the whole burn’s.';
+export const LONG_BURN = 'This burn lasts more than a tenth of an orbit. A burn that long bends the path while it burns, which an ' +
+  'instantaneous impulse leaves out.';
+export const NOT_REACHED = {
+  before: 'This node is before the plan starts, so it is not flown.',
+  after: (why: string) => `The plan ends before this node (${why}), so it is not flown.`
+};
+export const total = (dv: number, tank: number) => `All burns: ${Math.round(dv).toLocaleString('en-US')} m/s, of ` +
+  `${Math.round(tank).toLocaleString('en-US')} m/s in the tank.`;
+export const AFTER_READ = { pe: 'Pe', ap: 'Ap', inc: 'Inclination', incMoon: 'Inclination to the lunar equator', period: 'Period' } as const;
+
+/* ---- quick nodes ------------------------------------------------------------------------------------------------------------ */
+export const QUICK = 'Quick nodes';
+export const QUICK_NOTE = 'Each goes after the plan’s last node, on the first arc that reaches its point, about the Moon too.';
+export const QUICK_KINDS = {
+  'circularize-apo': 'Circularize at Ap',
+  'circularize-peri': 'Circularize at Pe',
+  'apo-to': 'At Pe, set Ap to',
+  'peri-to': 'At Ap, set Pe to',
+  equator: 'Match the equator',
+  'moon-plane': 'Match the Moon’s orbit plane'
+} as const;
+export const QUICK_TITLES = {
+  equator: 'At the next crossing of the equator of the body the orbit is about: the Earth’s, or the Moon’s',
+  'moon-plane': 'At the next crossing of the plane of the Moon’s orbit, about the Earth'
+} as const;
+export const QUICK_REFUSED = {
+  'none-ahead': 'No such point lies on the plan after its last node.',
+  'in-plane': 'The orbit is in that plane already.',
+  'bad-height': 'A height is 0 km or more.'
+} as const;
+
 /* ---- time ------------------------------------------------------------------------------------------------------------------ */
 export const TIME = 'Time';
 export const PLAY = 'Play';

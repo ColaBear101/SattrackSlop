@@ -3,7 +3,7 @@
    OrbitControls is three's own, from its examples. */
 export {
   AmbientLight, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DirectionalLight,
-  DoubleSide, Group, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial,
+  DoubleSide, Group, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial,
   PerspectiveCamera, Points, PointsMaterial, Quaternion, Raycaster, Scene, SphereGeometry, TextureLoader, Vector2, Vector3,
   WebGLRenderer, sRGBEncoding
 } from 'three';

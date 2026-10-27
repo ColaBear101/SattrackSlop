@@ -6,6 +6,7 @@
   import TimeBar from './components/TimeBar.svelte';
   import CraftPanel from './components/CraftPanel.svelte';
   import OrbitReadout from './components/OrbitReadout.svelte';
+  import NodePanel from './components/NodePanel.svelte';
   import * as W from '../lib/text/mission/words';
 </script>
 
@@ -27,6 +28,7 @@
     </section>
     <aside class="panel">
       <div class="readout"><OrbitReadout /></div>
+      <NodePanel />
       <CraftPanel />
       <p class="model">{W.MODEL_NOTE}</p>
       <p class="model credit">{W.IMAGERY}</p>

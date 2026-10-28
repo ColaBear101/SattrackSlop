@@ -1,4 +1,5 @@
-/* The two bodies the mission planner flies around, and the constants every one of its numbers comes from.
+/* The two bodies the mission planner flies around, the constants every one of its numbers comes from, and the record each body
+   of a sky (sky.ts) is.
 
    One pair of gravitational parameters for the whole page: the DE440 values the lunar ephemeris already carries
    (public/moon/lunar.js, ported as src/lib/core/lunar.ts), so the Moon the planner flies to and the Moon it flies with
@@ -31,9 +32,29 @@ export const SOI_EARTH = AU * Math.pow(GM_EARTH / GM_SUN, 0.4);
 
 export type BodyId = 'earth' | 'moon';
 
-export interface MissionBody {
-  id: BodyId;
+/** How the arcs about a body's parent search for the body's sphere (patched.ts, searchChild): bounds on where the body can be
+ *  and how it moves about its parent, each holding at every instant a plan can fly. The search's safe step rests on them, so a
+ *  bound too tight lets it step over an entry. */
+export interface ChildSearch {
+  /** km from the parent's centre: the body is never nearer than `nearest`, nor farther than `farthest` (Infinity: no bound), so an
+   *  arc whose radii stay below nearest less the sphere's radius, or above farthest plus it, cannot meet the sphere and is not searched */
+  nearest: number;
+  farthest: number;
+  /** the body's speed about its parent never reaches `vmax`, km/s, nor its acceleration `acc`, km/s² */
+  vmax: number;
+  acc: number;
+  /** s, the search's least step: at most a tenth of the time the sphere's diameter takes to pass at the craft's speed, so nothing
+   *  passes through the sphere within one */
+  minStep: number;
+  /** km: how far inside the sphere a start on its edge on the way out may be put by rounding and still be on its edge */
+  edge: number;
+}
+
+export interface MissionBody<Id extends string = BodyId> {
+  id: Id;
   name: string;
+  /** the body in whose sphere this one's sits, or null for the root of its sky: an arc leaving the root's sphere escapes */
+  parent: Id | null;
   mu: number;
   /** surface radius, km */
   R: number;
@@ -41,8 +62,30 @@ export interface MissionBody {
   soi: number;
   /** radius below which a trajectory ends: the re-entry line for the Earth, the surface for the Moon */
   floor: number;
+  /** what the floor is: the top of an atmosphere (an arc down to it re-enters) or the ground (an arc down to it hits) */
+  floorKind: 'atmosphere' | 'surface';
+  /** how its parent's arcs search for its sphere: every body but its sky's root has one */
+  search?: ChildSearch;
 }
 
-export const EARTH: MissionBody = { id: 'earth', name: 'Earth', mu: GM_EARTH, R: R_EARTH, soi: SOI_EARTH, floor: R_EARTH + REENTRY_ALT };
-export const MOON: MissionBody = { id: 'moon', name: 'Moon', mu: GM_MOON, R: R_MOON, soi: SOI_MOON, floor: R_MOON };
+/** the Moon is never nearer than this (its least perigee is about 356,400 km), so an orbit whose apoapsis stays below it
+ *  less the sphere's radius cannot meet the sphere and is not searched */
+export const MOON_NEAREST = 350000;
+/* How the Earth's arcs search for the Moon's sphere: the bounds the search had before the planner had a tree, as they were. No
+   farthest bound (the Moon's greatest apogee is about 406,700 km): one would leave unsearched the arcs that stay beyond it, whose
+   closest approach to the Moon the planner reports. */
+const MOON_SEARCH: ChildSearch = {
+  nearest: MOON_NEAREST,
+  farthest: Infinity,
+  /** the Moon's speed about the Earth never reaches this, km/s, nor its acceleration this, km/s² (μE/356,000²) */
+  vmax: 1.2,
+  acc: 3.3e-6,
+  /** the sphere is 132,000 km across, so nothing passes through it this fast */
+  minStep: 30,
+  /** a metre: the change of centre and the radius solved on the arc leave under a millimetre */
+  edge: 1e-3
+};
+
+export const EARTH: MissionBody = { id: 'earth', name: 'Earth', parent: null, mu: GM_EARTH, R: R_EARTH, soi: SOI_EARTH, floor: R_EARTH + REENTRY_ALT, floorKind: 'atmosphere' };
+export const MOON: MissionBody = { id: 'moon', name: 'Moon', parent: 'earth', mu: GM_MOON, R: R_MOON, soi: SOI_MOON, floor: R_MOON, floorKind: 'surface', search: MOON_SEARCH };
 export const BODIES: Readonly<Record<BodyId, MissionBody>> = { earth: EARTH, moon: MOON };

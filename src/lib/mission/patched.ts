@@ -1,25 +1,27 @@
 /* The trajectory as patched conics, the way Kerbal Space Program flies it: a two-body arc about one body at a time,
-   handed from the Earth to the Moon where the craft enters the Moon's sphere of influence and back where it leaves,
-   with the impulses of the manoeuvre nodes applied at their instants.
+   handed from a body to one of its children (the Earth to the Moon) where the craft enters the child's sphere of influence
+   and back where it leaves, with the impulses of the manoeuvre nodes applied at their instants. The bodies are a sky's
+   (sky.ts): the Earth and its Moon, unless the plan names another.
 
    Each arc runs from its start to the first of: the next node; the floor (the Earth's 120 km re-entry line, the Moon's
-   surface); the edge of its body's sphere of influence (leaving the Moon's, or leaving the Earth's, where the Sun would
-   take over and the planner stops); entering the Moon's sphere (Earth arcs only); the horizon asked for. The floor and
-   the edge are where the arc's own radius reaches a value, so they are solved on the conic exactly. Entering the Moon's
-   sphere depends on where the Moon is, so it is searched: the distance to the sphere, d(t) = |r(t) − rM(t)| − R_SOI, can
-   shrink no faster than the craft's top speed on the arc plus the Moon's, so a step of d/(that bound) can never pass
+   surface); the edge of its body's sphere of influence (leaving the Moon's, or leaving the root's, the Earth's, where the Sun
+   would take over and the planner stops); entering a child's sphere (the Moon's, from Earth arcs); the horizon asked for. The
+   floor and the edge are where the arc's own radius reaches a value, so they are solved on the conic exactly. Entering a
+   child's sphere depends on where the child is, so it is searched: the distance to the sphere, d(t) = |r(t) − rM(t)| − R_SOI,
+   can shrink no faster than the craft's top speed on the arc plus the child's, so a step of d/(that bound) can never pass
    over an entry. The step is taken, and the crossing then halved down to a millisecond. With no entry, the closest
-   approach to the Moon along the way is kept, as KSP marks it. */
+   approach to each child along the way is kept, as KSP marks it. */
 import type { State } from '../types';
-import { A_MOON, BODIES, SOI_MOON, type BodyId } from './bodies';
+import { A_MOON, BODIES, MOON_NEAREST, type BodyId, type MissionBody } from './bodies';
 import { elements, timeBetween, type Elements } from './conic';
 import { propagate } from './uv';
 import { applyDv, type Dv } from './node';
 import type { MoonEphemeris } from './ephem';
+import { earthMoonSky, type Sky } from './sky';
 import { add, dot, norm, sub, TWO_PI } from './vec';
 
-export interface Start {
-  body: BodyId;
+export interface Start<Id extends string = BodyId> {
+  body: Id;
   /** UTC ms */
   t: number;
   /** centred on `body`, planner frame, km and km/s */
@@ -33,8 +35,8 @@ export interface PlanNode {
 
 export type EndKind = 'node' | 'soi-in' | 'soi-out' | 'impact' | 'reentry' | 'escape' | 'horizon' | 'limit';
 
-export interface Segment {
-  body: BodyId;
+export interface Segment<Id extends string = BodyId> {
+  body: Id;
   t0: number;
   t1: number;
   /** centred on the segment's body, at t0 (after any impulse) and at t1 (before the next) */
@@ -47,36 +49,35 @@ export interface Segment {
   node: number | null;
 }
 
-export interface Approach { t: number; d: number }
+/** The closest a craft comes to a body on the arcs about the body's parent: when (UTC ms), and how far from its centre (km). */
+export interface Approach<Id extends string = BodyId> { body: Id; t: number; d: number }
 
-export interface Trajectory {
-  segments: Segment[];
-  /** the closest approach to the Moon of the Earth arcs, when none enters its sphere */
-  closest: Approach | null;
+export interface Trajectory<Id extends string = BodyId> {
+  segments: Segment<Id>[];
+  /** the nearest miss of `approaches`, by the gap to the body's sphere: for the Earth and its Moon, the closest approach to the
+   *  Moon of the Earth arcs, when none enters its sphere */
+  closest: Approach<Id> | null;
+  /** every body the arcs about its parent searched for that no arc of the plan is about, with its closest approach, in the sky's order */
+  approaches: Approach<Id>[];
   /** how many of the nodes the trajectory reached (a node after its end is not applied) */
   nodesApplied: number;
   ended: EndKind;
 }
 
-export interface PatchOptions {
+export type PatchOptions<Id extends string = BodyId> = {
   /** how far past the start to fly, ms */
   horizonMs: number;
   /** at most this many arcs (KSP's "patched conics limit") */
   maxSegments?: number;
-  moon: MoonEphemeris;
-}
+} & (
+  /** the Earth and its Moon (sky.ts, earthMoonSky), the Moon from this ephemeris */
+  | { moon: MoonEphemeris; sky?: undefined }
+  /** the bodies the plan is flown among */
+  | { sky: Sky<Id>; moon?: undefined }
+);
 
-/** the Moon is never nearer than this (its least perigee is about 356,400 km), so an orbit whose apoapsis stays below it
- *  less the sphere's radius cannot meet the sphere and is not searched */
-export const MOON_NEAREST = 350000;
-/** the Moon's speed about the Earth never reaches this, km/s, nor its acceleration this, km/s² (μE/356,000²) */
-const MOON_VMAX = 1.2;
-const MOON_ACC = 3.3e-6;
-/** the least step of the search, s: the sphere is 132,000 km across, so nothing passes through it this fast */
-const MIN_STEP = 30;
-/** how far inside the sphere, km, a start on its edge on the way out may be put by rounding and still be on its edge (a metre:
- *  the change of centre and the radius solved on the arc leave under a millimetre) */
-const EDGE = 1e-3;
+/** The Moon's least distance from the Earth (bodies.ts), for the orbit wanted's ceiling. */
+export { MOON_NEAREST };
 
 /** Seconds from the state until the arc's radius crosses R going down (r falling to R) or up (r rising to R): 0 when
  *  it is already past R, Infinity when the conic never gets there. */
@@ -111,47 +112,54 @@ export function bisectEntry(lo: number, hi: number, inside: (ms: number) => bool
   return hi;
 }
 
-/** Where (if anywhere) an Earth arc from (s, t) first enters the Moon's sphere before tLimit, and the closest it comes.
+/** The closest point of one search: when (UTC ms), and how far from the child's centre (km). */
+type Near = { t: number; d: number };
+
+/** Where (if anywhere) an arc about a body from (s, t) first enters a child's sphere before tLimit, and the closest it comes.
+ *  `place` is where the child is about the arc's body (its sky's stateOf), and `child.search` holds the bounds the step rests on.
  *
  *  The step is the longest that cannot pass over an entry. D = d − R_SOI is the gap to the sphere. Over a step of t seconds from a
  *  point at radius r0 the craft stays beyond r0/2 if t ≤ r0/(2·vloc), where vloc is its speed at r0/2 (energy: v² = μ(2/r − 1/a))
- *  plus the Moon's; inside that the gap shrinks no faster than vloc, so t ≥ D/vloc. And D'' = (|v|² − D'²)/d + (the relative
- *  acceleration along the line to the Moon): the first term is never negative (a straight path's distance from a point only
- *  curves up), so D'' ≥ −A with A = 4μ/r0² (the craft's pull, beyond r0/2) + the Moon's own acceleration, D stays above
+ *  plus the child's; inside that the gap shrinks no faster than vloc, so t ≥ D/vloc. And D'' = (|v|² − D'²)/d + (the relative
+ *  acceleration along the line to the child): the first term is never negative (a straight path's distance from a point only
+ *  curves up), so D'' ≥ −A with A = 4μ/r0² (the craft's pull, beyond r0/2) + the child's own acceleration, D stays above
  *  D0 + D'0·t − A·t²/2, and the step may run to that parabola's first root. The larger of the two, within r0/(2·vloc). Near the
  *  Earth the first rules; out near the Moon's distance, where the craft is slow and the gap closes slowly or opens, the second,
  *  which is many times longer: a trajectory that lingers by the sphere for days is a few hundred steps, not a hundred thousand. */
-function searchMoon(s: State, t: number, tLimit: number, el: Elements, mu: number, moon: MoonEphemeris): { entry: number | null; closest: Approach | null } {
+function searchChild(s: State, t: number, tLimit: number, el: Elements, mu: number, child: MissionBody<string>,
+  place: (ms: number) => State): { entry: number | null; closest: Near | null } {
+  const { nearest, farthest, vmax, acc, minStep, edge } = child.search!;
+  const soi = child.soi;
   const rmax = el.e < 1 ? el.ra : Infinity;
-  if (rmax < MOON_NEAREST - SOI_MOON) return { entry: null, closest: null };
+  if (rmax < nearest - soi || el.rp > farthest + soi) return { entry: null, closest: null };
   const inv = isFinite(el.a) ? 1 / el.a : 0;
   const stateAt = (ms: number) => (ms === t ? s : propagate(s, (ms - t) / 1000, mu));
   const dAt = (ms: number) => {
     const sc = stateAt(ms);
     if (!sc) return NaN;
-    return norm(sub(sc.r, moon(ms).r));
+    return norm(sub(sc.r, place(ms).r));
   };
   /** the gap, its rate, and the safe step from there, at instant ms */
   const look = (ms: number) => {
     const sc = stateAt(ms);
     if (!sc) return null;
-    const m = moon(ms);
+    const m = place(ms);
     const rr = sub(sc.r, m.r), vr = sub(sc.v, m.v);
-    const d = norm(rr), D = d - SOI_MOON, Dd = (rr.x * vr.x + rr.y * vr.y + rr.z * vr.z) / d;
+    const d = norm(rr), D = d - soi, Dd = (rr.x * vr.x + rr.y * vr.y + rr.z * vr.z) / d;
     const r0 = norm(sc.r);
-    const vloc = Math.sqrt(Math.max(0, mu * (4 / r0 - inv))) + MOON_VMAX;
-    const A = 4 * mu / (r0 * r0) + MOON_ACC;
+    const vloc = Math.sqrt(Math.max(0, mu * (4 / r0 - inv))) + vmax;
+    const A = 4 * mu / (r0 * r0) + acc;
     const t2 = (Dd + Math.sqrt(Dd * Dd + 2 * A * Math.max(0, D))) / A;
     const step = Math.min(r0 / (2 * vloc), Math.max(D / vloc, t2));
-    return { d, D, Dd, step: Math.max(step, MIN_STEP) };
+    return { d, D, Dd, step: Math.max(step, minStep) };
   };
   let tc = t, at = look(t);
   if (!at) return { entry: null, closest: null };
-  let best: Approach = { t, d: at.d };
-  /* inside the sphere at the start: the arc is the Moon's at once. Not an arc that starts on the sphere's edge on its way out (the
+  let best: Near = { t, d: at.d };
+  /* inside the sphere at the start: the arc is the child's at once. Not an arc that starts on the sphere's edge on its way out (the
      one after leaving it, which the rounding of the change of centre can put a hair inside): read as an entry, the craft went in
      and out again in arcs of no length until the planner's limit cut the plan short */
-  if (at.D <= 0 && !(at.Dd > 0 && at.D > -EDGE)) return { entry: t, closest: null };
+  if (at.D <= 0 && !(at.Dd > 0 && at.D > -edge)) return { entry: t, closest: null };
   let guard = 0;
   while (tc < tLimit && guard++ < 100000) {
     const step = at.step * 1000;
@@ -159,12 +167,12 @@ function searchMoon(s: State, t: number, tLimit: number, el: Elements, mu: numbe
     const next = look(tn);
     if (!next || !isFinite(next.d)) break;
     if (next.d < best.d) best = { t: tn, d: next.d };
-    if (next.D <= 0) return { entry: bisectEntry(tc, tn, ms => dAt(ms) <= SOI_MOON), closest: null };
+    if (next.D <= 0) return { entry: bisectEntry(tc, tn, ms => dAt(ms) <= soi), closest: null };
     tc = tn; at = next;
   }
   /* refine the closest approach around the best sample by golden section (d is smooth and, there, unimodal) */
   if (!(best.d < Infinity)) return { entry: null, closest: null };
-  const span = Math.max(MIN_STEP * 1000, (look(best.t)?.step ?? MIN_STEP) * 1000);
+  const span = Math.max(minStep * 1000, (look(best.t)?.step ?? minStep) * 1000);
   let a = Math.max(t, best.t - span), b = Math.min(tLimit, best.t + span);
   const g = (Math.sqrt(5) - 1) / 2;
   let x1 = b - g * (b - a), x2 = a + g * (b - a), f1 = dAt(x1), f2 = dAt(x2);
@@ -176,47 +184,82 @@ function searchMoon(s: State, t: number, tLimit: number, el: Elements, mu: numbe
   return { entry: null, closest: dm < best.d ? { t: tm, d: dm } : best };
 }
 
+/** Where (if anywhere) an arc about B from (s, t) first enters the sphere of one of B's children before tLimit, and its closest
+ *  approach to each of the others on the arc as it is then flown.
+ *
+ *  The children are searched in the sky's order, each only up to the earliest entry found before it, so the earliest entry wins:
+ *  each search rests on B's μ and its child's own bounds alone, so it finds that child's first entry (to the millisecond its
+ *  crossing is halved to), and the least of those is the arc's. Two entries within that millisecond are a tie, which either may
+ *  win. A child searched before an entry cut the arc shorter is searched again to the arc's new end, for its closest approach on
+ *  the arc as flown. The Earth's only child is the Moon, so an Earth arc makes the one search it made before the planner had a tree. */
+function searchArc<Id extends string>(s: State, t: number, tLimit: number, el: Elements, B: MissionBody<Id>, sky: Sky<Id>):
+  { entry: number | null; into: MissionBody<Id> | null; closest: Approach<Id>[] } {
+  let t1 = tLimit, into: MissionBody<Id> | null = null;
+  const runs: { c: MissionBody<Id>; place: (ms: number) => State; upTo: number; closest: Near | null }[] = [];
+  for (const c of sky.children[B.id]) {
+    const place = (ms: number) => sky.stateOf(c.id, ms);
+    const found = searchChild(s, t, t1, el, B.mu, c, place);
+    runs.push({ c, place, upTo: t1, closest: found.closest });
+    if (found.entry !== null && found.entry < t1) { t1 = found.entry; into = c; }
+  }
+  const closest: Approach<Id>[] = [];
+  for (const r of runs) {
+    if (r.c === into) continue;
+    const near = r.upTo === t1 ? r.closest : searchChild(s, t, t1, el, B.mu, r.c, r.place).closest;
+    if (near) closest.push({ body: r.c.id, t: near.t, d: near.d });
+  }
+  return { entry: into ? t1 : null, into, closest };
+}
+
 /** Fly the plan. Nodes before the start are ignored; nodes are taken in time order. */
-export function buildTrajectory(start: Start, nodes: readonly PlanNode[], opts: PatchOptions): Trajectory {
+export function buildTrajectory<Id extends string = BodyId>(start: Start<Id>, nodes: readonly PlanNode[], opts: PatchOptions<Id>): Trajectory<Id> {
+  const sky = (opts.sky !== undefined ? opts.sky : earthMoonSky(opts.moon)) as unknown as Sky<Id>;
+  if (!Object.prototype.hasOwnProperty.call(sky.bodies, start.body)) throw new Error(`plan: the start's body ${start.body} is not in its sky`);
   const order = nodes.map((n, i) => ({ n, i })).filter(o => o.n.t >= start.t && isFinite(o.n.t)).sort((a, b) => a.n.t - b.n.t);
   const maxSeg = opts.maxSegments ?? 12;
   const tEnd = start.t + opts.horizonMs;
-  const segments: Segment[] = [];
-  let body: BodyId = start.body, t = start.t, s = start.s, k = 0;
-  let closest: Approach | null = null;
+  const segments: Segment<Id>[] = [];
+  let body: Id = start.body, t = start.t, s = start.s, k = 0;
+  const near = new Map<Id, Approach<Id>>();
   let ended: EndKind = 'horizon';
   for (;;) {
     if (segments.length >= maxSeg) { ended = 'limit'; break; }
-    const B = BODIES[body];
+    const B = sky.bodies[body];
     const el = elements(s, B.mu);
     const r0 = norm(s.r);
-    let t1 = tEnd, end: EndKind = 'horizon', node: number | null = null;
+    let t1 = tEnd, end: EndKind = 'horizon', node: number | null = null, into: Id | null = null;
     const next = order[k];
     if (next && next.n.t <= t1) { t1 = next.n.t; end = 'node'; node = next.i; }
     const tf = timeToRadius(el, r0, B.floor, 'down');
-    if (t + tf * 1000 < t1) { t1 = t + tf * 1000; end = body === 'earth' ? 'reentry' : 'impact'; node = null; }
+    if (t + tf * 1000 < t1) { t1 = t + tf * 1000; end = B.floorKind === 'atmosphere' ? 'reentry' : 'impact'; node = null; }
     const tx = timeToRadius(el, r0, B.soi, 'up');
-    if (t + tx * 1000 < t1) { t1 = t + tx * 1000; end = body === 'earth' ? 'escape' : 'soi-out'; node = null; }
-    if (body === 'earth') {
-      const found = searchMoon(s, t, t1, el, B.mu, opts.moon);
-      if (found.entry !== null && found.entry < t1) { t1 = found.entry; end = 'soi-in'; node = null; }
-      else if (found.closest && (!closest || found.closest.d < closest.d)) closest = found.closest;
+    if (t + tx * 1000 < t1) { t1 = t + tx * 1000; end = B.parent === null ? 'escape' : 'soi-out'; node = null; }
+    if (sky.children[body].length) {
+      const found = searchArc(s, t, t1, el, B, sky);
+      if (found.into) { t1 = found.entry!; end = 'soi-in'; node = null; into = found.into.id; }
+      for (const a of found.closest) { const was = near.get(a.body); if (!was || a.d < was.d) near.set(a.body, a); }
     }
     const s1 = t1 === t ? s : propagate(s, (t1 - t) / 1000, B.mu);
     if (!s1) { ended = 'limit'; break; }
     segments.push({ body, t0: t, t1, s0: s, s1, el, end, node });
     ended = end;
     if (end === 'node') { s = applyDv(s1, order[k]!.n.dv); t = t1; k++; continue; }
-    if (end === 'soi-in') { const m = opts.moon(t1); s = { r: sub(s1.r, m.r), v: sub(s1.v, m.v) }; body = 'moon'; t = t1; continue; }
-    if (end === 'soi-out') { const m = opts.moon(t1); s = { r: add(s1.r, m.r), v: add(s1.v, m.v) }; body = 'earth'; t = t1; continue; }
+    if (end === 'soi-in') { const m = sky.stateOf(into!, t1); s = { r: sub(s1.r, m.r), v: sub(s1.v, m.v) }; body = into!; t = t1; continue; }
+    if (end === 'soi-out') { const m = sky.stateOf(body, t1); s = { r: add(s1.r, m.r), v: add(s1.v, m.v) }; body = B.parent!; t = t1; continue; }
     break;
   }
-  if (segments.some(g => g.body === 'moon')) closest = null;
-  return { segments, closest, nodesApplied: k, ended };
+  /* a body the plan flies about has an encounter instead (the Moon after an entry, or a plan that starts about it) */
+  const approaches = (Object.keys(sky.bodies) as Id[]).flatMap(id => {
+    const a = near.get(id);
+    return a && !segments.some(g => g.body === id) ? [a] : [];
+  });
+  let closest: Approach<Id> | null = null;
+  for (const a of approaches) if (!closest || a.d - sky.bodies[a.body].soi < closest.d - sky.bodies[closest.body].soi) closest = a;
+  return { segments, closest, approaches, nodesApplied: k, ended };
 }
 
 /** The segment flying at an instant (the last one whose span holds it), or null outside the trajectory. */
-export function segmentAt(tr: Trajectory, ms: number): Segment | null {
+export function segmentAt<Id extends string = BodyId>(tr: Trajectory<Id>, ms: number): Segment<Id> | null {
   for (let i = tr.segments.length - 1; i >= 0; i--) {
     const g = tr.segments[i]!;
     if (ms >= g.t0 && ms <= g.t1) return g;

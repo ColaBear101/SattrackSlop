@@ -2658,6 +2658,19 @@ entry, the craft went in and out in arcs of no length until the planner's limit 
 on arrival found it. The arcs are propagated in universal variables (Stumpff's functions, a Newton step kept inside a bracket that
 always holds the root), one formulation for ellipses, parabolas and hyperbolas.
 
+**A tree of bodies.** The Earth and the Moon are one sky of a tree (`src/lib/mission/sky.ts`), the sky of every plan that names no
+other: each body but the root sits in its parent's sphere, with bounds on where it can be and how it moves about its parent (the
+Moon's are the search's constants: never nearer the Earth than 350,000 km, slower than 1.2 km/s, its acceleration under
+3.3·10⁻⁶ km/s²), and the arcs about a body search for each of its children on that child's own bounds, each only up to the
+earliest entry found before it, so the earliest entry wins whichever child is searched first. A child searched before another's
+entry cut the arc short is searched again to the arc's new end, for its closest approach on the arc as flown. Leaving a moon's
+moon hands the craft back to the moon, and leaving the root's sphere is an escape. An Earth arc makes the one search it made
+before there was a tree, in the same order on the same numbers, and the planner's gate holds every value to what it was. The tests
+fly skies made for the purpose (`tests/mission/sky.test.ts`: a planet with two small moons on circles, so where each is is exact,
+and a moon's own moon): grazes of each sphere, searched on its own bounds (the shallowest 6 km inside); two spheres on one arc,
+entered in the order they are met whichever is searched first; a tie between mirror-image moons, met at one instant to the bit; and an arc
+that comes down into a sphere from beyond its moon's orbit.
+
 **Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
 (398,600.435507 and 4,902.800118 km³/s²), and the radii 6,378.137 and 1,737.4 km. The frame is the lunar ephemeris's: geocentric,
 the mean equator and equinox of date. An SGP4 state is in TEME and is turned into it by the nutation (about 20″: 287 m at the

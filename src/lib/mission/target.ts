@@ -9,7 +9,7 @@
    finite-difference derivatives and Levenberg's damping: a TLI's periselene moves thousands of kilometres for a metre a
    second, so an undamped step overshoots. It stops when every residual is inside its tolerance, or says it could not. */
 import type { State, Vec3 } from '../types';
-import { BODIES, MOON, R_EARTH, R_MOON, type BodyId } from './bodies';
+import { MOON, R_EARTH, R_MOON, type BodyId } from './bodies';
 import { elements, timeBetween, nuOfDirection, stateAt, type Elements } from './conic';
 import { propagate } from './uv';
 import { nodeFrame, dvComponents, type Dv } from './node';
@@ -129,7 +129,7 @@ export function bPlane(tr: Trajectory): BPlane | null {
   if (!g || !(g.el.e > 1)) return null;
   const el = g.el, k = Math.sqrt(el.e * el.e - 1);
   const S = unit({ x: el.P.x + k * el.Q.x, y: el.P.y + k * el.Q.y, z: el.P.z + k * el.Q.z });
-  const pole = poleOf(BODIES[g.body], g.t0);
+  const pole = poleOf(tr.sky.bodies[g.body], g.t0);
   const Tn = cross(S, pole);
   if (!(norm(Tn) > 1e-9)) return null;
   const T = unit(Tn), R = cross(S, T);
@@ -199,7 +199,7 @@ export function measure(tr: Trajectory, kind: MeasureKind): number {
   if (kind === 'lunar-inclination') {
     if (moonIdx < 0) return NaN;
     const g = segs[moonIdx]!;
-    const pole = poleOf(BODIES[g.body], g.t0), hh = unit(g.el.h);
+    const pole = poleOf(tr.sky.bodies[g.body], g.t0), hh = unit(g.el.h);
     return Math.atan2(norm(cross(hh, pole)), dot(hh, pole));
   }
   if (kind === 'return-perigee') {
@@ -212,7 +212,7 @@ export function measure(tr: Trajectory, kind: MeasureKind): number {
   }
   const last = segs[segs.length - 1];
   if (!last) return NaN;
-  const B = BODIES[last.body];
+  const B = tr.sky.bodies[last.body];
   const el: Elements = elements(last.s0, B.mu);
   if (kind === 'apoapsis') return el.ra - B.R;
   if (kind === 'periapsis') return el.rp - B.R;

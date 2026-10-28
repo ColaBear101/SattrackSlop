@@ -3,7 +3,8 @@
  *
  * The maths behind every figure is checked in node (tests/mission, verify-mission.js); this checks that the page puts it in a
  * reader's hands: a node added and typed, its handles held out, a click on the orbit, a node slid along it, the quick nodes, the
- * tank's warnings, the keyboard's way through, and nothing fetched from anyone. The figures it reads off the page are worked
+ * tank's warnings, the keyboard's way through, the view among the planets (any body the focus, a departure drawn unbroken, the craft
+ * drawn where it is an AU out, ×10M), and nothing fetched from anyone. The figures it reads off the page are worked
  * out here apart from the planner (vis-viva, the rocket equation, Hohmann's two burns).
  *
  * The handles are held for real, with the mouse. How much a held handle adds depends on how many frames it is held for, so what is
@@ -432,9 +433,8 @@ function flyby(start, horizonMs) {
 
   console.log('\n9. the planets');
   {
-    /* the store the view at the planets' scale will use, through the facade, which loads it as a chunk of its own: the page fetches
-       its own decade of DE440 and builds the sky about the Sun on it, and where Mars and the Earth are then is what the node build
-       gives from the same files */
+    /* the store the view at the planets' scale uses, through the facade: the page fetches its own decade of DE440 and builds the sky
+       about the Sun on it, and where Mars and the Earth are then is what the node build gives from the same files */
     await page.waitForFunction(() => !!(window.__mission && window.__mission.solar), null, { timeout: 15000 });
     const tP = Date.UTC(2031, 5, 1, 6), fetched = [];
     const seen = r => { const u = new URL(r.url()); if (/\.(bin|json)$/.test(u.pathname)) fetched.push(u.pathname); };
@@ -458,7 +458,137 @@ function flyby(start, horizonMs) {
     chk('where Mars and the Earth are then is what the node build gives from the same files', dm < 1e-6 && de < 1e-6, `Mars ${dm.toExponential(1)}, the Earth ${de.toExponential(1)} (km or km/s)`);
   }
 
-  console.log('\n10. the page');
+  console.log('\n10. the view among the planets');
+  {
+    /* afresh: the page's default craft, a 300 km circle, and no nodes */
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+    await page.waitForTimeout(600);
+    const cv = await page.locator('#mvcanvas').boundingBox(), mid = { x: cv.width / 2, y: cv.height / 2 };
+    const off = p => p ? Math.hypot(p.x - mid.x, p.y - mid.y) : Infinity;
+    const look = () => page.evaluate(() => {
+      const m = window.__mission, tr = m.plan.trajectory;
+      return { P: m.scene.testPoints(), root: tr && tr.sky.root, segs: tr ? tr.segments.map(g => g.body + ':' + g.end).join(' ') : '' };
+    });
+    const focusOn = async f => { await page.selectOption('#mvfocus', f); await page.waitForTimeout(350); return look(); };
+    const names = () => page.evaluate(() => [...document.querySelectorAll('.mlabel-body')].filter(e => !e.hidden).map(e => e.textContent));
+    /* each crossing as drawn: the last point of one arc and the first of the next, on screen (both in front of the camera), or in
+       the scene's units (Earth radii), wherever the camera is */
+    const joins = P => P.path.flatMap((p, k) => k && p.arc !== P.path[k - 1].arc && p.front && P.path[k - 1].front ? [Math.hypot(p.x - P.path[k - 1].x, p.y - P.path[k - 1].y)] : []);
+    const gaps = P => P.path.flatMap((p, k) => k && p.arc !== P.path[k - 1].arc ? [Math.hypot(...p.at.map((x, i) => x - P.path[k - 1].at[i]))] : []);
+
+    const horizons = await page.locator('#mvhorizon option').evaluateAll(os => os.map(o => [o.value, o.textContent]));
+    chk('time warp goes to ×10M, and the plan\'s horizon to ten years',
+      (await page.getByRole('group', { name: 'Time warp' }).getByRole('button', { name: '×10M' }).count()) === 1 && horizons.some(([v, t]) => v === '3652.5' && t === '10 years'),
+      horizons.map(h => h[1]).join(', '));
+
+    await page.getByRole('group', { name: 'Bodies' }).getByRole('button', { name: 'Solar system' }).click();
+    await page.waitForFunction(() => !!window.__mission.solar.sky && !!document.querySelector('#mvfocus'), null, { timeout: 20000 });
+    await page.waitForTimeout(400);
+    let L = await look();
+    const foci = await page.locator('#mvfocus option').evaluateAll(os => os.map(o => o.value));
+    chk('Solar system flies the plan in the Sun\'s sky, and any of its bodies, or the craft, can be the focus',
+      L.root === 'sun' && L.segs === 'earth:horizon' && ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'craft'].every(f => foci.includes(f)),
+      `${L.root}: ${L.segs}; ${foci.join(' ')}`);
+    const earth = L.P.bodies.find(b => b.id === 'earth');
+    chk('about the Earth the view is the Earth\'s own: centred on it, its name over it (its own sphere does not hide it)',
+      L.P.root === 'earth' && off(earth) < 0.5 && !earth.ring && (await names()).includes('Earth'), `${L.P.root}, ${off(earth).toFixed(2)} px`);
+
+    L = await focusOn('mars');
+    const mars = L.P.bodies.find(b => b.id === 'mars');
+    chk('a Mars focus: the view about Mars, Mars at the centre of the canvas and drawn whole, not as a ring',
+      L.P.root === 'mars' && off(mars) < 0.5 && !mars.ring, `${L.P.root}, ${off(mars).toFixed(2)} px, ring ${mars.ring}`);
+
+    L = await focusOn('sun');
+    const inSight = L.P.bodies.filter(b => b.front && b.x >= 0 && b.x <= cv.width && b.y >= 0 && b.y <= cv.height);
+    const moon = L.P.bodies.find(b => b.id === 'moon'), e2 = L.P.bodies.find(b => b.id === 'earth'), shown = await names();
+    chk('from the Sun every body in sight is a ring, a dot that keeps its size', inSight.length >= 5 && inSight.filter(b => b.id !== 'moon').every(b => b.ring),
+      inSight.map(b => b.id + (b.ring ? '(ring)' : '')).join(' '));
+    chk('and the Moon, a pixel from the Earth, is drawn as the Earth\'s dot: no ring or name of its own over it',
+      Math.hypot(moon.x - e2.x, moon.y - e2.y) < 12 && !moon.ring && !shown.includes('Moon') && shown.includes('Earth'), shown.join(', '));
+
+    /* out of the Earth's sphere: 4 km/s prograde from the 300 km circle, a year of it */
+    await page.selectOption('#mvhorizon', '365.25');
+    await page.click('#mvaddnode');
+    await page.waitForTimeout(250);
+    await page.fill('#mvdv-p', '4000');
+    await page.press('#mvdv-p', 'Tab');
+    await page.waitForTimeout(600);
+    L = await look();
+    const atSun = joins(L.P);
+    L = await focusOn('earth');
+    const atEarth = gaps(L.P);
+    chk('a departure flown out of the Earth\'s sphere is drawn unbroken: every crossing within half a pixel seen from the Sun, and within 600 m about the Earth',
+      L.segs === 'earth:node earth:soi-out sun:horizon' && atSun.length === 2 && atEarth.length === 2 && atSun.every(d => d < 0.5) && atEarth.every(d => d < 1e-4),
+      `${L.segs}; from the Sun ${atSun.map(d => d.toFixed(3)).join(', ')} px, about the Earth ${atEarth.map(d => (d * 6378.137).toFixed(4)).join(', ')} km`);
+
+    /* half a year on, the craft about the Sun: its line passes through it, and its marker is drawn where it is */
+    await page.evaluate(() => { const c = window.__mission.clock; c.seek(c.start + 0.5 * 365.25 * 86400e3); });
+    await page.waitForTimeout(300);
+    L = await focusOn('craft');
+    const toSeg = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, u = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0; return Math.hypot(a.x + u * dx - p.x, a.y + u * dy - p.y); };
+    let onLine = Infinity;
+    for (let k = 1; k < L.P.path.length; k++) { const a = L.P.path[k - 1], b = L.P.path[k]; if (a.arc === b.arc && a.front && b.front) onLine = Math.min(onLine, toSeg(mid, a, b)); }
+    chk('mid-cruise, a craft focus: the view about the Sun, the craft at the centre and on its line as drawn (a chord of the even samples passes 8,600 km off)',
+      L.P.root === 'sun' && off(L.P.craft) < 0.5 && onLine < 0.5, `${L.P.root}, ${off(L.P.craft).toFixed(3)} px, the line ${onLine.toFixed(3)} px from it`);
+    const px = await page.evaluate(() => {
+      /* the frame drawn again and read back at once (the canvas keeps no drawing buffer): the marker's bright pixels near the centre */
+      const s = window.__mission.scene, r = s.renderer, gl = r.getContext();
+      r.render(s.scene, s.camera);
+      const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, n = 41, x0 = (w >> 1) - 20, y0 = (h >> 1) - 20, b = new Uint8Array(4 * n * n);
+      gl.readPixels(x0, y0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, b);
+      let sx = 0, sy = 0, c = 0;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = 4 * (y * n + x); if (b[i] > 200 && b[i + 1] > 200 && b[i + 2] > 200) { sx += x; sy += y; c++; } }
+      const dpr = w / r.domElement.clientWidth;
+      return { c, dx: (x0 + sx / c + 0.5 - w / 2) / dpr, dy: (y0 + sy / c + 0.5 - h / 2) / dpr };
+    });
+    chk('and its marker is drawn there to the pixel, 1.5 AU from the view\'s root (placed in double precision: a single float there is good to 13 km)',
+      px.c >= 20 && Math.hypot(px.dx, px.dy) < 1, `${px.c} px lit, centred ${px.dx.toFixed(2)}, ${px.dy.toFixed(2)} px off`);
+
+    L = await focusOn('jupiter');
+    const J = await page.evaluate(async () => {
+      /* forty frames of ×10M from the plan's start: where Jupiter is drawn on screen, frame by frame */
+      const m = window.__mission, c = m.clock, cvs = document.querySelector('#mvcanvas'), cx = cvs.clientWidth / 2, cy = cvs.clientHeight / 2, dev = [];
+      c.seek(c.start);
+      const t0 = c.exact();
+      c.setRate(10000000);
+      c.play();
+      for (let k = 0; k < 40; k++) {
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const j = m.scene.testPoints().bodies.find(b => b.id === 'jupiter');
+        dev.push(Math.hypot(j.x - cx, j.y - cy));
+      }
+      c.pause();
+      c.setRate(1);
+      return { max: Math.max(...dev), days: (c.exact() - t0) / 86400e3 };
+    });
+    chk('a Jupiter focus at ×10M: Jupiter stays at the centre frame after frame, the view about it as it moves on its orbit',
+      J.days > 30 && J.max < 0.5, `${J.days.toFixed(0)} days in 40 frames, at most ${J.max.toFixed(3)} px off`);
+
+    /* a node on the cruise: the arc after it goes round the Sun, about which the orbit wanted is not offered yet */
+    await page.evaluate(() => { const m = window.__mission; m.plan.add(m.clock.start + 200 * 86400e3); });
+    await page.waitForTimeout(400);
+    const not = await text('#mvwantednot');
+    chk('a node on the cruise: the orbit wanted is not offered about the Sun, and the panel says so',
+      not.includes('goes round the Sun') && (await page.locator('#mvwanted').count()) === 0, not);
+
+    await page.evaluate(() => window.__mission.clock.setStart(Date.UTC(1995, 0, 1)));
+    await page.waitForTimeout(400);
+    const outside = await text('#mvplanets');
+    chk('a plan started before 2000 is not flown among the planets, and the view says why',
+      outside.includes('2000 to 2100') && await page.evaluate(() => window.__mission.plan.trajectory === null), outside);
+    await page.click('#mvnow');
+    await page.waitForTimeout(400);
+
+    await page.getByRole('group', { name: 'Bodies' }).getByRole('button', { name: 'Earth and Moon' }).click();
+    await page.waitForTimeout(400);
+    L = await look();
+    chk('back to Earth and Moon: the plan flown about the Earth and its Moon again, in their own view',
+      L.root === 'earth' && L.P.root === undefined && (await page.locator('#mvfocus').count()) === 0 && (await names()).every(n => n === 'Moon'),
+      `${L.root}: ${L.segs}`);
+  }
+
+  console.log('\n11. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

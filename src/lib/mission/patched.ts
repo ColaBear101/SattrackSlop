@@ -12,7 +12,7 @@
    over an entry. The step is taken, and the crossing then halved down to a millisecond. With no entry, the closest
    approach to each child along the way is kept, as KSP marks it. */
 import type { State } from '../types';
-import { A_MOON, BODIES, type BodyId, type MissionBody } from './bodies';
+import { A_MOON, type BodyId, type MissionBody } from './bodies';
 import { elements, timeBetween, type Elements } from './conic';
 import { propagate } from './uv';
 import { applyDv, type Dv } from './node';
@@ -69,6 +69,8 @@ export interface Trajectory<Id extends string = BodyId> {
   /** how many of the nodes the trajectory reached (a node after its end is not applied) */
   nodesApplied: number;
   ended: EndKind;
+  /** the bodies it was flown among: where a reader of it finds each arc's body */
+  sky: Sky<Id>;
 }
 
 export type PatchOptions<Id extends string = BodyId> = {
@@ -278,7 +280,7 @@ export function buildTrajectory<Id extends string = BodyId>(start: Start<Id>, no
   });
   let closest: Approach<Id> | null = null;
   for (const a of approaches) if (!closest || a.d - sky.bodies[a.body].soi < closest.d - sky.bodies[closest.body].soi) closest = a;
-  return { segments, closest, approaches, nodesApplied: k, ended };
+  return { segments, closest, approaches, nodesApplied: k, ended, sky };
 }
 
 /** The segment flying at an instant (the last one whose span holds it), or null outside the trajectory. */
@@ -294,7 +296,7 @@ export function segmentAt<Id extends string = BodyId>(tr: Trajectory<Id>, ms: nu
 export function craftAt(tr: Trajectory, ms: number, moon: MoonEphemeris): { body: BodyId; s: State; geo: State } | null {
   const g = segmentAt(tr, ms);
   if (!g) return null;
-  const s = ms === g.t0 ? g.s0 : propagate(g.s0, (ms - g.t0) / 1000, BODIES[g.body].mu);
+  const s = ms === g.t0 ? g.s0 : propagate(g.s0, (ms - g.t0) / 1000, g.el.mu);
   if (!s) return null;
   if (g.body === 'earth') return { body: 'earth', s, geo: s };
   const m = moon(ms);

@@ -17,7 +17,10 @@
   const angle = (k: (typeof FIELDS)[number]) => k === 'i' || k === 'raan' || k === 'argp';
 
   const body = $derived(target.wanted?.body ?? target.departure?.body ?? 'earth');
-  const presets = $derived(PRESETS_FOR[target.departure?.body ?? 'earth']);
+  const presets = $derived(target.elsewhere ? [] : PRESETS_FOR[target.departure?.body ?? 'earth']);
+  /* among the planets: the body the arc after the last node goes round, which the orbit wanted is not offered about yet */
+  const elsewhere = $derived(target.elsewhere
+    ? (plan.trajectory?.sky.bodies as Readonly<Record<string, { name: string }>> | undefined)?.[target.elsewhere]?.name ?? target.elsewhere : null);
   /* the Δv the tank still holds after the plan's own burns */
   const tankLeft = $derived.by(() => {
     let left = plan.available;
@@ -40,7 +43,9 @@
   <h3 id="mvwanted-h">{W.WANTED}</h3>
   <p class="note">{W.WANTED_HINT}</p>
   <div class="bar">
-    {#if !target.on}
+    {#if !target.on && elsewhere}
+      <p class="note" id="mvwantednot">{W.WANTED_NOT_HERE(elsewhere)}</p>
+    {:else if !target.on}
       <button type="button" id="mvwanted" onclick={() => target.start()}>{W.WANTED_SHOW}</button>
     {:else}
       <button type="button" id="mvwanted" onclick={() => target.stop()}>{W.WANTED_HIDE}</button>
@@ -67,7 +72,7 @@
     <p class="note dim">{W.WANTED_FRAME[body]}</p>
 
     {#if !target.result}
-      {#if target.departure && target.departure.body !== w.body}<p class="note bad">{W.OTHER_BODY}</p>{/if}
+      {#if target.departure && target.departure.body !== w.body}<p class="note bad">{elsewhere ? W.WANTED_NOT_HERE(elsewhere) : W.OTHER_BODY}</p>{/if}
     {:else if target.arrived}
       <p class="note good" id="mvarrived">{W.ARRIVED}</p>
     {:else if !target.pick}
@@ -86,7 +91,7 @@
           {#if target.flown.reached}
             <p class="note" id="mvflown">{W.FLOWN.reached}{target.flown.ended === 'reentry' ? ' ' + W.FLOWN.reentry : ''}</p>
           {:else}
-            <p class="note bad" id="mvflown">{W.FLOWN.not(target.flown.allBurned ? W.FLOWN.missed : W.ENDS(target.flown.ended, BODIES[target.flown.about]))}</p>
+            <p class="note bad" id="mvflown">{W.FLOWN.not(target.flown.allBurned ? W.FLOWN.missed : W.ENDS(target.flown.ended, (plan.trajectory?.sky.bodies ?? BODIES)[target.flown.about]))}</p>
           {/if}
         {/if}
         <div class="bar"><button type="button" class="primary" id="mvuse" title={W.USE_TITLE} onclick={() => target.use()}>{W.USE}</button></div>

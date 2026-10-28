@@ -66,10 +66,17 @@ class TargetStore {
     return st && r && c && w ? flyToward(st, plan.nodes, c, r, w.body, plan.options) : null;
   });
 
+  /** the body the arc after the plan's last node goes round, when the orbit wanted cannot be about it: wanted.ts's frames and presets
+   *  are the Earth's and the Moon's, and among the planets that arc can be about the Sun or another planet */
+  elsewhere = $derived.by((): string | null => {
+    const g = this.departure;
+    return g && !(g.body in BODIES) ? g.body : null;
+  });
+
   /** the orbit the craft is on after the plan's last node, as a wanted orbit (where the ghost starts) */
   here(): Wanted | null {
     const g = this.departure;
-    return g ? wantedOf(g.s0, g.body, g.t0) : null;
+    return g && !this.elsewhere ? wantedOf(g.s0, g.body, g.t0) : null;
   }
   /** show the orbit wanted, starting as the orbit the craft is on after the plan's last node */
   start(): void {

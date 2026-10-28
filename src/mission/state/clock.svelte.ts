@@ -3,7 +3,7 @@
    and the reactive `now` the panels read is republished at most twenty times a second. */
 
 const PUBLISH_MS = 50;
-export const RATES = [1, 10, 100, 1000, 10000, 100000] as const;
+export const RATES = [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000] as const;
 export type Rate = (typeof RATES)[number];
 
 class MissionClock {

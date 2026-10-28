@@ -4,7 +4,8 @@
 export {
   AmbientLight, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DirectionalLight,
   DoubleSide, Group, Line, LineBasicMaterial, LineDashedMaterial, LineLoop, LineSegments, Matrix4, Mesh, MeshBasicMaterial, MeshPhongMaterial,
-  PerspectiveCamera, Points, PointsMaterial, Quaternion, Raycaster, Scene, SphereGeometry, TextureLoader, Vector2, Vector3,
+  PerspectiveCamera, PointLight, Points, PointsMaterial, Quaternion, Raycaster, Scene, SphereGeometry, TextureLoader, Vector2, Vector3,
   WebGLRenderer, sRGBEncoding
 } from 'three';
 export { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+export type { Material, Object3D, Texture } from 'three';

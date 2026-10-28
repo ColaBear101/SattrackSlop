@@ -4,7 +4,9 @@
 
    Each node has an id of its own, so the one selected (the one whose handles the map view shows, and the panel opens) stays
    selected when its time is changed and the nodes are taken in a new order. */
-import { buildTrajectory, type PlanNode, type Segment, type Trajectory } from '../../lib/mission/patched';
+import { buildTrajectory, type PatchOptions, type PlanNode, type Segment, type Trajectory } from '../../lib/mission/patched';
+import { view } from './view.svelte';
+import { solar } from './sky.svelte';
 import { moonAt } from '../../lib/mission/ephem';
 import type { Dv } from '../../lib/mission/node';
 import { dvAvailable } from '../../lib/mission/rocket';
@@ -24,11 +26,24 @@ class PlanStore {
   horizonDays = $state(10);
   #next = 1;
 
-  get options() { return { horizonMs: this.horizonDays * DAY, moon: moonAt }; }
+  /** How plans are flown: among the Earth and its Moon, or, with the Sun's sky chosen and its decades here, among the planets too,
+   *  with room for more arcs (a trip to Mars is a dozen or more). The planner's state keeps every plan as a Trajectory of the
+   *  Earth's and the Moon's ids; in the Sun's sky an arc's body can be any of its bodies, and what reads one looks it up in the
+   *  trajectory's own sky (tr.sky), never assuming the Earth or the Moon. */
+  get options(): PatchOptions {
+    const sky = view.sky === 'solar' ? solar.sky : null;
+    if (sky) return { horizonMs: this.horizonDays * DAY, maxSegments: 24, sky } as unknown as PatchOptions;
+    return { horizonMs: this.horizonDays * DAY, moon: moonAt };
+  }
+
+  /** the Sun's sky is chosen and its decades are not here yet (or failed to come): no plan is flown in the Earth's in its place */
+  waiting = $derived(view.sky === 'solar' && !solar.sky);
 
   trajectory = $derived.by((): Trajectory | null => {
     const st = craft.info.start;
-    if (!st) return null;
+    if (!st || this.waiting) return null;
+    const span = view.sky === 'solar' ? solar.sky?.span : undefined;
+    if (span && !(st.t >= span.from && st.t < span.to)) return null;
     return buildTrajectory(st, this.nodes, this.options);
   });
 

@@ -44,19 +44,22 @@ export class Labels {
   dispose(): void { for (const it of this.#items.values()) it.el.remove(); this.#items.clear(); }
 
   /** the labels' screen places, for the instant just drawn; the Moon (centre and radius, scene units) hides what is behind it,
-   *  except its own name, which sits at its centre */
-  place(camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, moon: T.Vector3, moonR: number): void {
+   *  except its own name, which sits at its centre, and the Earth (where it is drawn: the origin but among the planets) too */
+  place(camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, moon: T.Vector3, moonR: number, earth: T.Vector3 = ORIGIN): void {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     const cam = camera.position;
     for (const it of this.#items.values()) {
       this.#v.copy(it.at).project(camera);
-      const on = this.#v.z < 1 && Math.abs(this.#v.x) <= 1.05 && Math.abs(this.#v.y) <= 1.05 && !behind(cam, it.at, ORIGIN, 1) &&
+      /* a body's name inside the Earth is the Earth's own, at its centre (among the planets): the Earth does not hide it */
+      const own = it.kind === 'body' && it.at.distanceToSquared(earth) < 1;
+      const on = this.#v.z < 1 && Math.abs(this.#v.x) <= 1.05 && Math.abs(this.#v.y) <= 1.05 && (own || !behind(cam, it.at, earth, 1)) &&
         (it.kind === 'body' || !behind(cam, it.at, moon, moonR));
       it.el.hidden = !on;
       if (!on) continue;
       const x = (this.#v.x + 1) / 2 * w, y = (1 - this.#v.y) / 2 * h;
-      /* a label runs to the right of its point; one that would run past the view's right edge goes to its left (MapView's .flip) */
-      const flip = it.kind !== 'body' && x + GAP + widthOf(it.el.textContent ?? '') > w;
+      /* a label runs to the right of its point; one that would run past the view's right edge goes to its left (MapView's .flip):
+         a planet's name by the right edge, among the planets, as a node's */
+      const flip = x + GAP + widthOf(it.el.textContent ?? '') > w;
       if (it.el.classList.contains('flip') !== flip) it.el.classList.toggle('flip', flip);
       it.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` + (flip ? ' translateX(-100%)' : '');
     }

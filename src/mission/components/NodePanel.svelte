@@ -15,7 +15,9 @@
   const tplus = (t: number) => tp(t, clock.start);
 
   const sel = $derived(plan.ordered.find(o => o.node.id === plan.selected) ?? null);
-  const after = $derived(sel?.row.after ? orbitSummary(sel.row.after) : null);
+  /* the orbit a burn leaves, about its own body as the plan's sky has it */
+  const afterBody = $derived(sel?.row.after ? plan.trajectory?.sky.bodies[sel.row.after.body] ?? null : null);
+  const after = $derived(sel?.row.after ? orbitSummary(sel.row.after, afterBody ?? undefined) : null);
   const period = $derived(sel?.row.before && sel.row.before.el.e < 1 ? sel.row.before.el.period : NaN);
   const spent = $derived(plan.ordered.reduce((a, o) => a + (o.row.applied ? dvMag(o.node.dv) : 0), 0));
   const why = $derived(plan.trajectory ? endSay(plan.trajectory) : '');
@@ -107,7 +109,7 @@
           <dl class="sums">
             <div><dt>{W.AFTER_READ.pe}</dt><dd class="mono" id="mvafterpe">{km(after.pe)}</dd></div>
             <div><dt>{W.AFTER_READ.ap}</dt><dd class="mono" id="mvafterap">{km(after.ap)}</dd></div>
-            <div><dt>{after.body === 'moon' ? W.AFTER_READ.incMoon : W.AFTER_READ.inc}</dt><dd class="mono">{(after.inc * 180 / Math.PI).toFixed(2)}°</dd></div>
+            <div><dt>{afterBody ? W.incName(afterBody, true) : W.AFTER_READ.inc}</dt><dd class="mono">{(after.inc * 180 / Math.PI).toFixed(2)}°</dd></div>
             <div><dt>{W.AFTER_READ.period}</dt><dd class="mono">{dur(after.period)}</dd></div>
           </dl>
         {/if}

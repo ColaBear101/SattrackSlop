@@ -41,7 +41,7 @@ export function solarSky(index: De440Index, decades: readonly De440Decade[], moo
   const info = (n: number) => { const b = index.bodies.find(x => x.target === n); if (!b) throw new Error('solar sky: no body ' + n + ' in the index'); return b; };
   const sun = info(10), emb = info(3);
   const bodies: Record<string, MissionBody<string>> = {
-    sun: { id: 'sun', name: 'Sun', pole: { iau: sun.pole! }, frame: 'icrf', parent: null, mu: sun.gm, R: sun.R, soi: Infinity, floor: sun.R, floorKind: 'surface' }
+    sun: { id: 'sun', name: 'Sun', pole: 'ecliptic', frame: 'icrf', parent: null, mu: sun.gm, R: sun.R, soi: Infinity, floor: sun.R, floorKind: 'surface' }
   };
   for (const p of PLANETS.slice(0, 2)) bodies[p.id] = planet(p);
   bodies.earth = { ...EARTH, parent: 'sun', search: emb.search! };

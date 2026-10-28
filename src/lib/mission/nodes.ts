@@ -5,7 +5,7 @@
      - the tank over the nodes the plan reaches, each burn centred on its node.
    The page's clicks and drags call these; the scene only says where the pointer is. */
 import type { Vec3 } from '../types';
-import { BODIES } from './bodies';
+import { BODIES, type MissionBody } from './bodies';
 import { nuAfter, timeBetween, type Elements } from './conic';
 import { dvMag, type Dv } from './node';
 import { buildTrajectory, type PatchOptions, type PlanNode, type Segment, type Start, type Trajectory } from './patched';
@@ -103,8 +103,8 @@ export type QuickKind = 'circularize-apo' | 'circularize-peri' | 'apo-to' | 'per
 export type QuickRefusal = 'none-ahead' | 'in-plane' | 'bad-height';
 
 /** the normal of the plane a plane-matching quick node turns an arc onto, or null when the kind has none about that body */
-function planeOf(kind: QuickKind, g: Segment, moon: MoonEphemeris): Vec3 | null {
-  if (kind === 'equator') return poleOf(BODIES[g.body], g.t0);
+function planeOf(kind: QuickKind, g: Segment, B: MissionBody<string>, moon: MoonEphemeris): Vec3 | null {
+  if (kind === 'equator') return poleOf(B, g.t0);
   if (kind === 'moon-plane' && g.body === 'earth') { const m = moon(g.t0); return unit(cross(m.r, m.v)); }
   return null;
 }
@@ -120,12 +120,12 @@ export function quickNode(tr: Trajectory, kind: QuickKind, opts: { height?: numb
   if ((kind === 'apo-to' || kind === 'peri-to') && !(h !== undefined && Number.isFinite(h) && h >= 0)) return { refused: 'bad-height' };
   const segs = tr.segments, from = afterLastNode(tr);
   for (let i = from; i < segs.length; i++) {
-    const g = segs[i]!, B = BODIES[g.body];
+    const g = segs[i]!, B = tr.sky.bodies[g.body];
     let p: Placed | null = null;
     if (kind === 'circularize-apo' || kind === 'circularize-peri') p = circularize(g.s0, g.t0, B.mu, kind === 'circularize-apo' ? 'apo' : 'peri');
     else if (kind === 'apo-to' || kind === 'peri-to') p = setOppositeApse(g.s0, g.t0, B.mu, kind === 'apo-to' ? 'peri' : 'apo', B.R + h!);
     else {
-      const n = planeOf(kind, g, opts.moon);
+      const n = planeOf(kind, g, B, opts.moon);
       if (!n) continue;
       const hh = unit(g.el.h);
       if (Math.atan2(norm(cross(hh, n)), dot(hh, n)) < 1e-9) return { refused: 'in-plane' };
@@ -176,10 +176,10 @@ export function burnRows(c: Craft, nodes: readonly PlanNode[], tr: Trajectory | 
   return rows;
 }
 
-/** The orbit an arc is on, as the panel reads it: heights above its body, the inclination to that body's own equator (the
- *  Moon's about the Moon, as KSP gives it), the period. */
-export function orbitSummary(g: Segment): { body: Segment['body']; pe: number; ap: number; inc: number; period: number; open: boolean } {
-  const B = BODIES[g.body], el: Elements = g.el, R = B.R;
+/** The orbit an arc is on, as the panel reads it: heights above its body (B, the arc's body as its plan's sky has it), the
+ *  inclination to that body's own equator (the Moon's about the Moon, as KSP gives it), the period. */
+export function orbitSummary(g: Segment, B: MissionBody<string> = BODIES[g.body]): { body: Segment['body']; pe: number; ap: number; inc: number; period: number; open: boolean } {
+  const el: Elements = g.el, R = B.R;
   const pole = poleOf(B, g.t0);
   const hh = unit(el.h);
   return {

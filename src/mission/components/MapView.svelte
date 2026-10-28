@@ -6,7 +6,9 @@
   import { MissionScene, type SceneColors } from '../scene/scene';
   import { plan } from '../state/plan.svelte';
   import { clock } from '../state/clock.svelte';
-  import { view, type Focus } from '../state/view.svelte';
+  import { view, type Focus, type SkyChoice } from '../state/view.svelte';
+  import { FIRST, LAST, solar } from '../state/sky.svelte';
+  import { DAY } from '../state/plan.svelte';
   import { target } from '../state/target.svelte';
   import { dvMag } from '../../lib/mission/node';
   import { BODIES } from '../../lib/mission/bodies';
@@ -53,13 +55,12 @@
     scene.setTargetEvents({ drag: (h, q, snap) => target.drag(h, q, snap), dragging: on => { target.dragging = on; } });
     /* the Moon on arrival says when, in time into the plan */
     scene.setEncounterWords((t, impact) => W.MOON_THEN[impact ? 'impact' : 'arrival'](tplus(t, clock.start)));
+    /* and among the planets, any body on arrival */
+    scene.setBodyWords((name, t, impact) => W.THEN[impact ? 'impact' : 'arrival'](name, tplus(t, clock.start)));
     /* the browser tests' way in, only when they ask for it before the page loads (as the console's __GT_TEST__) */
     const w = window as unknown as { __MISSION_TEST__?: boolean; __mission?: unknown };
     if (w.__MISSION_TEST__) {
-      const facade: Record<string, unknown> = { scene, plan, clock, target };
-      w.__mission = facade;
-      /* the planets' store, which nothing else on the page loads yet: a chunk of its own, asked for here only */
-      void import('../state/sky.svelte').then(m => { facade.solar = m.solar; });
+      w.__mission = { scene, plan, clock, target, view, solar };
     }
     const mo = new MutationObserver(() => scene?.setColors(colors()));
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -92,6 +93,17 @@
   });
   $effect(() => { void clock.now; scene?.request(); });
   $effect(() => { const f = view.focus; scene?.setFocus(f); });
+  /* among the planets: the decades the plan's span needs (the time bar keeps the instant on screen inside the plan), fetched when
+     first asked for, and the sky built on them drawn; a plan started outside the ephemeris is not flown, and the view says why */
+  const outside = $derived(view.sky === 'solar' && (clock.start < FIRST || clock.start >= LAST));
+  $effect(() => { if (view.sky === 'solar' && !outside) solar.need(clock.start, clock.start + plan.horizonDays * DAY); });
+  $effect(() => { const sky = view.sky === 'solar' ? solar.sky : null; scene?.setSky(sky); });
+
+  const SKIES: { value: SkyChoice; label: string }[] = [
+    { value: 'earth-moon', label: W.SKY_NAMES['earth-moon'] }, { value: 'solar', label: W.SKY_NAMES.solar }
+  ];
+  /* every body of the Sun's sky, and the craft, once it is here */
+  const solarFoci = $derived(solar.sky ? [...Object.values(solar.sky.bodies).map(b => ({ value: b.id, label: b.name })), { value: 'craft', label: W.FOCUS_NAMES.craft }] : []);
 
   const FOCI: { value: Focus; label: string }[] = [
     { value: 'earth', label: W.FOCUS_NAMES.earth }, { value: 'moon', label: W.FOCUS_NAMES.moon }, { value: 'craft', label: W.FOCUS_NAMES.craft }
@@ -103,8 +115,17 @@
   <div class="labels" bind:this={overlay}></div>
   {#if !view.webgl}<p class="nogl">{W.NO_WEBGL}</p>{/if}
   <div class="focus">
-    <Segmented options={FOCI} value={view.focus} label={W.FOCUS} tone="space" size="sm" onchange={v => (view.focus = v as Focus)} />
+    <Segmented options={SKIES} value={view.sky} label={W.SKY} tone="space" size="sm" onchange={v => view.setSky(v as SkyChoice)} />
+    {#if view.sky === 'solar' && solar.sky}
+      <select class="bodies" id="mvfocus" aria-label={W.FOCUS} value={view.focus} onchange={e => (view.focus = (e.currentTarget as HTMLSelectElement).value as Focus)}>
+        {#each solarFoci as f (f.value)}<option value={f.value}>{f.label}</option>{/each}
+      </select>
+    {:else if view.sky === 'earth-moon'}
+      <Segmented options={FOCI} value={view.focus} label={W.FOCUS} tone="space" size="sm" onchange={v => (view.focus = v as Focus)} />
+    {/if}
   </div>
+  {#if outside}<p class="planets" id="mvplanets" aria-live="polite">{W.PLANETS_OUTSIDE}</p>
+  {:else if view.sky === 'solar' && !solar.sky}<p class="planets" id="mvplanets" aria-live="polite">{solar.status === 'failed' ? W.PLANETS_FAILED : W.PLANETS_LOADING}</p>{/if}
 </div>
 
 <style>
@@ -126,6 +147,12 @@
   /* a label near the view's right edge, put to the left of its point (labels.ts) */
   .labels :global(.mlabel.flip) { margin-left: -8px; }
   .labels :global(.mlabel-node.flip), .labels :global(.mlabel-ghost.flip) { margin-left: -10px; }
-  .focus { position: absolute; top: var(--space-2); left: var(--space-2); }
+  .focus { position: absolute; top: var(--space-2); left: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .bodies {
+    min-height: 30px; padding: 0 var(--space-2); border: 1px solid rgba(180, 200, 212, .28); border-radius: var(--r-2);
+    background: rgba(10, 16, 20, .72); color: #DCE8EE; font: inherit; font-size: var(--fs-1); cursor: pointer;
+  }
+  .planets { position: absolute; top: 48px; left: var(--space-2); margin: 0; padding: 2px 8px; border-radius: var(--r-1); color: #DCE8EE; background: rgba(5, 9, 12, .72); font-size: var(--fs-1); }
+  @media (pointer: coarse) { .bodies { min-height: var(--tap); } }
   .nogl { position: absolute; inset: auto var(--space-4) var(--space-4); margin: 0; color: #DCE8EE; font-size: var(--fs-1); }
 </style>

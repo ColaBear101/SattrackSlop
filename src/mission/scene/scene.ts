@@ -15,6 +15,8 @@ import { elements, sample, timeFromPeri, type Elements } from '../../lib/mission
 import { lunar, moonAt, moonPos, moonBody } from '../../lib/mission/ephem';
 import { bodyFixedToModMatrix } from '../../lib/mission/frames';
 import { Labels } from './labels';
+import { SolarLayer } from './solar';
+import type { Sky } from '../../lib/mission/sky';
 import { NodeGizmo, type NodeEvents, type NodeMark } from './gizmo';
 import { mark, TargetGizmo, type TargetEvents, type TargetShow } from './targetgizmo';
 import { gstime } from 'satellite.js';
@@ -54,15 +56,23 @@ export class MissionScene {
   #soi: T.Mesh;
   #sun = new T.DirectionalLight(0xffffff, 1.15);
   #paths = new T.Group();
+  /** the Earth and what is drawn about it: the scene's origin in the Earth and Moon's own view; placed about the view's root by the
+   *  planets' layer when the plan is flown in the Sun's sky */
+  #earthGroup = new T.Group();
+  /** the planets' layer, while the plan is flown in the Sun's sky */
+  #solar: SolarLayer | null = null;
+  #bodyWords: (name: string, t: number, impact: boolean) => string = (name, t) => `${name} · ${new Date(t).toISOString().slice(0, 16)}`;
   #moonOrbit: T.Line | null = null;
   #craft: T.Points;
   #dirty = true;
   #raf = 0;
   #trajectory: Trajectory | null = null;
+  /** the plan as the page last handed it in (#sync) */
+  #plan: Trajectory | null = null;
   #seg = -2;
   #time = 0;
   #moonOrbitFor = NaN;
-  #focus: 'earth' | 'moon' | 'craft' = 'earth';
+  #focus = 'earth';
   #focusAt = new T.Vector3();
   /** where the Moon is drawn this frame */
   #moonScene = new T.Vector3();
@@ -103,8 +113,10 @@ export class MissionScene {
 
     const tex = new T.TextureLoader().load(marbleUrl, () => this.request());
     tex.encoding = T.sRGBEncoding;
+    this.#earthGroup.matrixAutoUpdate = false;
+    this.scene.add(this.#earthGroup);
     this.#earth = new T.Mesh(new T.SphereGeometry(1, 96, 64), new T.MeshPhongMaterial({ map: tex, shininess: 6 }));
-    this.scene.add(this.#earth);
+    this.#earthGroup.add(this.#earth);
 
     const moonTex = new T.TextureLoader().load(moonMapUrl, () => this.request());
     moonTex.encoding = T.sRGBEncoding;
@@ -114,24 +126,24 @@ export class MissionScene {
     this.#moon = new T.Mesh(new T.SphereGeometry(R_MOON * U, 64, 48),
       new T.MeshPhongMaterial({ map: moonTex, color: new T.Color(2.2, 2.2, 2.2), shininess: 2 }));
     this.#moon.matrixAutoUpdate = false;
-    this.scene.add(this.#moon);
+    this.#earthGroup.add(this.#moon);
     this.#ghostMat = new T.MeshPhongMaterial({ map: moonTex, color: new T.Color(2.2, 2.2, 2.2), shininess: 2, transparent: true, opacity: 0.42, depthWrite: false });
     this.#soi = new T.Mesh(new T.SphereGeometry(SOI_MOON * U, 48, 32),
       new T.MeshBasicMaterial({ color: new T.Color(colors.soi), transparent: true, opacity: 0.06, depthWrite: false, side: T.BackSide }));
-    this.scene.add(this.#soi);
+    this.#earthGroup.add(this.#soi);
 
     const cg = new T.BufferGeometry();
     cg.setAttribute('position', new T.BufferAttribute(new Float32Array(3), 3));
     this.#craft = new T.Points(cg, new T.PointsMaterial({ color: new T.Color(colors.marker), size: 9, sizeAttenuation: false, depthTest: false }));
     this.#craft.renderOrder = 10;
     this.scene.add(this.#craft);
-    this.scene.add(this.#paths);
+    this.#earthGroup.add(this.#paths);
 
     this.labels = new Labels(overlay);
     /* the orbit wanted's handles first: its press listener must run before the nodes' gizmo's, which it can then stop */
     this.#target = new TargetGizmo({
       camera: this.camera, canvas, controls: this.controls, scene: this.scene, labels: this.labels,
-      centre: body => body === 'earth' ? new T.Vector3() : this.#moonScene.clone(),
+      centre: body => this.#solar ? this.#solar.bodyScene(body) : body === 'earth' ? new T.Vector3() : this.#moonScene.clone(),
       request: () => this.request()
     }, colors.target);
     this.#gizmo = new NodeGizmo({
@@ -162,7 +174,7 @@ export class MissionScene {
   setTarget(show: TargetShow | null): void { this.#target.setTarget(show); }
   /** Pull the camera back along its own direction until a sphere of rKm about a body fits the view, with a margin; never in, and
    *  only while the view looks at that body (a geostationary ghost is six and a half Earth radii across, past the view's edges). */
-  frame(body: 'earth' | 'moon', rKm: number): void {
+  frame(body: string, rKm: number): void {
     if (this.#focus !== body) return;
     const half = Math.tan(this.camera.fov * Math.PI / 360) * Math.min(1, this.camera.aspect);
     const need = Math.min(this.controls.maxDistance, rKm * U * 1.3 / half);
@@ -176,6 +188,35 @@ export class MissionScene {
   /** the words under the Moon drawn where it will be as the craft gets there: from its instant (UTC ms), and whether the craft
    *  hits it there */
   setEncounterWords(f: (t: number, impact: boolean) => string): void { this.#ghostWords = f; this.#rebuildPaths(); this.request(); }
+  /** the same for any body, in the Sun's sky: from its name, the instant and whether the craft hits it */
+  setBodyWords(f: (name: string, t: number, impact: boolean) => string): void { this.#bodyWords = f; }
+
+  /** Fly the view among the planets (a sky about the Sun: its layer draws them, and places the Earth's own group), or, with null,
+   *  about the Earth and its Moon alone, as it always has. */
+  setSky(sky: Sky<string> | null): void {
+    if ((this.#solar?.sky ?? null) === sky) return;
+    /* the planets on other decades (a longer horizon, a start moved): the same view, kept where it is */
+    if (this.#solar && sky) { this.#solar.setSky(sky); this.#sync(); return; }
+    this.#solar?.dispose();
+    this.#solar = null;
+    if (sky) {
+      this.#solar = new SolarLayer({
+        root: this.scene, camera: this.camera, canvas: this.renderer.domElement, labels: this.labels, ring: this.#ghostRingMat.map!,
+        then: (name, t, impact) => this.#bodyWords(name, t, impact)
+      }, sky, { earthArc: this.#colors.earthArc, moonArc: this.#colors.moonArc, planned: this.#colors.planned, other: this.#colors.marker });
+    } else {
+      this.#earthGroup.matrix.identity();
+      this.#earthGroup.matrixWorldNeedsUpdate = true;
+      this.#craft.position.set(0, 0, 0);
+    }
+    this.#sun.visible = !sky;
+    /* out past Pluto, ten million Earth radii, among the planets; a few hundred about the Earth */
+    this.camera.far = sky ? 1e7 : 2e4;
+    this.camera.updateProjectionMatrix();
+    this.labels.drop('moon');
+    this.#sync();
+    this.setFocus(this.#focus);
+  }
 
   /** where the nodes, the selected node's handles and every tenth point of the drawn path are on screen (CSS px), as the last
    *  frame drew them: for the browser tests, which press and drag them */
@@ -183,13 +224,26 @@ export class MissionScene {
     nodes: { id: number; x: number; y: number }[]; handles: { id: string; x: number; y: number }[]; path: { x: number; y: number }[];
     target: { id: string; x: number; y: number }[];
     /** the Moon drawn where it will be as the craft gets there: its instant, its centre in the scene and on screen, whether shown */
-    ghosts: { t: number; at: number[]; x: number; y: number; shown: boolean; ring: boolean }[];
+    ghosts: { t: number; at: number[]; x: number; y: number; shown: boolean; ring: boolean; body?: string }[];
+    /** among the planets: the view's root, each body's place on screen and whether it is drawn as a ring, and the craft's */
+    root?: string; bodies?: { id: string; x: number; y: number; front: boolean; ring: boolean }[]; craft?: { x: number; y: number; front: boolean } | null;
   } {
     const c = this.renderer.domElement, w = c.clientWidth, h = c.clientHeight, v = new T.Vector3(), path: { x: number; y: number }[] = [];
     for (const p of this.#picks) for (let k = 0; k < p.nus.length; k += 10) {
       if (p.pts) v.copy(p.pts[k]!); else v.set(p.rel![3 * k]!, p.rel![3 * k + 1]!, p.rel![3 * k + 2]!).add(this.#anchorScene(p.g));
       v.project(this.camera);
       if (v.z <= 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) path.push({ x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h });
+    }
+    if (this.#solar) {
+      /* the planets' view: every drawn point of the path (not every tenth), the bodies and the craft */
+      const onScreen = (at: T.Vector3) => { const q = at.clone().project(this.camera); return { x: (q.x + 1) / 2 * w, y: (1 - q.y) / 2 * h, front: q.z <= 1 }; };
+      const craft = this.#solar.craftScene();
+      return {
+        ...this.#gizmo.screenPoints(), target: this.#target.screenPoints(),
+        path: this.#solar.pathPoints().map(p => ({ arc: p.arc, at: p.at.toArray(), ...onScreen(p.at) })),
+        ghosts: this.#solar.ghosts().map(g => ({ t: g.t, at: g.at.toArray(), ...onScreen(g.at), shown: g.shown, ring: g.ring, body: g.id })),
+        root: this.#solar.root, bodies: this.#solar.bodies().map(b => ({ id: b.id, ...onScreen(b.at), ring: b.ring })), craft: craft ? onScreen(craft) : null
+      };
     }
     const ghosts = this.#ghosts.map(g => {
       const at = new T.Vector3().setFromMatrixPosition(g.mesh.matrix);
@@ -210,22 +264,34 @@ export class MissionScene {
     this.request();
   }
 
-  setFocus(f: 'earth' | 'moon' | 'craft'): void {
+  setFocus(f: string): void {
     this.#focus = f;
     const at = this.#focusPoint();
     const d = this.camera.position.clone().sub(this.controls.target);
-    /* a body seen from a sensible distance: the Earth whole, the Moon whole, the craft close */
-    const want = f === 'earth' ? 3.6 : f === 'moon' ? 1.4 : 0.25;
+    /* a body seen from a sensible distance: the Earth whole, the Moon whole, the craft close; among the planets, a planet whole and
+       the Sun with the inner planets about it */
+    const B = this.#solar && f !== 'craft' ? this.#solar.sky.bodies[f] : undefined;
+    const want = B ? (f === 'sun' ? 2.5 * 149597870.7 * U : B.R * U * 3.6) : f === 'earth' ? 3.6 : f === 'moon' ? 1.4 : 0.25;
     d.setLength(Math.max(want, Math.min(d.length(), want * 4)));
     this.controls.target.copy(at);
     this.camera.position.copy(at).add(d);
     this.#focusAt.copy(at);
-    this.controls.minDistance = f === 'earth' ? 1.08 : f === 'moon' ? R_MOON * U * 1.08 : 0.01;
+    this.controls.minDistance = B ? B.R * U * 1.08 : f === 'earth' ? 1.08 : f === 'moon' ? R_MOON * U * 1.08 : 0.01;
+    this.controls.maxDistance = this.#solar ? 1e7 : 600;
     this.request();
   }
 
   setTrajectory(tr: Trajectory | null): void {
-    this.#trajectory = tr;
+    this.#plan = tr;
+    this.#sync();
+  }
+  /** The plan the scene draws: the one handed in, once it is flown in the sky the view is in. The page hands the scene a plan flown
+   *  among the planets a moment before it turns the view to them, and one flown about the Earth a moment before it turns back; in
+   *  between, nothing is drawn. */
+  #sync(): void {
+    const tr = this.#plan, sky = this.#solar?.sky;
+    this.#trajectory = tr && (sky ? (tr.sky as unknown) === sky : tr.sky.root === 'earth') ? tr : null;
+    this.#solar?.setTrajectory(this.#trajectory as unknown as Trajectory<string> | null);
     this.#rebuildPaths();
     this.request();
   }
@@ -233,6 +299,7 @@ export class MissionScene {
   dispose(): void {
     cancelAnimationFrame(this.#raf);
     this.#ro.disconnect();
+    this.#solar?.dispose();
     this.#gizmo.dispose();
     this.#target.dispose();
     this.controls.dispose();
@@ -262,7 +329,10 @@ export class MissionScene {
       this.#dirty = false;
       this.#place(t);
       this.renderer.render(this.scene, this.camera);
-      this.labels.place(this.camera, this.renderer.domElement, this.#moonScene, R_MOON * U);
+      if (this.#solar) {
+        const m = this.#earthGroup.matrix;
+        this.labels.place(this.camera, this.renderer.domElement, this.#moonScene.clone().applyMatrix4(m), R_MOON * U, new T.Vector3().setFromMatrixPosition(m));
+      } else this.labels.place(this.camera, this.renderer.domElement, this.#moonScene, R_MOON * U);
       this.#onFrame?.();
     }
     if (damping || moved || holding) this.#raf = requestAnimationFrame(this.#loop);
@@ -277,6 +347,7 @@ export class MissionScene {
   }
 
   #focusPoint(): T.Vector3 {
+    if (this.#solar) return this.#focus === 'craft' ? (this.#solar.craftScene()?.clone() ?? new T.Vector3()) : this.#solar.bodyScene(this.#focus);
     if (this.#focus === 'moon') return toScene(moonPos(this.#time || this.#getTime()));
     if (this.#focus === 'craft' && this.#trajectory) {
       const c = craftAt(this.#trajectory, this.#time || this.#getTime(), moonAt);
@@ -297,6 +368,7 @@ export class MissionScene {
     this.#placeMoon(t, ms);
     this.#soi.position.copy(ms);
     if (!(Math.abs(t - this.#moonOrbitFor) < 6 * 3600e3)) this.#buildMoonOrbit(t);
+    if (this.#solar) { this.#placeSolar(t); return; }
     /* the craft */
     const pos = this.#craft.geometry.getAttribute('position') as T.BufferAttribute;
     const c = this.#trajectory ? craftAt(this.#trajectory, t, moonAt) : null;
@@ -324,6 +396,27 @@ export class MissionScene {
       else this.labels.drop('ghost-' + k);
     });
     /* the nodes sit on the arcs as drawn, and the handles keep their size on screen as the camera moves */
+    this.#gizmo.update();
+    this.#target.update();
+  }
+
+  /** The frame among the planets: the layer places the bodies, their orbits and the plan's arcs about the root (the focus's
+   *  planet-level body), and the Earth's own group with them; the craft is where its arc is drawn; a focus that moves (or a root
+   *  that changes, which moves everything) carries the camera with it. */
+  #placeSolar(t: number): void {
+    const solar = this.#solar!;
+    solar.place(t, solar.rootOf(this.#focus, t));
+    solar.earthMatrix(this.#earthGroup.matrix);
+    this.#earthGroup.matrixWorldNeedsUpdate = true;
+    /* the craft placed in double precision, its one point at its origin: it can be an AU from the root */
+    const c = solar.craftScene(), pos = this.#craft.geometry.getAttribute('position') as T.BufferAttribute;
+    this.#craft.visible = !!c;
+    if (c) {
+      this.#craft.position.copy(c);
+      if (pos.getX(0) !== 0 || pos.getY(0) !== 0 || pos.getZ(0) !== 0) { pos.setXYZ(0, 0, 0, 0); pos.needsUpdate = true; this.#craft.geometry.computeBoundingSphere(); }
+    }
+    const at = this.#focusPoint(), d = at.clone().sub(this.#focusAt);
+    if (d.lengthSq() > 0) { this.camera.position.add(d); this.controls.target.add(d); this.#focusAt.copy(at); }
     this.#gizmo.update();
     this.#target.update();
   }
@@ -371,6 +464,7 @@ export class MissionScene {
 
   /** where a point of an arc (km, centred on its body) at an instant is drawn, as the arc's own line draws it */
   #scenePos(g: Segment, r: Vec3, t: number): T.Vector3 {
+    if (this.#solar) return this.#solar.scenePos(g as unknown as Segment<string>, r, t);
     if (g.body === 'earth') return toScene(r);
     if (this.#anchor(g) !== null) return toScene(r).add(this.#anchorScene(g));
     return toScene(add(r, moonPos(t)));
@@ -378,6 +472,7 @@ export class MissionScene {
 
   /** the drawn path's point nearest a canvas point (CSS px), within px: its arc and true anomaly */
   #pathAt(x: number, y: number, px: number): { g: Segment; nu: number } | null {
+    if (this.#solar) return this.#solar.pathAt(x, y, px) as unknown as { g: Segment; nu: number } | null;
     const c = this.renderer.domElement, w = c.clientWidth, h = c.clientHeight;
     let best: { g: Segment; nu: number } | null = null, bd = px;
     const v = new T.Vector3();
@@ -431,7 +526,7 @@ export class MissionScene {
         ring.frustumCulled = false;
         p = { mesh, ring };
         this.#ghostPool.push(p);
-        this.scene.add(mesh, ring);
+        this.#earthGroup.add(mesh, ring);
       }
       const at = toScene(moonPos(x.t));
       this.#orientMoon(p.mesh, x.t, at);
@@ -443,12 +538,12 @@ export class MissionScene {
 
   #buildMoonOrbit(t: number): void {
     this.#moonOrbitFor = t;
-    if (this.#moonOrbit) { this.scene.remove(this.#moonOrbit); this.#moonOrbit.geometry.dispose(); (this.#moonOrbit.material as T.LineBasicMaterial).dispose(); }
+    if (this.#moonOrbit) { this.#earthGroup.remove(this.#moonOrbit); this.#moonOrbit.geometry.dispose(); (this.#moonOrbit.material as T.LineBasicMaterial).dispose(); }
     const pts: T.Vector3[] = [];
     for (let k = 0; k <= 240; k++) pts.push(toScene(moonPos(t + (k - 120) * 3 * 3600e3)));
     const g = new T.BufferGeometry().setFromPoints(pts);
     this.#moonOrbit = new T.Line(g, new T.LineBasicMaterial({ color: new T.Color(this.#colors.moonOrbit), transparent: true, opacity: 0.45 }));
-    this.scene.add(this.#moonOrbit);
+    this.#earthGroup.add(this.#moonOrbit);
   }
 
   /* ---- the trajectory ------------------------------------------------------------------------------------------------- */
@@ -470,7 +565,7 @@ export class MissionScene {
     this.#picks = [];
     this.labels.clear('apsis');
     this.#buildRuns();
-    const tr = this.#trajectory;
+    const tr = this.#solar ? null : this.#trajectory;
     this.#placeGhosts(tr);
     if (!tr) return;
     /* what comes after the first burn is the plan, not the orbit the craft is on: about the Earth it takes the planned colour,

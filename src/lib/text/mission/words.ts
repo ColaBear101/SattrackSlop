@@ -276,6 +276,9 @@ export const unfitSay = (n: number) => `${n === 1 ? 'One more would' : n + ' mor
   '(a re-entry, the Moon’s sphere, or the end of the plan).';
 export const OTHER_BODY = 'An orbit transfer is about one body, and after the plan’s last node the craft is about the other: a trip ' +
   'between the Earth and the Moon is not one.';
+/** among the planets, the arc after the plan's last node can go round a body the orbit wanted is not offered about yet */
+export const WANTED_NOT_HERE = (name: string) => `The orbit you want is about the Earth or the Moon for now, and after the plan’s ` +
+  `last node the craft goes round ${theBody(name)}.`;
 export const USE = 'Use these burns';
 export const USE_TITLE = 'Put these burns into the plan as manoeuvre nodes, to fly as they are or to tune with their handles';
 export const ALTERNATIVES = 'Other ways there';
@@ -304,14 +307,36 @@ export const NOW = 'Now';
 export const NOW_TITLE = 'Start the plan at the present moment';
 export const SCRUB = 'Time in the plan';
 export const START = 'Plan starts';
+/** how far past its start the plan is flown: days for a trip about the Earth, years for one to the planets */
+export const HORIZON = 'Plan for';
+export const HORIZONS = [
+  { days: 1, label: '1 day' }, { days: 3, label: '3 days' }, { days: 10, label: '10 days' }, { days: 30, label: '30 days' },
+  { days: 100, label: '100 days' }, { days: 365.25, label: '1 year' }, { days: 1095.75, label: '3 years' }, { days: 3652.5, label: '10 years' }
+] as const;
 
 /* ---- the view ------------------------------------------------------------------------------------------------------------------ */
 export const FOCUS = 'Look at';
 export const FOCUS_NAMES = { earth: 'Earth', moon: 'Moon', craft: 'Craft' } as const;
-/** the Moon drawn faint where it will be as the craft gets there (its closest approach on the way in), with the time into the plan */
-export const MOON_THEN = {
-  arrival: (when: string) => `Moon on arrival · ${when}`,
-  impact: (when: string) => `Moon at impact · ${when}`
+/** which bodies the plan is flown among: the Earth and its Moon, or the Sun's planets too (JPL's DE440, fetched when first asked for) */
+export const SKY = 'Bodies';
+export const SKY_NAMES = { 'earth-moon': 'Earth and Moon', solar: 'Solar system' } as const;
+export const PLANETS_LOADING = 'Fetching the planets (JPL DE440)…';
+export const PLANETS_FAILED = 'The planets could not be fetched. Choose Earth and Moon, or reload the page to try again.';
+export const PLANETS_OUTSIDE = 'The planets’ ephemeris runs from 2000 to 2100: start the plan inside it, or choose Earth and Moon.';
+/** a body drawn faint where it will be as the craft gets there (its closest approach on the way in), with the time into the plan */
+export const THEN = {
+  arrival: (name: string, when: string) => `${name} on arrival · ${when}`,
+  impact: (name: string, when: string) => `${name} at impact · ${when}`
 } as const;
+/** the Moon's, as the Earth and Moon's view has always said it */
+export const MOON_THEN = {
+  arrival: (when: string) => THEN.arrival('Moon', when),
+  impact: (when: string) => THEN.impact('Moon', when)
+} as const;
+/** the inclination's name in a readout: to the frame's equator (the Earth's), the lunar equator, the ecliptic (about the Sun), or a
+ *  planet's own equator */
+export const incName = (b: Pick<MissionBody<string>, 'name' | 'pole'>, short = false): string =>
+  b.pole === 'frame' ? READ.inc : b.pole === 'moon' ? (short ? AFTER_READ.incMoon : READ.incMoon)
+    : b.pole === 'ecliptic' ? 'Inclination to the ecliptic' : `Inclination to ${theBody(b.name)}’s equator`;
 export const NO_WEBGL = 'This browser cannot draw the 3D view (no WebGL). The figures in the panel are still worked out.';
 export const VIEW_LABEL = 'Map view: the Earth, the Moon and the craft’s path. Drag to turn it, scroll or pinch to zoom.';

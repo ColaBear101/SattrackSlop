@@ -165,8 +165,9 @@ export class NodeGizmo {
       p.visible = !!g;
       if (!g) { this.#host.labels.drop(lid); continue; }
       const at = this.#host.scenePos(g, g.s1.r, g.t1);
-      const a = p.geometry.getAttribute('position') as T.BufferAttribute;
-      a.setXYZ(0, at.x, at.y, at.z); a.needsUpdate = true;
+      /* placed in double precision, its one point at its origin: among the planets a node can be an AU from the view's root, where a
+         single float is good to 13 km */
+      p.position.copy(at);
       p.material = m.id === this.#selected ? this.#nodeSel : this.#nodeMat;
       this.#host.labels.set(lid, m.label, at, 'node');
       if (m.id === this.#selected) {
@@ -185,10 +186,11 @@ export class NodeGizmo {
       const d = this.#drag;
       const pull = d?.kind === 'handle' && d.h.id === x.h.id ? Math.max(-HANDLE_PX + 8, Math.min(3 * HANDLE_PX, d.px)) : 0;
       x.at.copy(sel.axes[x.h.axis]).multiplyScalar(x.h.sign * (HANDLE_PX + pull) * perPx).add(sel.at);
-      const a = x.pt.geometry.getAttribute('position') as T.BufferAttribute;
-      a.setXYZ(0, x.at.x, x.at.y, x.at.z); a.needsUpdate = true;
-      pos.setXYZ(2 * k, sel.at.x, sel.at.y, sel.at.z); pos.setXYZ(2 * k + 1, x.at.x, x.at.y, x.at.z);
+      x.pt.position.copy(x.at);
+      /* the stalks about the node, as the node is placed */
+      pos.setXYZ(2 * k, 0, 0, 0); pos.setXYZ(2 * k + 1, x.at.x - sel.at.x, x.at.y - sel.at.y, x.at.z - sel.at.z);
     });
+    this.#stalks.position.copy(sel.at);
     pos.needsUpdate = true;
   }
 
@@ -198,8 +200,7 @@ export class NodeGizmo {
     this.#marks.forEach((m, k) => {
       const p = this.#nodes[k];
       if (!p?.visible) return;
-      const a = p.geometry.getAttribute('position') as T.BufferAttribute;
-      const s = this.#screen(new T.Vector3(a.getX(0), a.getY(0), a.getZ(0)));
+      const s = this.#screen(p.position);
       if (s) nodes.push({ id: m.id, ...s });
     });
     const handles = this.#sel ? this.#handles.flatMap(x => { const s = this.#screen(x.at); return s ? [{ id: x.h.id as string, ...s }] : []; }) : [];
@@ -263,8 +264,7 @@ export class NodeGizmo {
     for (let k = 0; k < this.#marks.length; k++) {
       const p = this.#nodes[k];
       if (!p || !p.visible) continue;
-      const a = p.geometry.getAttribute('position') as T.BufferAttribute;
-      const s = this.#screen(new T.Vector3(a.getX(0), a.getY(0), a.getZ(0)));
+      const s = this.#screen(p.position);
       if (!s) continue;
       const d = Math.hypot(s.x - x, s.y - y);
       if (d < bd) { bd = d; node = this.#marks[k]!.id; }

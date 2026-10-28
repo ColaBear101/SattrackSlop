@@ -109,12 +109,16 @@ export function iauPole(p: IauPole, ms: number): Vec3 {
 
 /** the planner's own z: the Earth's pole, its frame being the Earth's mean equator of date */
 const Z: Vec3 = Object.freeze({ x: 0, y: 0, z: 1 });
+/** the pole of the ecliptic of J2000 in ICRF, at the obliquity JPL's ecliptic frame uses, 84381.448″ */
+const ECLIPTIC_POLE: Vec3 = Object.freeze({ x: 0, y: -Math.sin(84381.448 * AS), z: Math.cos(84381.448 * AS) });
 
 /** A body's pole in the axes of its arcs at an instant, as its record says (bodies.ts, PoleModel): the frame's own z for the Earth,
- *  the lunar pole for the Moon, a planet's IAU pole in ICRF. Every inclination to a body's own equator, and the orbit wanted's frame,
+ *  the lunar pole for the Moon, a planet's IAU pole in ICRF, the ecliptic's for the Sun. Every inclination to a body's own equator, and the orbit wanted's frame,
  *  is reckoned from it. */
 export function poleOf(B: Pick<MissionBody<string>, 'pole'>, ms: number): Vec3 {
-  return B.pole === 'frame' ? Z : B.pole === 'moon' ? lunarPole(ms) : iauPole(B.pole.iau, ms);
+  if (B.pole === 'frame') return Z;
+  if (B.pole === 'moon') return lunarPole(ms);
+  return B.pole === 'ecliptic' ? ECLIPTIC_POLE : iauPole(B.pole.iau, ms);
 }
 
 export type { M3 };

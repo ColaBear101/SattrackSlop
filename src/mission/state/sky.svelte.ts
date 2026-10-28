@@ -1,8 +1,8 @@
 /* The planets as the page has them: JPL's DE440 for 2000-2100 (data/de440, baked by verification/tools/bake-de440.js), a file of
    Chebyshev records a decade, fetched from the page's own server the first time a plan needs that decade, and kept; and the sky
    about the Sun on the decades a plan needs (src/lib/mission/solar.ts). A plan flown past the decades it was given ends there
-   ('ephemeris'), and is flown again once the next is here. Nothing on the page asks for the planets yet: the view at their scale
-   will; the test facade can, and the browser suite holds what the page fetches to what the node build computes from the files. */
+   ('ephemeris'), and is flown again once the next is here. The map view asks, among the planets, for the decades its plan and the
+   instant on screen fall in (MapView); the browser suite holds what the page fetches to what the node build computes from the files. */
 import indexUrl from '../../../data/de440/index.json?url';
 import { moonAt } from '../../lib/mission/ephem';
 import { solarSky } from '../../lib/mission/solar';
@@ -11,6 +11,8 @@ import type { Sky } from '../../lib/mission/sky';
 
 /** every decade's file, by its path here, as the build emits it (ten files of about 490 KB, fetched one at a time when needed) */
 const FILES = import.meta.glob('../../../data/de440/*.bin', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+/** the start and the end of the ephemeris the page carries */
+export const FIRST = Date.UTC(2000, 0, 1), LAST = Date.UTC(2100, 0, 1);
 
 async function bytes(url: string): Promise<ArrayBuffer> {
   const r = await fetch(url);
@@ -21,8 +23,20 @@ async function bytes(url: string): Promise<ArrayBuffer> {
 class SolarStore {
   /** what the last call found: nothing asked yet, fetching, the sky built, or a file that did not come */
   status = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+  /** the sky the page flies plans in when the Sun's is chosen: the last built for what a plan asked (need) */
+  sky = $state.raw<Sky<string> | null>(null);
   #index: Promise<De440Index> | null = null;
   #decades = new Map<number, Promise<De440Decade>>();
+  #asked = 0;
+
+  /** The sky for a plan from `from` to `to` (UTC ms): kept if the one built covers them (or all the ephemeris there is), else built
+   *  again on the decades they need. Only the last asked is kept, so a horizon changed twice keeps the second. */
+  need(from: number, to: number): void {
+    const s = this.sky?.span, end = Math.min(to, LAST);
+    if (s && from >= s.from && end <= s.to) return;
+    const asked = ++this.#asked;
+    this.ensure(from, to).then(sky => { if (asked === this.#asked) this.sky = sky; }, () => { /* status says so */ });
+  }
 
   /** The sky about the Sun over every decade the span [from, to] (UTC ms) falls in, fetching those not yet here. A span past 2100
    *  gets the decades up to it, and a plan flown there ends at 2100. */

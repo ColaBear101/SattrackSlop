@@ -65,10 +65,11 @@ export interface IauPole {
 }
 
 /** Where a body's pole points (frames.ts, poleOf): the z of the axes its arcs are reckoned in ('frame', the Earth's: the planner's
- *  frame is the Earth's own mean equator of date), the Moon's IAU orientation ('moon'), or a planet's IAU pole ({ iau }). The pole
- *  is the one the body spins about by the right hand, so an orbit's inclination to its equator is under 90° when the orbit goes
- *  round the way the body turns. */
-export type PoleModel = 'frame' | 'moon' | { iau: IauPole };
+ *  frame is the Earth's own mean equator of date), the Moon's IAU orientation ('moon'), a planet's IAU pole ({ iau }), or the pole
+ *  of the ecliptic of J2000 ('ecliptic', the Sun's: orbits about it are read against the ecliptic, as JPL gives small bodies'
+ *  elements). The pole is the one the body spins about by the right hand, so an orbit's inclination to its equator is under 90°
+ *  when the orbit goes round the way the body turns. */
+export type PoleModel = 'frame' | 'moon' | 'ecliptic' | { iau: IauPole };
 
 /** The axes a body's arcs are reckoned in (and its children's places about it given in). 'mod': the Earth's mean equator and equinox
  *  of date, the frame the planner has always had, held as inertial at an epoch (the plan's start, or the instant the craft came in

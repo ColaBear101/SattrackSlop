@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildTrajectory, type Trajectory } from '../../src/lib/mission/patched';
+import { buildTrajectory, type Segment, type Trajectory } from '../../src/lib/mission/patched';
+import { elements } from '../../src/lib/mission/conic';
+import { orbitSummary } from '../../src/lib/mission/nodes';
 import { solarSky } from '../../src/lib/mission/solar';
 import { bodyState, etOf, type De440Decade, type De440Index } from '../../src/lib/mission/de440';
 import { EARTH, GM_EARTH, GM_MOON, MOON, R_EARTH, SOI_EARTH } from '../../src/lib/mission/bodies';
@@ -15,7 +17,7 @@ import { lambertAlong } from '../../src/lib/mission/lambert';
 import { dvComponents, nodeFrame } from '../../src/lib/mission/node';
 import { propagate } from '../../src/lib/mission/uv';
 import { add, cross, dot, scale, sub, unit } from '../../src/lib/mission/vec';
-import { ENDS } from '../../src/lib/text/mission/words';
+import { ENDS, incName } from '../../src/lib/text/mission/words';
 import type { State, Vec3 } from '../../src/lib/types';
 import { DEG, mag, rng } from './helpers';
 
@@ -193,5 +195,14 @@ describe('a plan in the Sun\'s sky', () => {
     expect(ENDS('impact', SUN_SKY.bodies.mercury!)).toBe('hits Mercury');
     expect(ENDS('soi-in', SUN_SKY.bodies.sun!, SUN_SKY.bodies.mars!)).toBe('enters Mars’s sphere of influence');
     expect(ENDS('ephemeris', SUN_SKY.bodies.sun!)).toBe('flown as far as the planets’ ephemeris goes');
+  });
+
+  it('reads an inclination about the Sun to the ecliptic of J2000: the Earth\'s own path lies in it, Mars\'s is 1.85° out of it', () => {
+    /* JPL gives Mars 1.8497° at J2000, less 0.008° a century; the Earth's own path wobbles about the barycentre's by 0.002° */
+    const sun = SUN_SKY.bodies.sun!, inc = (id: string) =>
+      orbitSummary({ body: 'sun', t0: T0, el: elements(SUN_SKY.stateOf(id, T0), sun.mu) } as unknown as Segment, sun).inc / DEG;
+    expect(inc('earth')).toBeLessThan(0.02);
+    expect(Math.abs(inc('mars') - 1.848)).toBeLessThan(0.01);
+    expect(incName(sun)).toBe('Inclination to the ecliptic');
   });
 });

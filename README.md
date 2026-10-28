@@ -2720,9 +2720,9 @@ the Earth's sphere; that arc differs only in how it ends, a hand-over to the Sun
 101 leave). A transfer aimed at a point 40,000 km off Mars 210 days on, from just outside the Earth's sphere on 2028-12-01, enters
 Mars's sphere 1.1 days before that instant, as a sphere 577,000 km across is crossed at 6 km/s, and passes 35,000 km above it. A
 plan flown past the decades it was given ends where they end, 'flown as far as the planets' ephemeris goes'. The page fetches a
-decade from its own server the first time a plan needs it (`src/mission/state/sky.svelte.ts`). Nothing on the page asks yet: the
-view at the planets' scale will. The browser suite has the page fetch the 2030s and finds Mars and the Earth where the node build
-puts them from the same files, to the bit.
+decade from its own server the first time a plan needs it (`src/mission/state/sky.svelte.ts`), as the view among the planets asks
+(below). The browser suite has the page fetch the 2030s and finds Mars and the Earth where the node build puts them from the same
+files, to the bit.
 
 **Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
 (398,600.435507 and 4,902.800118 km³/s²), and the radii 6,378.137 and 1,737.4 km. The frame is the lunar ephemeris's: geocentric,
@@ -2745,6 +2745,55 @@ the Moon square to the incoming asymptote), where the trajectory moves almost in
 = cos θ·sin δ, δ being the asymptote's angle to the lunar pole. So an approach can give only the inclinations whose cosine is
 within ±sin δ, and an equatorial lunar orbit straight from an approach near the lunar equator is a plane change after the
 insertion, which the planner says.
+
+##### The view among the planets
+
+**Two skies.** Above the view, *Earth and Moon* and *Solar system* choose the sky a plan is flown in. The first is the planner as it
+was. The second flies the same plan in the sky about the Sun, on the decades of DE440 its span needs, fetched the first time they
+are, and a list in place of the three focus buttons makes any of its bodies, or the craft, the focus. A plan started outside
+2000-2100 is not flown there, and the view says why. Time warp goes to ×10M, a year in about three seconds, and the plan's horizon
+to ten years; the time bar stops at the plan's end, so the instant on screen stays inside the decades loaded.
+
+**Where an arc is drawn.** As in Kerbal Space Program, each arc is drawn about its own body, and what the view changes is where that
+body is put (`src/lib/mission/drawn.ts`). The view is centred on its root, the focus's planet-level body: the Earth for the Earth,
+the Moon or a craft near them, Mars for Mars, the Sun for the Sun.
+- The root's own arcs are drawn as they are.
+- An arc about a body in the root's tree has that body where it is: at each point's instant for a crossing, drawn as flown, and for
+  a run of closed orbits about it at one instant, now, clamped to the run. So before the craft gets there, a lunar orbit meets the
+  arc that brings it in.
+- The arcs outside the root's tree are chained as one run, about the lowest body above them and the root, with the root where it
+  was as the path left its tree. The leg after the Earth's sphere is drawn with the Sun at −E(t₁), so it starts where the
+  departure drawn about the Earth ends, and Mars is drawn where it will be when the craft gets there.
+
+`tests/mission/drawn.test.ts` holds the path unbroken at every crossing and burn, to 0.1 m, about the Earth, the Sun, Mars and the
+Moon: an escape, a transfer to Mars, a pass through the Earth's sphere, and a trip into orbit about the Moon.
+
+**Precision.** A single float holds 7 digits, so 1.5 AU from the root a vertex is good to 13 km, a jitter once the view is close.
+Each body is a group placed in double precision, each line is cut into chunks of 24 points placed at their first, and the craft's
+and the nodes' markers are placed by their objects with their one point at the origin; three.js forms every model-view matrix on the
+CPU in doubles. Placed by its vertex, the craft's marker was 2.2 px off the centre of a view following it half a year out; now it
+is on it to the pixel. The axes are ICRF, or the Earth's mean equator at the plan's epoch when the root is the Earth, so the Earth's
+own view and the Sun's agree, and the orbit wanted's handles are where its maths puts them.
+
+**Orbits through what they carry.** A planet's orbit is its osculating conic about the Sun. Sampled evenly, a chord a degree and a
+half long passes 59,000 km, most of a Jupiter radius, off Jupiter. So the root's own orbit is sampled from its place now, both ways,
+in steps growing as the cube, and drawn again once it has moved a twentieth of the camera's distance; every other orbit is redrawn
+as the day changes. The arc the craft is on gets points closing in on the craft by halves of its even step, so the line passes
+through the craft: an even chord a degree long, 1.5 AU from the Sun, passes 8,600 km off it.
+
+**What is drawn small.** A body under 7 px across is a ring that keeps its size, as the Moon on arrival is, and a body within 12 px
+of the one it goes round is drawn as that one's dot: seen from the Sun, the Moon puts no ring or name over the Earth's. The planets
+are shaded spheres in their own colours, lit from the Sun, which lights itself. The orbit wanted is about the Earth or the Moon for
+now, and after a node on a cruise about the Sun the panel says so.
+
+**Found while checking it**, in the preview and the browser suite:
+- the Earth's name, at its centre, was hidden by its own sphere, as a label behind it is;
+- the page hands the scene a plan flown in the new sky a moment before the sky itself, and switching back to the Earth and Moon
+  threw: the scene now draws a plan only once it is flown in the sky the view is in;
+- the craft's marker and the planets' orbits off where they are (above);
+- the orbit wanted, asked for about the Sun, would have thrown: its frames are the Earth's and the Moon's;
+- a start moved to another decade asked the sky for places it does not have before that decade came: the planets now wait at the
+  span's edge.
 
 ##### What patched conics cost, measured
 
@@ -2773,7 +2822,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
 
 ##### What is checked
 
-`tests/mission/` (101 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (141 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -2817,9 +2866,13 @@ drag, and the planner does not. The suite holds each of these inside its measure
     once read off the arc of no length before the burn, the 300 km circle, so the page said those burns did not end there;
   - the drawn legs meeting the burns, a transfer whose burns fall past the plan's end never the one flown, and the transfer
     about the Moon.
+- **The view among the planets** (`tests/mission/drawn.test.ts`): the path unbroken at every crossing and burn about four roots,
+  the root's own arcs turned into ICRF, the leg after the Earth's sphere chained at −E(t₁), a lunar orbit about the Moon as the
+  craft arrives until the clock is there, and a planet met on the way where it will be. About the Sun an inclination is to the
+  ecliptic of J2000: the Earth's own path lies in it, and Mars's is 1.85° out of it (`solar-sky.test.ts`).
 
-  In a browser, `verify-mission-ui.js` (61 checks) works the nodes, the orbit wanted, the Moon on arrival and GCAT's figures as a
-  reader would:
+  In a browser, `verify-mission-ui.js` (77 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures and the
+  view among the planets as a reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
   - nodes added, typed, held by their handles, put on the orbit by a click and slid along it;
@@ -2833,6 +2886,15 @@ drag, and the planner does not. The suite holds each of these inside its measure
     - it is a ring far out, and gone once the clock passes its instant;
     - after an insertion, the lunar orbit is drawn round it; aimed at the Moon's centre, it says impact;
     - there is none for a plan that never gets there;
+  - the view among the planets:
+    - the warp to ×10M and the ten-year horizon; Solar system flying the plan in the Sun's sky, any of its bodies the focus;
+    - about the Earth, the Earth's own view with its name; Mars at the centre, drawn whole; from the Sun, every body in sight a
+      ring, and the Moon the Earth's dot;
+    - a departure drawn unbroken, to half a pixel from the Sun and 600 m about the Earth;
+    - mid-cruise, the craft at the centre and on its line, and its marker there to the pixel, read back from the frame (placed by
+      its vertex, it was 2.2 px off);
+    - Jupiter at the centre for forty frames of ×10M; the orbit wanted not offered about the Sun; a start before 2000 not flown;
+      and back to the Earth and Moon;
   - nothing fetched from anyone else.
 - **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
@@ -2861,7 +2923,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 66 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 106 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -2878,9 +2940,17 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   every lunar arc, or past a node that turns the craft away;
 - GCAT's mass at launch taken as all propellant, kN read as newtons, an estimate's mark dropped, a family taken though its engines
   disagree, and families matched as loose prefixes;
-- a transfer's flight read off the orbit before its last burn.
+- a transfer's flight read off the orbit before its last burn;
+- in the tree: a child's sphere left unsearched, the one searched first entered, not the one met first, a moon's moon handed to
+  the planet, a visit ended at the first exit from any sphere, and every pole taken for the Moon's;
+- at the frame edge: the precession taken at the crossing, or not at all, and the axes still held at the plan's start;
+- in DE440: a velocity left per unit of the record's time, Clenshaw's sum ended with 2τ, the record picked as the nearest start,
+  the backward spinners given the IAU's north, the Earth taken for the barycentre, and a plan flown past the decades loaded;
+- in the drawing: a transfer into the Moon's sphere taken for a closed orbit, a lunar orbit drawn about the Moon now before the
+  craft gets there, the legs outside the view's tree chained one by one, an arc about the Earth or the Moon's place left in the
+  mean equator among the planets, the ecliptic's pole mirrored, and inclinations about the Sun read to the Earth's equator.
 
-Each of the 65 is caught by a named test or suite check, in 5.8 minutes in all. The one
+Each of the 105 is caught by a named test or suite check, in 9.2 minutes in all. The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

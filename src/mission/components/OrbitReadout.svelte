@@ -2,9 +2,7 @@
   /* The orbit the craft is on at the instant shown: what it goes round, its apsides, plane, period and speed, and how the plan ends. */
   import { plan } from '../state/plan.svelte';
   import { clock } from '../state/clock.svelte';
-  import { segmentAt, craftAt } from '../../lib/mission/patched';
-  import { moonAt } from '../../lib/mission/ephem';
-  import { BODIES } from '../../lib/mission/bodies';
+  import { segmentAt, craftIn } from '../../lib/mission/patched';
   import { elements } from '../../lib/mission/conic';
   import { poleOf } from '../../lib/mission/frames';
   import * as W from '../../lib/text/mission/words';
@@ -23,9 +21,10 @@
     if (!tr) return null;
     const g = segmentAt(tr, t) ?? tr.segments[tr.segments.length - 1] ?? null;
     if (!g) return null;
-    const c = craftAt(tr, Math.min(Math.max(t, g.t0), g.t1), moonAt);
+    /* about the arc's own body, which the plan's sky has, whichever it is */
+    const c = craftIn(tr, Math.min(Math.max(t, g.t0), g.t1), tr.sky, g.body);
     if (!c) return null;
-    const B = BODIES[g.body];
+    const B = tr.sky.bodies[g.body];
     const el = elements(c.s, B.mu);
     /* about a body whose pole is not the frame's z (the Moon), the inclination is to that body's own equator, as KSP gives it (a
        polar lunar orbiter reads 90°, not its 100-odd degrees to the Earth's equator) */
@@ -35,7 +34,7 @@
       inc = Math.acos(Math.max(-1, Math.min(1, (h.x * p.x + h.y * p.y + h.z * p.z) / hm)));
     }
     return {
-      body: g.body, pe: el.rp - B.R, ap: el.e < 1 ? el.ra - B.R : Infinity, inc: inc * 180 / Math.PI, period: el.period,
+      body: g.body, name: B.name, incName: W.incName(B), pe: el.rp - B.R, ap: el.e < 1 ? el.ra - B.R : Infinity, inc: inc * 180 / Math.PI, period: el.period,
       speed: Math.hypot(c.s.v.x, c.s.v.y, c.s.v.z) * 1000
     };
   });
@@ -47,10 +46,10 @@
   <h3 id="mvorbit-h">{W.ORBIT}</h3>
   {#if now}
     <dl>
-      <div><dt>{W.READ.around}</dt><dd>{W.BODY_SHORT[now.body]}</dd></div>
+      <div><dt>{W.READ.around}</dt><dd>{now.name}</dd></div>
       <div><dt>{W.READ.pe}</dt><dd class="mono" id="mvpe">{km(now.pe)}</dd></div>
       <div><dt>{W.READ.ap}</dt><dd class="mono" id="mvap">{km(now.ap)}</dd></div>
-      <div><dt>{now.body === 'moon' ? W.READ.incMoon : W.READ.inc}</dt><dd class="mono">{now.inc.toFixed(2)}°</dd></div>
+      <div><dt>{now.incName}</dt><dd class="mono">{now.inc.toFixed(2)}°</dd></div>
       <div><dt>{W.READ.period}</dt><dd class="mono">{dur(now.period)}</dd></div>
       <div><dt>{W.READ.speed}</dt><dd class="mono">{Math.round(now.speed).toLocaleString('en-US')} m/s</dd></div>
     </dl>

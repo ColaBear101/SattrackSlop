@@ -18,6 +18,9 @@ export interface Sky<Id extends string = BodyId> {
   children: Readonly<Record<Id, readonly MissionBody<Id>[]>>;
   /** a body's state about its parent, in its parent's axes (km and km/s), at a UTC instant; never asked of the root */
   stateOf(id: Id, ms: number): State;
+  /** the UTC instants (ms) stateOf can be asked for, when its ephemeris covers a span only (the planets' decades loaded); none for
+   *  the Earth and its Moon, whose series has no end */
+  span?: { from: number; to: number };
 }
 
 /** Each body's children (the bodies naming it as their parent), in the order of `bodies`: a sky's tree without its ephemeris. */
@@ -33,7 +36,7 @@ export function childrenIn<Id extends string>(bodies: Readonly<Record<Id, Missio
  *  parent is in the sky and its search bounds are given, no body in ICRF sits inside one in the mean equator of date, and no body
  *  is its own ancestor. */
 export function makeSky<Id extends string>(bodies: Readonly<Record<Id, MissionBody<Id>>>, root: Id,
-  stateOf: (id: Id, ms: number) => State): Sky<Id> {
+  stateOf: (id: Id, ms: number) => State, span?: { from: number; to: number }): Sky<Id> {
   const ids = Object.keys(bodies) as Id[];
   if (!ids.includes(root)) throw new Error(`sky: the root ${root} is not one of its bodies`);
   for (const id of ids) {
@@ -55,7 +58,8 @@ export function makeSky<Id extends string>(bodies: Readonly<Record<Id, MissionBo
       up = bodies[up].parent;
     }
   }
-  return { bodies, root, children, stateOf };
+  if (span && !(span.from < span.to)) throw new Error(`sky: its span ends before it begins`);
+  return span ? { bodies, root, children, stateOf, span } : { bodies, root, children, stateOf };
 }
 
 /** The Earth and its Moon, the Moon from `moon` (geocentric, in the planner's frame). */

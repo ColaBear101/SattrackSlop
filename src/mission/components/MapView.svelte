@@ -55,7 +55,12 @@
     scene.setEncounterWords((t, impact) => W.MOON_THEN[impact ? 'impact' : 'arrival'](tplus(t, clock.start)));
     /* the browser tests' way in, only when they ask for it before the page loads (as the console's __GT_TEST__) */
     const w = window as unknown as { __MISSION_TEST__?: boolean; __mission?: unknown };
-    if (w.__MISSION_TEST__) w.__mission = { scene, plan, clock, target };
+    if (w.__MISSION_TEST__) {
+      const facade: Record<string, unknown> = { scene, plan, clock, target };
+      w.__mission = facade;
+      /* the planets' store, which nothing else on the page loads yet: a chunk of its own, asked for here only */
+      void import('../state/sky.svelte').then(m => { facade.solar = m.solar; });
+    }
     const mo = new MutationObserver(() => scene?.setColors(colors()));
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => { mo.disconnect(); scene?.dispose(); scene = null; };

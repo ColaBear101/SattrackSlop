@@ -430,7 +430,35 @@ function flyby(start, horizonMs) {
     chk('a figure typed makes the craft the reader\'s own, and the note goes', typed.preset === 'custom' && typed.dry === 1500 && typed.note === '', JSON.stringify(typed));
   }
 
-  console.log('\n9. the page');
+  console.log('\n9. the planets');
+  {
+    /* the store the view at the planets' scale will use, through the facade, which loads it as a chunk of its own: the page fetches
+       its own decade of DE440 and builds the sky about the Sun on it, and where Mars and the Earth are then is what the node build
+       gives from the same files */
+    await page.waitForFunction(() => !!(window.__mission && window.__mission.solar), null, { timeout: 15000 });
+    const tP = Date.UTC(2031, 5, 1, 6), fetched = [];
+    const seen = r => { const u = new URL(r.url()); if (/\.(bin|json)$/.test(u.pathname)) fetched.push(u.pathname); };
+    page.on('response', seen);
+    const got = await page.evaluate(async t => {
+      const s = window.__mission.solar, sky = await s.ensure(t, t + 86400e3);
+      const v = x => [x.r.x, x.r.y, x.r.z, x.v.x, x.v.y, x.v.z];
+      return { status: s.status, span: sky.span, mars: v(sky.stateOf('mars', t)), earth: v(sky.stateOf('earth', t)) };
+    }, tP);
+    page.off('response', seen);
+    const IX = JSON.parse(fs.readFileSync(path.join(H.ROOT, 'data', 'de440', 'index.json'), 'utf8'));
+    const d = IX.decades.find(x => x.year === 2030), b = fs.readFileSync(path.join(H.ROOT, 'data', 'de440', d.file));
+    const ab = new ArrayBuffer(b.length);
+    new Uint8Array(ab).set(b);
+    const sky = M.solar.solarSky(IX, [{ year: 2030, et0: d.et0, et1: d.et1, data: new Float64Array(ab), runs: d.runs }], M.ephem.moonAt);
+    const v6 = x => [x.r.x, x.r.y, x.r.z, x.v.x, x.v.y, x.v.z], off = (a, c) => Math.max(...a.map((x, i) => Math.abs(x - c[i])));
+    const dm = off(got.mars, v6(sky.stateOf('mars', tP))), de = off(got.earth, v6(sky.stateOf('earth', tP)));
+    chk('the page fetches one decade of DE440 from itself, and builds the sky about the Sun on it',
+      got.status === 'ready' && got.span.from === Date.UTC(2030, 0, 1) && got.span.to === Date.UTC(2040, 0, 1) && fetched.filter(u => /\.bin$/.test(u)).length === 1,
+      JSON.stringify({ status: got.status, fetched }));
+    chk('where Mars and the Earth are then is what the node build gives from the same files', dm < 1e-6 && de < 1e-6, `Mars ${dm.toExponential(1)}, the Earth ${de.toExponential(1)} (km or km/s)`);
+  }
+
+  console.log('\n10. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

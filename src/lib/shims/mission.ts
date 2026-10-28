@@ -21,6 +21,7 @@ import * as nodes from '../mission/nodes';
 import * as wanted from '../mission/wanted';
 import * as de440 from '../mission/de440';
 import * as sky from '../mission/sky';
+import * as solar from '../mission/solar';
 
 const g = globalThis as unknown as Record<string, unknown>;
-g.Mission = { vec, bodies, uv, conic, lambert, node, rocket, frames, ephem, patched, target, transfer, porkchop, sources, known, nodes, wanted, de440, sky };
+g.Mission = { vec, bodies, uv, conic, lambert, node, rocket, frames, ephem, patched, target, transfer, porkchop, sources, known, nodes, wanted, de440, sky, solar };

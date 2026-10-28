@@ -34,7 +34,8 @@ export interface PlanNode {
   dv: Dv;
 }
 
-export type EndKind = 'node' | 'soi-in' | 'soi-out' | 'impact' | 'reentry' | 'escape' | 'horizon' | 'limit';
+/** How an arc ends; 'ephemeris': where its sky's ephemeris ends (the planets' decades loaded), short of the horizon. */
+export type EndKind = 'node' | 'soi-in' | 'soi-out' | 'impact' | 'reentry' | 'escape' | 'horizon' | 'limit' | 'ephemeris';
 
 export interface Segment<Id extends string = BodyId> {
   body: Id;
@@ -220,7 +221,10 @@ export function buildTrajectory<Id extends string = BodyId>(start: Start<Id>, no
   if (!Object.prototype.hasOwnProperty.call(sky.bodies, start.body)) throw new Error(`plan: the start's body ${start.body} is not in its sky`);
   const order = nodes.map((n, i) => ({ n, i })).filter(o => o.n.t >= start.t && isFinite(o.n.t)).sort((a, b) => a.n.t - b.n.t);
   const maxSeg = opts.maxSegments ?? 12;
-  const tEnd = start.t + opts.horizonMs;
+  const tAsked = start.t + opts.horizonMs;
+  /* a sky whose ephemeris covers a span flies no further than its end, and says so: the plan's store loads more and flies again */
+  if (sky.span && !(start.t >= sky.span.from && start.t < sky.span.to)) throw new Error('plan: the start is outside its sky\'s ephemeris');
+  const tEnd = sky.span ? Math.min(tAsked, sky.span.to) : tAsked;
   const segments: Segment<Id>[] = [];
   let body: Id = start.body, t = start.t, s = start.s, k = 0;
   /* the epoch the mean equator of date is held at: the plan's start, and then each instant the craft comes into it from ICRF */
@@ -232,7 +236,7 @@ export function buildTrajectory<Id extends string = BodyId>(start: Start<Id>, no
     const B = sky.bodies[body];
     const el = elements(s, B.mu);
     const r0 = norm(s.r);
-    let t1 = tEnd, end: EndKind = 'horizon', node: number | null = null, into: Id | null = null;
+    let t1 = tEnd, end: EndKind = tEnd < tAsked ? 'ephemeris' : 'horizon', node: number | null = null, into: Id | null = null;
     const next = order[k];
     if (next && next.n.t <= t1) { t1 = next.n.t; end = 'node'; node = next.i; }
     const tf = timeToRadius(el, r0, B.floor, 'down');

@@ -7,6 +7,7 @@
    J2000, taken equal to TT (they differ by at most 1.7 ms), which the planner's clock gives through lunar.ts's ΔT (etOf), so the
    planets and the Moon keep one clock. */
 import type { State } from '../types';
+import type { ChildSearch, IauPole } from './bodies';
 import { jdeOf } from './ephem';
 
 /** ET (TDB seconds from J2000, TT taken for TDB) of a UTC instant, by lunar.ts's ΔT */
@@ -35,6 +36,15 @@ export function chebState(data: Float64Array, off: number, rsize: number, et: nu
 /** A body as the index gives it: its NAIF number (10 the Sun, 1 to 9 the planets' barycentres, 3 the Earth and the Moon's), the
  *  length of its records (s) and their size (doubles). */
 export interface De440Body { target: number; intlen: number; rsize: number }
+
+/** data/de440/index.json, as the bake writes it: each body's records and constants (GM, km³/s², the system's for a barycentre;
+ *  radius, km; IAU pole; and, but for the Sun, the bounds its search rests on about the Sun and its mean distance, km), and each
+ *  decade's file, size, SHA-256, ET span and runs. */
+export interface De440Index {
+  au: number;
+  bodies: (De440Body & { name: string; gm: number; R: number; pole?: IauPole; search?: ChildSearch; a?: number })[];
+  decades: { year: number; file: string; bytes: number; sha256: string; et0: number; et1: number; runs: Record<string, De440Run> }[];
+}
 /** Where a body's records are in one decade's file: the ET its first record starts at, how many, and how far in (doubles). */
 export interface De440Run { init: number; n: number; offset: number }
 /** One decade: the ET span its records cover, the file's numbers, and each body's run in it, by NAIF number. */

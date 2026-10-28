@@ -2709,6 +2709,21 @@ model's, where its polynomial alone would be 1.55° off in declination. Venus an
 the opposite of the IAU's north. `tests/mission/de440.test.ts` holds the files to their record (`verification/fixtures/de440.json`)
 and flies them against the 729 test points of the bodies they hold (`verification/fixtures/testpo-2000-2100.txt`).
 
+**The sky about the Sun.** `solarSky` (`src/lib/mission/solar.ts`) builds the tree on those decades. The Sun is its root, and the
+planets are its children, each the barycentre of its system, with the system's GM, the IAU radius and pole, Laplace's sphere from
+its mean distance (Mars's about 577,000 km, Jupiter's about 48 million) and the bounds the bake measured. An arc down to Venus ends at
+200 km above it (Pioneer Venus's entry interface), to Mars at 125 km, to a giant at its 1-bar level, and to Mercury or Pluto at the
+ground. The Earth and the Moon are the planner's own records, the Earth's unchanged but for its parent and its bounds about the
+Sun. `tests/mission/solar-sky.test.ts` holds it to this: flown in it, the families the planner's gate holds (the random TLIs, the
+grazes, the flybys out of the Moon's sphere, the escape), 101 plans, are the Earth's own sky's to the bit, up to the arc that leaves
+the Earth's sphere; that arc differs only in how it ends, a hand-over to the Sun where the Earth's own sky has an escape (3 of the
+101 leave). A transfer aimed at a point 40,000 km off Mars 210 days on, from just outside the Earth's sphere on 2028-12-01, enters
+Mars's sphere 1.1 days before that instant, as a sphere 577,000 km across is crossed at 6 km/s, and passes 35,000 km above it. A
+plan flown past the decades it was given ends where they end, 'flown as far as the planets' ephemeris goes'. The page fetches a
+decade from its own server the first time a plan needs it (`src/mission/state/sky.svelte.ts`). Nothing on the page asks yet: the
+view at the planets' scale will. The browser suite has the page fetch the 2030s and finds Mars and the Earth where the node build
+puts them from the same files, to the bit.
+
 **Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
 (398,600.435507 and 4,902.800118 km³/s²), and the radii 6,378.137 and 1,737.4 km. The frame is the lunar ephemeris's: geocentric,
 the mean equator and equinox of date. An SGP4 state is in TEME and is turned into it by the nutation (about 20″: 287 m at the

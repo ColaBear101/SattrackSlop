@@ -137,7 +137,12 @@ type Said = Pick<MissionBody<string>, 'name' | 'R' | 'floor'>;
 export function ENDS(end: EndKind, from: Said, to?: Said | null): string {
   switch (end) {
     case 'horizon': return 'flown to the end of the plan';
-    case 'reentry': return `enters the atmosphere (${Math.round(from.floor - from.R)} km)`;
+    case 'reentry': {
+      /* a giant's floor is its 1-bar level, its radius itself: no height to give */
+      const h = Math.round(from.floor - from.R);
+      return h > 0 ? `enters the atmosphere (${h} km)` : 'enters the atmosphere';
+    }
+    case 'ephemeris': return 'flown as far as the planets’ ephemeris goes';
     case 'impact': return `hits ${theBody(from.name)}`;
     case 'escape': return `leaves ${theBody(from.name)}’s sphere of influence` + (from.name === 'Sun' ? '' : '; the Sun is not modelled');
     case 'limit': return 'the planner stops after 12 arcs';

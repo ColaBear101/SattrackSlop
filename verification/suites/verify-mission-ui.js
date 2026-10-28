@@ -253,6 +253,12 @@ function flyby(start, horizonMs) {
   chk('flown with the whole plan, it ends there', (await text('#mvflown')).startsWith('Flown with the whole plan'), await text('#mvflown'));
   const tankTxt = await text('#mvtank'), shortGeo = num((tankTxt.match(/([\d,]+) m\/s short/) || [])[1]);
   chk('and the lunar probe\'s tank is short of it by what the rocket equation leaves', Math.abs(shortGeo - (num(geoTxt) - C * Math.log(M0 / 600))) <= 1, tankTxt);
+  await page.click('#mvwp-gto');
+  await page.waitForTimeout(400);
+  chk('Geostationary transfer: one burn, given at the plan\'s start, which flown ends on that orbit (not read off the orbit before it)',
+    /in one burn/.test(await text('#mvtransfer')) && (await text('#mvflown')).startsWith('Flown with the whole plan'), `${await text('#mvtransfer')}; ${await text('#mvflown')}`);
+  await page.click('#mvwp-geo');
+  await page.waitForTimeout(400);
   await page.click('#mvuse');
   await page.waitForTimeout(400);
   s = await plan();

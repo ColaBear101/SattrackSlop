@@ -178,6 +178,11 @@ describe('the transfer to it, flown', () => {
     const r = R_EARTH + 300, vc = Math.sqrt(GM_EARTH / r), vp = Math.sqrt(GM_EARTH * (2 / r - 2 / (r + R_EARTH + GEO_H)));
     expect(gto.candidates[0]!.c.burns).toHaveLength(1);
     expect(Math.abs(gto.candidates[0]!.c.total - (vp - vc) * 1000)).toBeLessThan(1e-6);
+    /* every way there flown ends there: a burn given at the plan's very start too, which ends an arc of no length there (the
+       orbit before it, once mistaken for the one after) */
+    const atStart = gto.candidates.filter(x => x.c.burns[0]!.t === st.t);
+    expect(atStart.length).toBeGreaterThan(0);
+    for (const x of gto.candidates) expect(flyToward(st, [], x.c, gto, 'earth', opts()).reached, x.c.method).toBe(true);
     const down = toward(tr, preset('deorbit', from)!)!;
     const c = down.candidates.find(x => x.fits)!.c;
     expect(c.burns).toHaveLength(1);

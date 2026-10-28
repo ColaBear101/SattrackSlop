@@ -2747,10 +2747,12 @@ drag, and the planner does not. The suite holds each of these inside its measure
   - the presets, sun-synchronous at 600 km among them (97.7° to 97.9°);
   - the shared plane change to geostationary against a scan of its split, the transfer orbit as one burn at the vis-viva Δv,
     and *Bring it down* reaching its orbit, then re-entering;
+  - every way to the transfer orbit, flown, ending there. This includes a burn given at the plan's very start: its flight was
+    once read off the arc of no length before the burn, the 300 km circle, so the page said those burns did not end there;
   - the drawn legs meeting the burns, a transfer whose burns fall past the plan's end never the one flown, and the transfer
     about the Moon.
 
-  In a browser, `verify-mission-ui.js` (60 checks) works the nodes, the orbit wanted, the Moon on arrival and GCAT's figures as a
+  In a browser, `verify-mission-ui.js` (61 checks) works the nodes, the orbit wanted, the Moon on arrival and GCAT's figures as a
   reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
@@ -2770,7 +2772,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
   orientation measured at the bake) and to its credit on the page.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 65 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 66 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -2786,9 +2788,10 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
 - an exit from the Moon's sphere read as an entry; and the Moon on arrival put at the entry, at a node before the periselene, at
   every lunar arc, or past a node that turns the craft away;
 - GCAT's mass at launch taken as all propellant, kN read as newtons, an estimate's mark dropped, a family taken though its engines
-  disagree, and families matched as loose prefixes.
+  disagree, and families matched as loose prefixes;
+- a transfer's flight read off the orbit before its last burn.
 
-Each of the 64 is caught by a named test or suite check, in 5.6 minutes in all. The one
+Each of the 65 is caught by a named test or suite check, in 5.8 minutes in all. The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

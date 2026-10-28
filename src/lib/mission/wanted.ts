@@ -238,7 +238,10 @@ export function flyToward(start: Start, nodes: readonly PlanNode[], c: Candidate
   const tr = buildTrajectory(start, [...nodes, ...c.burns.map(b => ({ t: b.t, dv: { ...b.dv } }))], opts);
   const burned = new Set(tr.segments.filter(g => g.end === 'node' && g.node !== null).map(g => g.node!));
   const allBurned = c.burns.every((_, k) => burned.has(nodes.length + k));
-  const last = c.burns.length ? tr.segments.find(g => g.t0 === c.burns[c.burns.length - 1]!.t && g.t1 >= g.t0) : tr.segments[t.arc];
+  /* the arc after the one the last burn ends, not the first arc that starts at its instant: a burn at the plan's start ends an arc
+     of no length there, which starts at that instant too and is the orbit before the burn */
+  const ends = tr.segments.findIndex(g => g.end === 'node' && g.node === nodes.length + c.burns.length - 1);
+  const last = c.burns.length ? (ends >= 0 ? tr.segments[ends + 1] : undefined) : tr.segments[t.arc];
   if (!last || last.body !== body) return { reached: false, allBurned, ended: tr.ended, miss: null };
   const miss = missOf(last.s0, BODIES[body].mu, t.target);
   const on = miss.rp < 1 && miss.ra < 1 && miss.plane < 1.75e-4 && miss.apse < 1.75e-4;

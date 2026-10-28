@@ -17,6 +17,8 @@ import * as transfer from '../mission/transfer';
 import * as porkchop from '../mission/porkchop';
 import * as sources from '../mission/sources';
 import * as known from '../mission/known';
+import * as nodes from '../mission/nodes';
+import * as wanted from '../mission/wanted';
 
 const g = globalThis as unknown as Record<string, unknown>;
-g.Mission = { vec, bodies, uv, conic, lambert, node, rocket, frames, ephem, patched, target, transfer, porkchop, sources, known };
+g.Mission = { vec, bodies, uv, conic, lambert, node, rocket, frames, ephem, patched, target, transfer, porkchop, sources, known, nodes, wanted };

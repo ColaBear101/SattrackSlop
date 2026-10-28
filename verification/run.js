@@ -33,6 +33,8 @@ const STAGES = [
   { name: 'gate',        script: 'gate/regress.js',               kind: 'numbers', fast: true },
   { name: 'slice',       script: 'suites/verify-slice.js',        kind: 'numbers', fast: true, target: 'new' },
   { name: 'advisor',     script: 'suites/verify-advisor.js',      alone: true, fast: true },
+  /* the mission planner's own gate: every value of its golden cases as recorded (in Chromium, exactly; the old page had no planner) */
+  { name: 'gate-mission', script: 'gate/mission-golden.js',       kind: 'numbers', fast: true, target: 'new' },
   /* the mission planner's maths against an Earth-Moon integration (node only; the old page had no planner) */
   { name: 'mission',     script: 'suites/verify-mission.js',      fast: true, target: 'new' },
   /* the planner's page: nodes added, typed, held by their handles, slid along the orbit, quick nodes, the tank's warnings, the

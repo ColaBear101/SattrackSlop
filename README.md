@@ -2772,6 +2772,29 @@ drag, and the planner does not. The suite holds each of these inside its measure
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
   orientation measured at the bake) and to its credit on the page.
 
+**The planner's own gate.** Every check above is a property held within a tolerance, so a change could move the planner's
+numbers in their last bits and still pass them all. `npm run gate:mission` (`verification/gate/mission-golden.js`) holds them
+exactly.
+- **How it runs.** It flies a fixed set of plans in a blank Chromium page, the engine the numbers are asked of, as the console's
+  lib-mode gate does. It compares every value with its record, `verification/gate/mission-golden.json` (278 KB), as text. JSON
+  prints each double as the shortest decimal that reads back to it, and −0, NaN and the infinities are tagged, so equal texts mean
+  equal bits.
+- **What it flies** (`mission-golden-cases.js`): the plans of the tests and of the node suite.
+  - The seeded scans, kept as SHA-256 digests.
+  - An impact, a flyby, an insertion, a trim, a turn back, and the other ways a plan ends.
+  - Every quick node, and the tank's account.
+  - Every preset of the orbit wanted, with its transfers flown and its handles dragged.
+  - The three kinds of start.
+  - The Moon and the frames at 64 instants across 2000–2100.
+  - The node suite's eight aimed trips.
+- **What it says:** BIT-IDENTICAL, or each case that moved and the first value in it that did.
+- **Shown to work:** one search constant nudged by a part in ten million moved 11 of the 27 cases. Among them an aimed TLI's
+  prograde burn moved by 0.00004 m/s, which every tolerance passes.
+- **When it was recorded:** at 330773f, before the body-tree refactor of the second plan, which must leave every value where it
+  is.
+  - `--write` records only from committed maths: each file's git blob is held to the named commit's.
+  - Recording it again needs `--because` and a stated reason, which the record keeps.
+
 **Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 66 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;

@@ -366,6 +366,8 @@ function flyby(start, horizonMs) {
     G = (await pts()).ghosts;
     chk('aimed at its centre, the Moon at impact, at the instant the craft reaches the surface', !!hit && hit.impact && G.length === 1 && Math.abs(G[0].t - hit.t) < 1 &&
       (await text('.mlabel-ghost')).startsWith('Moon at impact · T+'), await text('.mlabel-ghost'));
+    /* how the plan ends is said of the body its last arc is about (words.ts, ENDS), in the words it always had */
+    chk('and the orbit readout says how the plan ends, of the body it ends on', (await text('section.readout .ends')) === 'Ends: hits the Moon', await text('section.readout .ends'));
   }
   await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Lunar orbiter' }).click();
   await page.locator('section.craft .list .row', { hasText: 'LRO' }).first().click();

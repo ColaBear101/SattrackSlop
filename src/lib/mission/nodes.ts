@@ -9,7 +9,8 @@ import { BODIES } from './bodies';
 import { nuAfter, timeBetween, type Elements } from './conic';
 import { dvMag, type Dv } from './node';
 import { buildTrajectory, type PatchOptions, type PlanNode, type Segment, type Start, type Trajectory } from './patched';
-import { circularize, lunarPole, matchPlane, setOppositeApse, type Placed } from './target';
+import { circularize, matchPlane, setOppositeApse, type Placed } from './target';
+import { poleOf } from './frames';
 import { ledger, type BurnEntry, type Craft } from './rocket';
 import { cross, dot, norm, unit, wrapPi } from './vec';
 import type { MoonEphemeris } from './ephem';
@@ -103,7 +104,7 @@ export type QuickRefusal = 'none-ahead' | 'in-plane' | 'bad-height';
 
 /** the normal of the plane a plane-matching quick node turns an arc onto, or null when the kind has none about that body */
 function planeOf(kind: QuickKind, g: Segment, moon: MoonEphemeris): Vec3 | null {
-  if (kind === 'equator') return g.body === 'earth' ? { x: 0, y: 0, z: 1 } : lunarPole(g.t0);
+  if (kind === 'equator') return poleOf(BODIES[g.body], g.t0);
   if (kind === 'moon-plane' && g.body === 'earth') { const m = moon(g.t0); return unit(cross(m.r, m.v)); }
   return null;
 }
@@ -178,8 +179,8 @@ export function burnRows(c: Craft, nodes: readonly PlanNode[], tr: Trajectory | 
 /** The orbit an arc is on, as the panel reads it: heights above its body, the inclination to that body's own equator (the
  *  Moon's about the Moon, as KSP gives it), the period. */
 export function orbitSummary(g: Segment): { body: Segment['body']; pe: number; ap: number; inc: number; period: number; open: boolean } {
-  const el: Elements = g.el, R = BODIES[g.body].R;
-  const pole = g.body === 'earth' ? { x: 0, y: 0, z: 1 } : lunarPole(g.t0);
+  const B = BODIES[g.body], el: Elements = g.el, R = B.R;
+  const pole = poleOf(B, g.t0);
   const hh = unit(el.h);
   return {
     body: g.body, pe: el.rp - R, ap: el.e < 1 ? el.ra - R : Infinity,

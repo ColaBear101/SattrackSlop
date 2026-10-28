@@ -20,14 +20,21 @@ export interface Sky<Id extends string = BodyId> {
   stateOf(id: Id, ms: number): State;
 }
 
+/** Each body's children (the bodies naming it as their parent), in the order of `bodies`: a sky's tree without its ephemeris. */
+export function childrenIn<Id extends string>(bodies: Readonly<Record<Id, MissionBody<Id>>>): Record<Id, MissionBody<Id>[]> {
+  const ids = Object.keys(bodies) as Id[];
+  const children = {} as Record<Id, MissionBody<Id>[]>;
+  for (const id of ids) children[id] = [];
+  for (const id of ids) { const p = bodies[id].parent; if (p !== null && children[p]) children[p].push(bodies[id]); }
+  return children;
+}
+
 /** A sky from its bodies, its root and where each body is about its parent. Checked: the root has no parent, every other body's
  *  parent is in the sky and its search bounds are given, and no body is its own ancestor. */
 export function makeSky<Id extends string>(bodies: Readonly<Record<Id, MissionBody<Id>>>, root: Id,
   stateOf: (id: Id, ms: number) => State): Sky<Id> {
   const ids = Object.keys(bodies) as Id[];
   if (!ids.includes(root)) throw new Error(`sky: the root ${root} is not one of its bodies`);
-  const children = {} as Record<Id, MissionBody<Id>[]>;
-  for (const id of ids) children[id] = [];
   for (const id of ids) {
     const b = bodies[id];
     if (b.id !== id) throw new Error(`sky: the body kept as ${id} is ${b.id}`);
@@ -37,8 +44,8 @@ export function makeSky<Id extends string>(bodies: Readonly<Record<Id, MissionBo
     }
     if (b.parent === null || !ids.includes(b.parent)) throw new Error(`sky: ${id}'s parent ${b.parent} is not in the sky`);
     if (!b.search) throw new Error(`sky: ${id} has no search bounds, so its parent's arcs cannot look for it`);
-    children[b.parent].push(b);
   }
+  const children = childrenIn(bodies);
   for (const id of ids) {
     let up: Id | null = id;
     for (let k = 0; up !== null && up !== root; k++) {

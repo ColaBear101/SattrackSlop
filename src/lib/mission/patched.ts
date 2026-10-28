@@ -12,7 +12,7 @@
    over an entry. The step is taken, and the crossing then halved down to a millisecond. With no entry, the closest
    approach to each child along the way is kept, as KSP marks it. */
 import type { State } from '../types';
-import { A_MOON, BODIES, MOON_NEAREST, type BodyId, type MissionBody } from './bodies';
+import { A_MOON, BODIES, type BodyId, type MissionBody } from './bodies';
 import { elements, timeBetween, type Elements } from './conic';
 import { propagate } from './uv';
 import { applyDv, type Dv } from './node';
@@ -47,6 +47,8 @@ export interface Segment<Id extends string = BodyId> {
   end: EndKind;
   /** the node that ends this arc (an index into the nodes as given), or null */
   node: number | null;
+  /** the body whose sphere the arc ends by entering ('soi-in'), or null */
+  to: Id | null;
 }
 
 /** The closest a craft comes to a body on the arcs about the body's parent: when (UTC ms), and how far from its centre (km). */
@@ -75,9 +77,6 @@ export type PatchOptions<Id extends string = BodyId> = {
   /** the bodies the plan is flown among */
   | { sky: Sky<Id>; moon?: undefined }
 );
-
-/** The Moon's least distance from the Earth (bodies.ts), for the orbit wanted's ceiling. */
-export { MOON_NEAREST };
 
 /** Seconds from the state until the arc's radius crosses R going down (r falling to R) or up (r rising to R): 0 when
  *  it is already past R, Infinity when the conic never gets there. */
@@ -241,7 +240,7 @@ export function buildTrajectory<Id extends string = BodyId>(start: Start<Id>, no
     }
     const s1 = t1 === t ? s : propagate(s, (t1 - t) / 1000, B.mu);
     if (!s1) { ended = 'limit'; break; }
-    segments.push({ body, t0: t, t1, s0: s, s1, el, end, node });
+    segments.push({ body, t0: t, t1, s0: s, s1, el, end, node, to: into });
     ended = end;
     if (end === 'node') { s = applyDv(s1, order[k]!.n.dv); t = t1; k++; continue; }
     if (end === 'soi-in') { const m = sky.stateOf(into!, t1); s = { r: sub(s1.r, m.r), v: sub(s1.v, m.v) }; body = into!; t = t1; continue; }
@@ -278,12 +277,16 @@ export function craftAt(tr: Trajectory, ms: number, moon: MoonEphemeris): { body
   return { body: 'moon', s, geo: { r: add(s.r, m.r), v: add(s.v, m.v) } };
 }
 
-/** A visit to the Moon's sphere from the Earth's side, and the craft's closest approach to the Moon on its way in. */
-export interface Encounter {
-  /** the first arc about the Moon, entered from the Earth's side, and the last before the craft leaves, hits or the plan ends */
+/** A visit to a body's sphere from its parent's side (the Moon's, from the Earth's), and the craft's closest approach to the body
+ *  on its way in. */
+export interface Encounter<Id extends string = BodyId> {
+  /** the body visited */
+  body: Id;
+  /** the first arc about the body, entered from its parent's side, and the last before the craft leaves its sphere, hits or the plan
+   *  ends: the arcs between are about the body or, inside its sphere, about a child of its */
   first: number;
   last: number;
-  /** the arc the closest approach is on, its instant (UTC ms) and the craft's distance from the Moon's centre then (km) */
+  /** the arc the closest approach is on, its instant (UTC ms) and the craft's distance from the body's centre then (km) */
   arc: number;
   t: number;
   d: number;
@@ -291,27 +294,37 @@ export interface Encounter {
   impact: boolean;
 }
 
-/** Every visit to the Moon's sphere from the Earth's side, in order, each with its closest approach on the way in: the first
- *  periselene passed, through any nodes before it (a node that turns the craft away from the Moon ends the way in at its instant,
- *  as an insertion at the periselene does), else the surface, else the end of the plan. A plan that starts about the Moon has no
- *  visit until it leaves the sphere and comes back. */
-export function encounters(tr: Trajectory): Encounter[] {
-  const segs = tr.segments, out: Encounter[] = [];
+/** Every visit to a body's sphere from its parent's side, in the order they begin, each with its closest approach on the way in: the
+ *  first periapsis about the body passed, through any nodes before it (a node that turns the craft away from the body ends the way in
+ *  at its instant, as an insertion at the periselene does) and through any visit to a child of the body on the way (a visit of its
+ *  own), else the surface, else the end of the plan. A plan that starts about a body has no visit to it until it leaves the sphere
+ *  and comes back. */
+export function encounters<Id extends string = BodyId>(tr: Trajectory<Id>): Encounter<Id>[] {
+  const segs = tr.segments, out: Encounter<Id>[] = [];
   for (let i = 1; i < segs.length; i++) {
-    if (segs[i]!.body !== 'moon' || segs[i - 1]!.end !== 'soi-in') continue;
+    if (segs[i - 1]!.end !== 'soi-in') continue;
+    /* the visit: every arc inside the sphere, each entry into a child's a level down and each exit one up, to the arc that leaves it;
+       the body's own arcs are those at the top level */
+    const own: number[] = [];
     let last = i;
-    while (last + 1 < segs.length && segs[last + 1]!.body === 'moon') last++;
-    let at: Omit<Encounter, 'first' | 'last'> | null = null;
-    for (let k = i; k <= last && !at; k++) {
+    for (let k = i, depth = 1; k < segs.length; k++) {
+      if (depth === 1) own.push(k);
+      last = k;
+      const e = segs[k]!.end;
+      if (e === 'soi-in') depth++;
+      else if (e === 'soi-out' && --depth === 0) break;
+    }
+    let at: Omit<Encounter<Id>, 'body' | 'first' | 'last'> | null = null;
+    for (const k of own) {
       const g = segs[k]!;
       if (dot(g.s0.r, g.s0.v) >= 0) { at = { arc: k, t: g.t0, d: norm(g.s0.r), impact: false }; break; }
       const tp = g.t0 + timeBetween(g.el, g.el.nu, 0) * 1000;
       if (tp <= g.t1) at = { arc: k, t: tp, d: g.el.rp, impact: false };
-      else if (g.end !== 'node') at = { arc: k, t: g.t1, d: norm(g.s1.r), impact: g.end === 'impact' };
+      else if (g.end !== 'node' && g.end !== 'soi-in') at = { arc: k, t: g.t1, d: norm(g.s1.r), impact: g.end === 'impact' };
+      if (at) break;
     }
-    const g = segs[last]!;
-    out.push({ first: i, last, ...(at ?? { arc: last, t: g.t1, d: norm(g.s1.r), impact: false }) });
-    i = last;
+    const k = own[own.length - 1]!, g = segs[k]!;
+    out.push({ body: segs[i]!.body, first: i, last, ...(at ?? { arc: k, t: g.t1, d: norm(g.s1.r), impact: false }) });
   }
   return out;
 }

@@ -15,8 +15,7 @@ import { propagate } from './uv';
 import { nodeFrame, dvComponents, type Dv } from './node';
 import { buildTrajectory, type PatchOptions, type PlanNode, type Start, type Trajectory } from './patched';
 import { cross, dot, norm, rotate, sub, unit } from './vec';
-import { j2000ToModMatrix, rotate3 } from './frames';
-import { moonBody } from './ephem';
+import { lunarPole, poleOf } from './frames';
 
 export interface Placed { t: number; dv: Dv; s: State }
 
@@ -110,13 +109,8 @@ export function lunarInsertion(tr: Trajectory, aposeleneAlt?: number): Placed | 
 
 /* ---- measuring a flown plan ------------------------------------------------------------------------------- */
 
-/** The lunar pole (the Moon's spin axis) in the planner's frame at an instant: body.js's IAU orientation, which is
- *  referred to ICRF, precessed to the mean equator of date. */
-export function lunarPole(ms: number): Vec3 {
-  const o = moonBody().orientation(new Date(ms));
-  const p = { x: Math.cos(o.dec) * Math.cos(o.ra), y: Math.cos(o.dec) * Math.sin(o.ra), z: Math.sin(o.dec) };
-  return rotate3(j2000ToModMatrix(ms), p);
-}
+/** The lunar pole, kept here for the callers that ask this module for it (frames.ts has it, beside every body's pole). */
+export { lunarPole };
 
 export type MeasureKind = 'periselene' | 'lunar-inclination' | 'return-perigee' | 'apoapsis' | 'periapsis' | 'inclination' | 'bdott' | 'bdotr';
 
@@ -135,7 +129,7 @@ export function bPlane(tr: Trajectory): BPlane | null {
   if (!g || !(g.el.e > 1)) return null;
   const el = g.el, k = Math.sqrt(el.e * el.e - 1);
   const S = unit({ x: el.P.x + k * el.Q.x, y: el.P.y + k * el.Q.y, z: el.P.z + k * el.Q.z });
-  const pole = lunarPole(g.t0);
+  const pole = poleOf(BODIES[g.body], g.t0);
   const Tn = cross(S, pole);
   if (!(norm(Tn) > 1e-9)) return null;
   const T = unit(Tn), R = cross(S, T);
@@ -205,7 +199,7 @@ export function measure(tr: Trajectory, kind: MeasureKind): number {
   if (kind === 'lunar-inclination') {
     if (moonIdx < 0) return NaN;
     const g = segs[moonIdx]!;
-    const pole = lunarPole(g.t0), hh = unit(g.el.h);
+    const pole = poleOf(BODIES[g.body], g.t0), hh = unit(g.el.h);
     return Math.atan2(norm(cross(hh, pole)), dot(hh, pole));
   }
   if (kind === 'return-perigee') {

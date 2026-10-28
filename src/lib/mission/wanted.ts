@@ -8,13 +8,14 @@
      - the transfers to it from the arc after the plan's last node, those whose burns all fall inside that arc, and the one
        chosen flown with the whole plan (the Moon's sphere, the atmosphere), to say whether it really ends there. */
 import type { State, Vec3 } from '../types';
-import { BODIES, R_EARTH, R_MOON, SOI_MOON, type BodyId } from './bodies';
+import { BODIES, type BodyId, type MissionBody } from './bodies';
 import { elements, sample } from './conic';
 import { propagate } from './uv';
 import { applyDv } from './node';
-import { buildTrajectory, MOON_NEAREST, type EndKind, type PatchOptions, type PlanNode, type Start, type Trajectory } from './patched';
+import { buildTrajectory, type EndKind, type PatchOptions, type PlanNode, type Start, type Trajectory } from './patched';
 import { afterLastNode } from './nodes';
-import { lunarPole } from './target';
+import { poleOf } from './frames';
+import { childrenIn } from './sky';
 import { missOf, planTransfer, type Candidate, type TargetOrbit } from './transfer';
 import { add, cross, dot, norm, scale, sub, unit, wrap2pi } from './vec';
 
@@ -34,22 +35,30 @@ export interface Wanted {
 /* ---- the body's own frame --------------------------------------------------------------------------------------------- */
 
 export interface Frame { x: Vec3; y: Vec3; z: Vec3 }
-const EARTH_FRAME: Frame = { x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } };
+/** the planner's own axes */
+const AXES: Frame = { x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } };
 
-/** A body's own equatorial frame, as axes in the planner's frame. The Earth's is the planner's; the Moon's has its pole as z
- *  (the IAU orientation at that instant, lunarPole) and, as x, the node of the lunar equator on the Earth's. */
+/** A body's own equatorial frame, as axes in the planner's frame. A body whose pole is the frame's z has the planner's axes (the
+ *  Earth: the frame is its own mean equator of date); any other has its pole as z (poleOf: for the Moon, the IAU orientation at that
+ *  instant) and, as x, the node of its equator on the Earth's. */
 export function bodyFrame(body: BodyId, t: number): Frame {
-  if (body === 'earth') return EARTH_FRAME;
-  const z = lunarPole(t), x = unit(cross({ x: 0, y: 0, z: 1 }, z));
+  const B = BODIES[body];
+  if (B.pole === 'frame') return AXES;
+  const z = poleOf(B, t), x = unit(cross({ x: 0, y: 0, z: 1 }, z));
   return { x, y: cross(z, x), z };
 }
 const out = (F: Frame, v: Vec3): Vec3 => add(add(scale(F.x, v.x), scale(F.y, v.y)), scale(F.z, v.z));
 const into = (F: Frame, v: Vec3): Vec3 => ({ x: dot(v, F.x), y: dot(v, F.y), z: dot(v, F.z) });
 
-/** The highest a wanted orbit may reach above its body, km. About the Earth, short of where the Moon's sphere can come (the Moon is
- *  never nearer than 350,000 km, its sphere 66,183 km across that), so a transfer there meets no Moon; about the Moon, inside nine
- *  tenths of its sphere. */
-export const ceiling = (body: BodyId): number => body === 'earth' ? MOON_NEAREST - SOI_MOON - R_EARTH : 0.9 * SOI_MOON - R_MOON;
+/** The highest an orbit wanted about a body may reach above it, km: inside nine tenths of the body's sphere, and short of where any
+ *  of its children's spheres can come (each child's least distance less its sphere's radius), so a transfer there meets none. */
+export function ceilingOf(B: MissionBody<string>, children: readonly MissionBody<string>[]): number {
+  return Math.min(0.9 * B.soi, ...children.map(c => c.search!.nearest - c.soi)) - B.R;
+}
+const KIDS = childrenIn(BODIES);
+/** About the Earth, short of where the Moon's sphere can come (the Moon is never nearer than 350,000 km, its sphere 66,183 km across
+ *  that), so a transfer there meets no Moon; about the Moon, which has no child, inside nine tenths of its sphere. */
+export const ceiling = (body: BodyId): number => ceilingOf(BODIES[body], KIDS[body]);
 /** the same bound, as the radius the solver may take a bi-elliptic apoapsis to */
 export const rbMax = (body: BodyId): number => BODIES[body].R + ceiling(body);
 
@@ -228,6 +237,8 @@ export interface Flown {
   allBurned: boolean;
   /** how the plan ends after it: an orbit reached and then a re-entry is a de-orbit */
   ended: EndKind;
+  /** the body the plan's last arc is about: where it ends so */
+  about: BodyId;
   miss: Candidate['miss'] | null;
 }
 
@@ -242,8 +253,9 @@ export function flyToward(start: Start, nodes: readonly PlanNode[], c: Candidate
      of no length there, which starts at that instant too and is the orbit before the burn */
   const ends = tr.segments.findIndex(g => g.end === 'node' && g.node === nodes.length + c.burns.length - 1);
   const last = c.burns.length ? (ends >= 0 ? tr.segments[ends + 1] : undefined) : tr.segments[t.arc];
-  if (!last || last.body !== body) return { reached: false, allBurned, ended: tr.ended, miss: null };
+  const about = tr.segments[tr.segments.length - 1]?.body ?? start.body;
+  if (!last || last.body !== body) return { reached: false, allBurned, ended: tr.ended, about, miss: null };
   const miss = missOf(last.s0, BODIES[body].mu, t.target);
   const on = miss.rp < 1 && miss.ra < 1 && miss.plane < 1.75e-4 && miss.apse < 1.75e-4;
-  return { reached: allBurned && on, allBurned, ended: tr.ended, miss };
+  return { reached: allBurned && on, allBurned, ended: tr.ended, about, miss };
 }

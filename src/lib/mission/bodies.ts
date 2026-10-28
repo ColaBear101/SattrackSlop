@@ -50,9 +50,17 @@ export interface ChildSearch {
   edge: number;
 }
 
+/** Where a body's pole points (frames.ts, poleOf): the z of the axes its arcs are reckoned in ('frame', the Earth's: the planner's
+ *  frame is the Earth's own mean equator of date), or the Moon's IAU orientation ('moon'). The pole is the one the body spins about
+ *  by the right hand, so an orbit's inclination to its equator is under 90° when the orbit goes round the way the body turns; a
+ *  body added later that turns backwards (Venus, Uranus, Pluto) gives the opposite of the IAU's north pole. */
+export type PoleModel = 'frame' | 'moon';
+
 export interface MissionBody<Id extends string = BodyId> {
   id: Id;
   name: string;
+  /** its spin axis: the equator its orbits' inclinations and the orbit wanted's angles are reckoned from */
+  pole: PoleModel;
   /** the body in whose sphere this one's sits, or null for the root of its sky: an arc leaving the root's sphere escapes */
   parent: Id | null;
   mu: number;
@@ -86,6 +94,6 @@ const MOON_SEARCH: ChildSearch = {
   edge: 1e-3
 };
 
-export const EARTH: MissionBody = { id: 'earth', name: 'Earth', parent: null, mu: GM_EARTH, R: R_EARTH, soi: SOI_EARTH, floor: R_EARTH + REENTRY_ALT, floorKind: 'atmosphere' };
-export const MOON: MissionBody = { id: 'moon', name: 'Moon', parent: 'earth', mu: GM_MOON, R: R_MOON, soi: SOI_MOON, floor: R_MOON, floorKind: 'surface', search: MOON_SEARCH };
+export const EARTH: MissionBody = { id: 'earth', name: 'Earth', pole: 'frame', parent: null, mu: GM_EARTH, R: R_EARTH, soi: SOI_EARTH, floor: R_EARTH + REENTRY_ALT, floorKind: 'atmosphere' };
+export const MOON: MissionBody = { id: 'moon', name: 'Moon', pole: 'moon', parent: 'earth', mu: GM_MOON, R: R_MOON, soi: SOI_MOON, floor: R_MOON, floorKind: 'surface', search: MOON_SEARCH };
 export const BODIES: Readonly<Record<BodyId, MissionBody>> = { earth: EARTH, moon: MOON };

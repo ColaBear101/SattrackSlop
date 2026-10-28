@@ -1,6 +1,8 @@
 /* Every sentence the mission planner (mission.html) says, as data. New with the planner (CHANGES-FROM-LEGACY.md, L69); it travels
    in the planner's own build and the console never imports it. The voice is the Professor's: "is" for what this page computes,
    "about" for a closed form, "usually" for a convention, "this page does not model" for a stated limit. */
+import type { MissionBody } from '../../mission/bodies';
+import type { EndKind } from '../../mission/patched';
 
 export const TITLE = 'Mission planner';
 export const TESTING = 'testing';
@@ -127,16 +129,23 @@ export const READ = {
   escape: 'escape',
   ends: 'Ends'
 } as const;
-export const ENDS = {
-  horizon: 'flown to the end of the plan',
-  reentry: 'enters the atmosphere (120 km)',
-  impact: 'hits the Moon',
-  escape: 'leaves the Earth’s sphere of influence; the Sun is not modelled',
-  limit: 'the planner stops after 12 arcs',
-  'soi-in': 'enters the Moon’s sphere of influence',
-  'soi-out': 'leaves the Moon’s sphere of influence',
-  node: 'a manoeuvre'
-} as const;
+/** a body as a sentence names it: the Earth, the Moon and the Sun with the article, any other by its name alone */
+export const theBody = (name: string): string => (name === 'Earth' || name === 'Moon' || name === 'Sun' ? 'the ' + name : name);
+type Said = Pick<MissionBody<string>, 'name' | 'R' | 'floor'>;
+/** How an arc ends, said of the body it is about (`from`) and, for an entry into a sphere, the body entered (`to`): the end of a
+ *  plan as its last arc gives it. */
+export function ENDS(end: EndKind, from: Said, to?: Said | null): string {
+  switch (end) {
+    case 'horizon': return 'flown to the end of the plan';
+    case 'reentry': return `enters the atmosphere (${Math.round(from.floor - from.R)} km)`;
+    case 'impact': return `hits ${theBody(from.name)}`;
+    case 'escape': return `leaves ${theBody(from.name)}’s sphere of influence` + (from.name === 'Sun' ? '' : '; the Sun is not modelled');
+    case 'limit': return 'the planner stops after 12 arcs';
+    case 'soi-in': return to ? `enters ${theBody(to.name)}’s sphere of influence` : 'enters a sphere of influence';
+    case 'soi-out': return `leaves ${theBody(from.name)}’s sphere of influence`;
+    case 'node': return 'a manoeuvre';
+  }
+}
 
 /* ---- manoeuvre nodes -------------------------------------------------------------------------------------------------------- */
 export const NODES = 'Manoeuvre nodes';

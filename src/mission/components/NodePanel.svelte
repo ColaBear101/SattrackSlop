@@ -9,7 +9,7 @@
   import { orbitSummary, type QuickKind, type QuickRefusal } from '../../lib/mission/nodes';
   import * as W from '../../lib/text/mission/words';
   import { HANDLE_COLORS as COLORS } from './palette';
-  import { dur, km, n0, tplus as tp, utc } from './say';
+  import { dur, endSay, km, n0, tplus as tp, utc } from './say';
 
   const KINDS: QuickKind[] = ['circularize-apo', 'circularize-peri', 'apo-to', 'peri-to', 'equator', 'moon-plane'];
   const tplus = (t: number) => tp(t, clock.start);
@@ -18,7 +18,7 @@
   const after = $derived(sel?.row.after ? orbitSummary(sel.row.after) : null);
   const period = $derived(sel?.row.before && sel.row.before.el.e < 1 ? sel.row.before.el.period : NaN);
   const spent = $derived(plan.ordered.reduce((a, o) => a + (o.row.applied ? dvMag(o.node.dv) : 0), 0));
-  const why = $derived(plan.trajectory ? W.ENDS[plan.trajectory.ended] : '');
+  const why = $derived(plan.trajectory ? endSay(plan.trajectory) : '');
 
   let timeText = $state('');
   let timeBad = $state(false);

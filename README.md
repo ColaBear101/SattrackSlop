@@ -2671,6 +2671,13 @@ and a moon's own moon): grazes of each sphere, searched on its own bounds (the s
 entered in the order they are met whichever is searched first; a tie between mirror-image moons, met at one instant to the bit; and an arc
 that comes down into a sphere from beyond its moon's orbit.
 
+What the page says of a body comes from its record too, not from its name. Its pole (`poleOf` in `src/lib/mission/frames.ts`) is the
+frame's own z for the Earth and the IAU pole for the Moon, and every inclination to a body's own equator, the orbit wanted's frame and
+the plane-matching quick node read it. The orbit wanted's ceiling is the lower of nine tenths of the body's sphere and the nearest any
+child's sphere can come: 277,439 km above the Earth, as before, because of the Moon. A visit is every arc inside a sphere, a moon's
+moon met on the way in a visit of its own, and the moon's closest approach the periapsis about it after that. How a plan ends is said
+of the bodies in it, word for word as before for the Earth and the Moon ("hits the Moon"), and of any other by its name ("hits Io").
+
 **Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
 (398,600.435507 and 4,902.800118 km³/s²), and the radii 6,378.137 and 1,737.4 km. The frame is the lunar ephemeris's: geocentric,
 the mean equator and equinox of date. An SGP4 state is in TEME and is turned into it by the nutation (about 20″: 287 m at the

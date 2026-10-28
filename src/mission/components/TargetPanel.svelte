@@ -8,6 +8,7 @@
   import { clock } from '../state/clock.svelte';
   import { PRESETS_FOR, type PresetId, type Wanted } from '../../lib/mission/wanted';
   import { dvMag } from '../../lib/mission/node';
+  import { BODIES } from '../../lib/mission/bodies';
   import * as W from '../../lib/text/mission/words';
   import { dur, n0, tplus } from './say';
 
@@ -85,7 +86,7 @@
           {#if target.flown.reached}
             <p class="note" id="mvflown">{W.FLOWN.reached}{target.flown.ended === 'reentry' ? ' ' + W.FLOWN.reentry : ''}</p>
           {:else}
-            <p class="note bad" id="mvflown">{W.FLOWN.not(target.flown.allBurned ? W.FLOWN.missed : W.ENDS[target.flown.ended])}</p>
+            <p class="note bad" id="mvflown">{W.FLOWN.not(target.flown.allBurned ? W.FLOWN.missed : W.ENDS(target.flown.ended, BODIES[target.flown.about]))}</p>
           {/if}
         {/if}
         <div class="bar"><button type="button" class="primary" id="mvuse" title={W.USE_TITLE} onclick={() => target.use()}>{W.USE}</button></div>

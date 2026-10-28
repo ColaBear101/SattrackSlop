@@ -413,7 +413,7 @@ export class MissionScene {
    *  lunar orbit drawn about one Moon (#anchor), at that Moon, which before the craft arrives is the Moon at the run's start, so
    *  the orbit is drawn round it. Shown until the clock reaches its instant (#place). */
   #placeGhosts(tr: Trajectory | null): void {
-    const list = tr ? encounters(tr).map(e => {
+    const list = tr ? encounters(tr).filter(e => e.body === 'moon').map(e => {
       const g = tr.segments[e.arc]!, run = this.#orbitsMoon(g) ? this.#runs.get(g) : undefined;
       return { t: run ? run.t0 : e.t, impact: e.impact };
     }) : [];

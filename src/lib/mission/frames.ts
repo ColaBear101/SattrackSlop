@@ -13,7 +13,8 @@
    The rotation's own rate (about 1e-11 rad/s for the precession, 1e-12 for the nutation) is left out of the velocity:
    it moves a velocity by under a micrometre a second. */
 import type { State, Vec3 } from '../types';
-import { jdeOf, lunar as Lunar } from './ephem';
+import type { MissionBody } from './bodies';
+import { jdeOf, lunar as Lunar, moonBody } from './ephem';
 
 const DEG = Math.PI / 180, AS = DEG / 3600;
 
@@ -80,5 +81,22 @@ export const temeToMod = (s: State, ms: number): State => rotateState(temeToModM
 /** A J2000/ICRF state as the planner's, and back. */
 export const j2000ToMod = (s: State, ms: number): State => rotateState(j2000ToModMatrix(ms), s);
 export const modToJ2000 = (s: State, ms: number): State => rotateStateT(j2000ToModMatrix(ms), s);
+
+/** The lunar pole (the Moon's spin axis) in the planner's frame at an instant: body.js's IAU orientation, which is
+ *  referred to ICRF, precessed to the mean equator of date. */
+export function lunarPole(ms: number): Vec3 {
+  const o = moonBody().orientation(new Date(ms));
+  const p = { x: Math.cos(o.dec) * Math.cos(o.ra), y: Math.cos(o.dec) * Math.sin(o.ra), z: Math.sin(o.dec) };
+  return rotate3(j2000ToModMatrix(ms), p);
+}
+
+/** the planner's own z: the Earth's pole, its frame being the Earth's mean equator of date */
+const Z: Vec3 = Object.freeze({ x: 0, y: 0, z: 1 });
+
+/** A body's pole in the planner's frame at an instant, as its record says (bodies.ts, PoleModel): the frame's own z for the Earth,
+ *  the lunar pole for the Moon. Every inclination to a body's own equator, and the orbit wanted's frame, is reckoned from it. */
+export function poleOf(B: Pick<MissionBody<string>, 'pole'>, ms: number): Vec3 {
+  return B.pole === 'frame' ? Z : lunarPole(ms);
+}
 
 export type { M3 };

@@ -2,13 +2,17 @@
    P with three quarters of the Earth's pull and small moons on circular orbits, so where each is at any instant is exact. The Earth
    and its Moon are one such tree, and their numbers are held bit for bit by the planner's gate (npm run gate:mission); these tests
    are for what the Earth's one child cannot show: which of two spheres is entered, each search on its own child's bounds, an entry
-   from beyond a child's orbit, a moon's own moon, and the checks a sky must pass. */
+   from beyond a child's orbit, a moon's own moon, the checks a sky must pass; and what is said of any body: its pole, its frame,
+   the ceiling of an orbit wanted about it, its visits, and the words for how a plan ends there. */
 import { describe, expect, it } from 'vitest';
-import { buildTrajectory, type Start, type Trajectory } from '../../src/lib/mission/patched';
-import { earthMoonSky, makeSky, type Sky } from '../../src/lib/mission/sky';
-import { EARTH, MOON, type ChildSearch, type MissionBody } from '../../src/lib/mission/bodies';
+import { buildTrajectory, encounters, timeToRadius, type Start, type Trajectory } from '../../src/lib/mission/patched';
+import { childrenIn, earthMoonSky, makeSky, type Sky } from '../../src/lib/mission/sky';
+import { BODIES, EARTH, MOON, R_EARTH, R_MOON, SOI_MOON, type ChildSearch, type MissionBody } from '../../src/lib/mission/bodies';
+import { lunarPole, poleOf } from '../../src/lib/mission/frames';
+import { bodyFrame, ceiling, ceilingOf } from '../../src/lib/mission/wanted';
+import { ENDS } from '../../src/lib/text/mission/words';
 import { moonAt } from '../../src/lib/mission/ephem';
-import { stateFromElements } from '../../src/lib/mission/conic';
+import { stateFromElements, timeBetween } from '../../src/lib/mission/conic';
 import { lambertAlong } from '../../src/lib/mission/lambert';
 import { dvComponents, nodeFrame } from '../../src/lib/mission/node';
 import { propagate } from '../../src/lib/mission/uv';
@@ -20,7 +24,7 @@ const T0 = Date.UTC(2026, 10, 1);
 const HOUR = 3600_000, DAY = 86400_000;
 /** the planet: three quarters of the Earth's μ, a surface at 6,000 km and an atmosphere 100 km deep */
 const MU_P = 300000, R_P = 6000;
-const P: MissionBody<string> = { id: 'p', name: 'P', parent: null, mu: MU_P, R: R_P, soi: 2e6, floor: R_P + 100, floorKind: 'atmosphere' };
+const P: MissionBody<string> = { id: 'p', name: 'P', pole: 'frame', parent: null, mu: MU_P, R: R_P, soi: 2e6, floor: R_P + 100, floorKind: 'atmosphere' };
 
 type Circle = { a: number; at: (ms: number) => State; search: ChildSearch };
 
@@ -41,7 +45,7 @@ function circular(mu: number, p: Vec3, q: Vec3, tp: number): Circle {
 
 /** a moon of pull mu on the circle c about `parent` (of pull muParent), its sphere Laplace's */
 function moonOn(id: string, parent: string, mu: number, R: number, c: Circle, muParent = MU_P): MissionBody<string> {
-  return { id, name: id.toUpperCase(), parent, mu, R, soi: c.a * Math.pow(mu / muParent, 0.4), floor: R, floorKind: 'surface', search: c.search };
+  return { id, name: id.toUpperCase(), pole: 'frame', parent, mu, R, soi: c.a * Math.pow(mu / muParent, 0.4), floor: R, floorKind: 'surface', search: c.search };
 }
 
 /** a sky of these bodies, rooted at the first, each child where its circle puts it; `calls` counts each body's places asked for */
@@ -341,5 +345,98 @@ describe('a moon of a moon', () => {
     expectContinuous(sky, tr);
     /* A and A1, both flown about, have an encounter instead of a closest approach */
     expect(tr.approaches.filter(a => a.body === 'a' || a.body === 'a1')).toEqual([]);
+  });
+
+  it('a visit to a moon\'s moon on the way in is a visit of its own, and the moon\'s closest approach is the periapsis after it', () => {
+    /* a flyby of A designed about A (periapsis 2,000 km, 0.3 km/s at infinity), started a day out about P and flown; then A's own
+       small moon A1 put on the way in, where the arc about A is 4,000 km from A, a third of A1's sphere to the side */
+    const tE = T0 + 3 * DAY;
+    const hyp = stateFromElements({ rp: 2000, e: 7, i: 0.4, raan: 0.3, argp: 0.6, nu: -1.3 }, A.mu);
+    const sP = { r: add(hyp.r, CA.at(tE).r), v: add(hyp.v, CA.at(tE).v) };
+    const start = { body: 'p', t: tE - DAY, s: propagate(sP, -86400, MU_P)! };
+    const plain = buildTrajectory(start, [], { horizonMs: 3 * DAY, sky: skyOf([P, A], { a: CA.at }) });
+    expect(plain.segments.map(g => g.body)).toEqual(['p', 'a', 'p']);
+    const g = plain.segments[1]!;
+    const tq = g.t0 + timeToRadius(g.el, mag(g.s0.r), 4000, 'down') * 1000, q = propagate(g.s0, (tq - g.t0) / 1000, A.mu)!;
+    const C1 = circular(A.mu, add(q.r, scale(unit(cross(q.r, q.v)), 0.3 * 0.0631 * mag(q.r))), { x: 0, y: 0, z: 1 }, tq);
+    const A1 = moonOn('a1', 'a', 0.03, 20, C1, A.mu);
+    const sky = skyOf([P, A, A1], { a: CA.at, a1: C1.at });
+    const tr = buildTrajectory(start, [], { horizonMs: 3 * DAY, sky });
+    expect(tr.segments.map(x => x.body)).toEqual(['p', 'a', 'a1', 'a', 'p']);
+    expect(tr.segments.map(x => x.to)).toEqual(['a', 'a1', null, null, null]);
+    expectContinuous(sky, tr);
+    /* A's visit runs from its entry to its exit, A1's inside it; A's way in goes on through A1's to the periapsis about A after it */
+    const e = encounters(tr);
+    expect(e.map(x => [x.body, x.first, x.last, x.arc])).toEqual([['a', 1, 3, 3], ['a1', 2, 2, 2]]);
+    const h = tr.segments[3]!, k = tr.segments[2]!;
+    expect(e[0]!.t).toBe(h.t0 + timeBetween(h.el, h.el.nu, 0) * 1000);
+    expect(e[0]!.d).toBe(h.el.rp);
+    expect(e[0]!.d).toBeGreaterThan(A.R);
+    expect(e[0]!.d).toBeLessThan(mag(tr.segments[1]!.s1.r));
+    expect(e[1]!.t).toBe(k.t0 + timeBetween(k.el, k.el.nu, 0) * 1000);
+    expect(e[1]!.d).toBe(k.el.rp);
+    expect(e.every(x => !x.impact)).toBe(true);
+  });
+});
+
+describe('what is said of any body', () => {
+  it('the Earth\'s pole is the frame\'s own z and its frame the planner\'s axes; the Moon\'s are its IAU pole and the node of its equator', () => {
+    for (const t of [T0, T0 + 9.3 * DAY, Date.UTC(2031, 5, 1)]) {
+      expect(poleOf(EARTH, t)).toEqual({ x: 0, y: 0, z: 1 });
+      expect(poleOf(MOON, t)).toEqual(lunarPole(t));
+      expect(bodyFrame('earth', t)).toEqual({ x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } });
+      const F = bodyFrame('moon', t);
+      expect(F.z).toEqual(lunarPole(t));
+      expect(Math.abs(F.x.z)).toBe(0);
+      expect(Math.abs(dot(F.x, F.z))).toBeLessThan(1e-15);
+      expect(Math.abs(mag(F.y) - 1)).toBeLessThan(1e-15);
+    }
+  });
+
+  it('an orbit wanted stays inside nine tenths of its body\'s sphere and short of every child\'s: for the Earth and the Moon as before', () => {
+    expect(ceiling('earth')).toBe(350000 - SOI_MOON - R_EARTH);
+    expect(ceiling('moon')).toBe(0.9 * SOI_MOON - R_MOON);
+    const kids = childrenIn(SKY.bodies);
+    expect(kids.p.map(b => b.id)).toEqual(['a', 'b']);
+    /* A, the nearer of P's two moons, bounds it; a moon with none has nine tenths of its own sphere; a planet whose moons are all far
+       out has nine tenths of its own */
+    expect(ceilingOf(P, kids.p)).toBe(A.search!.nearest - A.soi - R_P);
+    expect(ceilingOf(A, kids.a)).toBe(0.9 * A.soi - A.R);
+    expect(ceilingOf({ ...P, soi: 200000 }, kids.p)).toBe(0.9 * 200000 - R_P);
+  });
+
+  it('each visit names its body, and each entry the sphere it enters', () => {
+    /* the two moons on one arc again, the first small enough to fly past: the craft goes through both spheres */
+    const s0: State = { r: { x: 60000, y: 0, z: 0 }, v: { x: 0.3, y: 2.9, z: 0.4 } };
+    const onArc = (t: number) => propagate(s0, (t - T0) / 1000, MU_P)!;
+    const tA = T0 + 18 * HOUR, tB = tA + 3 * HOUR;
+    const beside = (t: number) => { const c = onArc(t); return add(c.r, scale(unit(cross(c.r, c.v)), 0.004 * mag(c.r))); };
+    const CX = circular(MU_P, beside(tA), { x: 0, y: 0, z: 1 }, tA), CY = circular(MU_P, beside(tB), { x: 0, y: 0, z: 1 }, tB);
+    const X = moonOn('x', 'p', 3, 100, CX), Y = moonOn('y', 'p', 3, 100, CY);
+    const tr = buildTrajectory({ body: 'p', t: T0, s: s0 }, [], { horizonMs: 2 * DAY, sky: skyOf([P, X, Y], { x: CX.at, y: CY.at }) });
+    expect(tr.segments.map(g => g.body)).toEqual(['p', 'x', 'p', 'y', 'p']);
+    expect(tr.segments.map(g => g.to)).toEqual(['x', null, 'y', null, null]);
+    const e = encounters(tr);
+    expect(e.map(x => [x.body, x.first, x.last, x.arc])).toEqual([['x', 1, 1, 1], ['y', 3, 3, 3]]);
+    for (const x of e) expect(x.d).toBe(tr.segments[x.arc]!.el.rp);
+  });
+
+  it('the words for how a plan ends are what they were for the Earth and the Moon, word for word, and name any other body', () => {
+    const E = BODIES.earth, M = BODIES.moon;
+    expect(ENDS('horizon', E)).toBe('flown to the end of the plan');
+    expect(ENDS('reentry', E)).toBe('enters the atmosphere (120 km)');
+    expect(ENDS('impact', M)).toBe('hits the Moon');
+    expect(ENDS('escape', E)).toBe('leaves the Earth’s sphere of influence; the Sun is not modelled');
+    expect(ENDS('limit', M)).toBe('the planner stops after 12 arcs');
+    expect(ENDS('soi-in', E, M)).toBe('enters the Moon’s sphere of influence');
+    expect(ENDS('soi-out', M)).toBe('leaves the Moon’s sphere of influence');
+    expect(ENDS('node', E)).toBe('a manoeuvre');
+    const mars = { name: 'Mars', R: 3389.5, floor: 3389.5 + 80 }, io = { name: 'Io', R: 1821.6, floor: 1821.6 };
+    expect(ENDS('impact', io)).toBe('hits Io');
+    expect(ENDS('soi-in', mars, io)).toBe('enters Io’s sphere of influence');
+    expect(ENDS('soi-out', io)).toBe('leaves Io’s sphere of influence');
+    expect(ENDS('reentry', mars)).toBe('enters the atmosphere (80 km)');
+    expect(ENDS('escape', mars)).toBe('leaves Mars’s sphere of influence; the Sun is not modelled');
+    expect(ENDS('escape', { name: 'Sun', R: 695700, floor: 695700 })).toBe('leaves the Sun’s sphere of influence');
   });
 });

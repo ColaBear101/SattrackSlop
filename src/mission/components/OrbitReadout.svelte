@@ -6,8 +6,9 @@
   import { moonAt } from '../../lib/mission/ephem';
   import { BODIES } from '../../lib/mission/bodies';
   import { elements } from '../../lib/mission/conic';
-  import { lunarPole } from '../../lib/mission/target';
+  import { poleOf } from '../../lib/mission/frames';
   import * as W from '../../lib/text/mission/words';
+  import { endSay } from './say';
 
   const km = (x: number) => Number.isFinite(x) ? Math.round(x).toLocaleString('en-US') + ' km' : W.READ.escape;
   const dur = (s: number) => {
@@ -26,11 +27,11 @@
     if (!c) return null;
     const B = BODIES[g.body];
     const el = elements(c.s, B.mu);
-    /* about the Moon, the inclination is to the lunar equator, as KSP gives it to the body's own equator (a polar lunar orbiter
-       reads 90°, not its 100-odd degrees to the Earth's equator) */
+    /* about a body whose pole is not the frame's z (the Moon), the inclination is to that body's own equator, as KSP gives it (a
+       polar lunar orbiter reads 90°, not its 100-odd degrees to the Earth's equator) */
     let inc = el.i;
-    if (g.body === 'moon') {
-      const p = lunarPole(clock.now), h = el.h, hm = Math.hypot(h.x, h.y, h.z);
+    if (B.pole !== 'frame') {
+      const p = poleOf(B, clock.now), h = el.h, hm = Math.hypot(h.x, h.y, h.z);
       inc = Math.acos(Math.max(-1, Math.min(1, (h.x * p.x + h.y * p.y + h.z * p.z) / hm)));
     }
     return {
@@ -39,6 +40,7 @@
     };
   });
   const ended = $derived(plan.trajectory?.ended ?? null);
+  const endWords = $derived(plan.trajectory ? endSay(plan.trajectory) : '');
 </script>
 
 <section class="readout" aria-labelledby="mvorbit-h">
@@ -52,7 +54,7 @@
       <div><dt>{W.READ.period}</dt><dd class="mono">{dur(now.period)}</dd></div>
       <div><dt>{W.READ.speed}</dt><dd class="mono">{Math.round(now.speed).toLocaleString('en-US')} m/s</dd></div>
     </dl>
-    {#if ended && ended !== 'horizon'}<p class="ends">{W.READ.ends}: {W.ENDS[ended]}</p>{/if}
+    {#if ended && ended !== 'horizon'}<p class="ends">{W.READ.ends}: {endWords}</p>{/if}
   {/if}
 </section>
 

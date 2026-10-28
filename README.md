@@ -2692,6 +2692,23 @@ own Moon). A plan that stays inside the Earth's sphere flies there exactly as in
 hand-over to the Sun turned at the plan's start, both straight out and after 120 days in orbit, when the crossing's turn would be
 tens of km away. Coming back holds the Earth's axes from the entry, and going on into Mars, ICRF into ICRF, turns nothing.
 
+**The planets.** The Sun and the planets are JPL's DE440 (R. S. Park et al., AJ 161:105, 2021), as its SPK file for 1849-2150,
+de440s.bsp, holds them: Chebyshev records for the Sun and the barycentres of the nine planetary systems, in ICRF. `npm run
+de440:bake` (`verification/tools/bake-de440.js`) fetched it once (31.2 MiB), with JPL's own test points for it (testpo.440) and
+NAIF's GM values (gm_de440.tpc) and IAU rotation models (pck00011.tpc). It kept the records that cover 2000-2100, ten years a file:
+`data/de440/de440-2000.bin` to `de440-2090.bin`, about 490 KB each and 4.8 MB in all. With them is `index.json`: where each body's
+records are, its GM, radius and pole, and the bounds its search rests on, measured over the century. The page evaluates them as the
+SPK does (`src/lib/mission/de440.ts`: Clenshaw's recurrence on each record's series for the position, and on its derivative's for
+the velocity), at the planner's own clock (TDB taken for TT, by lunar.ts's ΔT). The bake held them to JPL's test points for
+2000-2100, all 1,042, to 1.07·10⁻¹⁴ AU and 1.4·10⁻¹⁷ AU a day (JPL's own criterion is 10⁻¹³); to the SPK's own numbers, to the bit;
+and at every join of two records, which meet to 4·10⁻¹⁶ of the body's distance (2 mm at Pluto's). The Earth's and the Moon's 4-day
+records do not ship. The planner's Earth is the Earth–Moon barycentre less the Moon's share of the planner's own Moon (lunar.ts), as
+DE440 places the Earth: over the century it comes out at most 0.331 km from DE440's own Earth, and lunar.ts's Moon at most 27.2 km
+from DE440's. Each planet's pole is the IAU's, with its periodic terms: Mars's at J2000 comes out within 0.0006° of the 2009
+model's, where its polynomial alone would be 1.55° off in declination. Venus and Uranus, which turn backwards, have their spin poles,
+the opposite of the IAU's north. `tests/mission/de440.test.ts` holds the files to their record (`verification/fixtures/de440.json`)
+and flies them against the 729 test points of the bodies they hold (`verification/fixtures/testpo-2000-2100.txt`).
+
 **Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
 (398,600.435507 and 4,902.800118 km³/s²), and the radii 6,378.137 and 1,737.4 km. The frame is the lunar ephemeris's: geocentric,
 the mean equator and equinox of date. An SGP4 state is in TEME and is turned into it by the nutation (about 20″: 287 m at the

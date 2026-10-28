@@ -13,7 +13,7 @@
    The rotation's own rate (about 1e-11 rad/s for the precession, 1e-12 for the nutation) is left out of the velocity:
    it moves a velocity by under a micrometre a second. */
 import type { State, Vec3 } from '../types';
-import type { MissionBody } from './bodies';
+import type { IauPole, MissionBody } from './bodies';
 import { jdeOf, lunar as Lunar, moonBody } from './ephem';
 
 const DEG = Math.PI / 180, AS = DEG / 3600;
@@ -90,13 +90,31 @@ export function lunarPole(ms: number): Vec3 {
   return rotate3(j2000ToModMatrix(ms), p);
 }
 
+/** A planet's spin pole in ICRF at an instant, from its IAU rotation model (bodies.ts, IauPole): the quadratics in Julian centuries
+ *  T (TT, which TDB is taken equal to) and the periodic terms in the planet system's angles θᵢ = Σⱼ aᵢⱼ·Tʲ, as NAIF's SPICE reads
+ *  them; turned round for a body that turns backwards. */
+export function iauPole(p: IauPole, ms: number): Vec3 {
+  const T = centuriesTT(ms);
+  let ra = p.ra[0] + p.ra[1] * T + p.ra[2] * T * T, dec = p.dec[0] + p.dec[1] * T + p.dec[2] * T * T;
+  for (let i = 0; i < p.angles.length; i++) {
+    const a = p.angles[i]!;
+    let th = 0;
+    for (let j = a.length - 1; j >= 0; j--) th = th * T + a[j]!;
+    ra += (p.raSin[i] ?? 0) * Math.sin(th * DEG);
+    dec += (p.decCos[i] ?? 0) * Math.cos(th * DEG);
+  }
+  const al = ra * DEG, de = dec * DEG, s = p.spin;
+  return { x: s * Math.cos(de) * Math.cos(al), y: s * Math.cos(de) * Math.sin(al), z: s * Math.sin(de) };
+}
+
 /** the planner's own z: the Earth's pole, its frame being the Earth's mean equator of date */
 const Z: Vec3 = Object.freeze({ x: 0, y: 0, z: 1 });
 
-/** A body's pole in the planner's frame at an instant, as its record says (bodies.ts, PoleModel): the frame's own z for the Earth,
- *  the lunar pole for the Moon. Every inclination to a body's own equator, and the orbit wanted's frame, is reckoned from it. */
+/** A body's pole in the axes of its arcs at an instant, as its record says (bodies.ts, PoleModel): the frame's own z for the Earth,
+ *  the lunar pole for the Moon, a planet's IAU pole in ICRF. Every inclination to a body's own equator, and the orbit wanted's frame,
+ *  is reckoned from it. */
 export function poleOf(B: Pick<MissionBody<string>, 'pole'>, ms: number): Vec3 {
-  return B.pole === 'frame' ? Z : lunarPole(ms);
+  return B.pole === 'frame' ? Z : B.pole === 'moon' ? lunarPole(ms) : iauPole(B.pole.iau, ms);
 }
 
 export type { M3 };

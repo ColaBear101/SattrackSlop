@@ -50,11 +50,25 @@ export interface ChildSearch {
   edge: number;
 }
 
+/** A body's pole as the IAU gives it (NAIF's pck00011, as verification/tools/bake-de440.js reads it): the right ascension and
+ *  declination of its north pole in ICRF, degrees, as quadratics in Julian centuries from J2000, plus periodic terms in its
+ *  planet system's angles (each a polynomial in the same centuries, degrees): ra + Σ raSin[i]·sin θᵢ, dec + Σ decCos[i]·cos θᵢ.
+ *  spin is −1 for a body that turns backwards (its prime meridian's rate negative: Venus, Uranus), whose spin pole is the
+ *  opposite of the IAU's north. */
+export interface IauPole {
+  ra: readonly [number, number, number];
+  dec: readonly [number, number, number];
+  angles: readonly (readonly number[])[];
+  raSin: readonly number[];
+  decCos: readonly number[];
+  spin: 1 | -1;
+}
+
 /** Where a body's pole points (frames.ts, poleOf): the z of the axes its arcs are reckoned in ('frame', the Earth's: the planner's
- *  frame is the Earth's own mean equator of date), or the Moon's IAU orientation ('moon'). The pole is the one the body spins about
- *  by the right hand, so an orbit's inclination to its equator is under 90° when the orbit goes round the way the body turns; a
- *  body added later that turns backwards (Venus, Uranus, Pluto) gives the opposite of the IAU's north pole. */
-export type PoleModel = 'frame' | 'moon';
+ *  frame is the Earth's own mean equator of date), the Moon's IAU orientation ('moon'), or a planet's IAU pole ({ iau }). The pole
+ *  is the one the body spins about by the right hand, so an orbit's inclination to its equator is under 90° when the orbit goes
+ *  round the way the body turns. */
+export type PoleModel = 'frame' | 'moon' | { iau: IauPole };
 
 /** The axes a body's arcs are reckoned in (and its children's places about it given in). 'mod': the Earth's mean equator and equinox
  *  of date, the frame the planner has always had, held as inertial at an epoch (the plan's start, or the instant the craft came in

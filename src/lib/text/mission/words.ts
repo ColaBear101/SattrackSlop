@@ -66,6 +66,7 @@ export const PRESET_NAMES = {
   probe: 'Lunar probe, bipropellant',
   apollo: 'Apollo-like service module',
   electric: 'Small satellite, electric (Hall thruster)',
+  known: 'Its own, as GCAT has it',
   custom: 'Your own figures'
 } as const;
 export const ELECTRIC_NOTE = 'An electric thruster pushes for weeks, not minutes: an instantaneous burn is a poor picture of it, and the burn ' +
@@ -76,7 +77,39 @@ export const MASS_FIELDS = {
   isp: { label: 'Specific impulse', unit: 's' },
   thrust: { label: 'Thrust', unit: 'N' }
 } as const;
-export const MASS_NOTE = 'A real spacecraft’s mass and engine are not published with its element set: pick a craft like it, or type your own.';
+export const MASS_NOTE = 'A spacecraft’s mass and engine are not published with its element set. Where GCAT has them, picking the craft ' +
+  'fills them in; otherwise pick a craft like it, or type your own.';
+
+/* what GCAT (src/lib/mission/known.ts) says of the craft picked */
+const kg = (x: number) => `${Math.round(x).toLocaleString('en-US')} kg`;
+const est = (unsure: boolean) => (unsure ? ' (GCAT’s estimate, good to about 20 %)' : '');
+export const KNOWN_LOADING = 'Looking it up in GCAT…';
+export const KNOWN_FAILED = 'The table of known masses could not be loaded: the mass and engine shown are kept.';
+export const knownNone = (name: string) => `GCAT has no mass for ${name}: the mass and engine shown are kept.`;
+export const knownMass = (satnum: string, name: string, dry: number, fuel: number | null, massUnsure: boolean, dryUnsure: boolean) =>
+  fuel === null
+    ? `GCAT knows ${satnum} as ${name}: ${kg(dry)} at launch${est(massUnsure)}, with no dry mass given, so all of it is taken as dry and no propellant is counted.`
+    : fuel === 0
+      ? `GCAT knows ${satnum} as ${name}: ${kg(dry)}${est(dryUnsure)}, dry and at launch alike, so no propellant is counted.`
+      : `GCAT knows ${satnum} as ${name}: ${kg(dry + fuel)} at launch${est(massUnsure)}, ${kg(dry)} dry${est(dryUnsure)}, so ${kg(fuel)} of propellant then. What is left now is not known.`;
+const times = (count: number) => (count > 1 ? ` (${count} of them)` : '');
+const newtons = (x: number) => `${x.toLocaleString('en-US', { maximumFractionDigits: 3 })} N`;
+export const knownEngine = (motor: string | null, e: { how: 'name' | 'family'; as: string; isp: number | null; thrust: number | null; count: number; unsure: boolean } | null,
+  kept: { isp: number; thrust: number }) => {
+  const last = `the last one chosen or typed (${kept.isp} s, ${newtons(kept.thrust)})`;
+  if (motor === null) return `GCAT names no engine for it, so the engine shown is ${last}.`;
+  if (!e) return `GCAT names its engine “${motor}”, which its engine table gives no figures for, so the engine shown is ${last}.`;
+  const figures = [e.isp !== null ? `${e.isp} s` : null, e.thrust !== null ? newtons(e.thrust) : null].filter(Boolean).join(' and ');
+  const missing = [e.isp === null ? `no specific impulse (${kept.isp} s, the last chosen or typed, is used)` : null,
+    e.thrust === null ? `no thrust (${newtons(kept.thrust)}, the last chosen or typed, is used)` : null].filter(Boolean);
+  return (e.how === 'name'
+    ? `Its engine, “${motor}”${times(e.count)}, is ${figures} in GCAT’s engine table`
+    : `GCAT names its engine “${motor}”${times(e.count)}; its engine table has the ${e.as} family, ${figures}, which stands for it`)
+    + (missing.length ? `, and gives ${missing.join(' and ')}` : '')
+    + (e.unsure ? '. GCAT is not sure that is its engine.' : '.');
+};
+/** where the masses and engines come from, as GCAT asks to be cited (beside IMAGERY) */
+export const GCAT_CREDIT = 'Masses and engines: GCAT (J. McDowell, planet4589.org/space/gcat), CC-BY 4.0.';
 export const dvAvailableSay = (dv: number) => `${Math.round(dv).toLocaleString('en-US')} m/s`;
 export const DV_AVAILABLE = 'Δv in the tank';
 export const WET = 'Mass at the start';

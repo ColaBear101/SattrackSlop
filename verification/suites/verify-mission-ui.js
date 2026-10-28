@@ -83,7 +83,8 @@ function flyby(start, horizonMs) {
   page.on('pageerror', e => errs.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin !== srv.origin) away.add(u.hostname); });
-  await page.goto(srv.url('mission.html'), { waitUntil: 'load' });
+  /* ?tle=embedded, as the console's suites run: a catalogue craft picked asks nobody for a current element set */
+  await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
   await page.waitForTimeout(600);
 
@@ -365,7 +366,63 @@ function flyby(start, horizonMs) {
   await page.waitForTimeout(400);
   chk('a craft about the Moon from the start has no arrival to draw', (await pts()).ghosts.length === 0);
 
-  console.log('\n8. the page');
+  console.log('\n8. what GCAT knows');
+  /* the table the page ships, which tests/mission/known.test.ts holds to its record; the Δv is worked out here */
+  const KT = JSON.parse(fs.readFileSync(path.join(H.ROOT, 'data', 'known-craft.json'), 'utf8'));
+  const mass = async () => ({
+    preset: await page.locator('#mvpreset').inputValue(), dry: num(await page.locator('#mvdry').inputValue()), fuel: num(await page.locator('#mvfuel').inputValue()),
+    isp: num(await page.locator('#mvisp').inputValue()), thrust: num(await page.locator('#mvthrust').inputValue()),
+    dv: num(await text('#mvdvavail')), note: await text('#mvknown')
+  });
+  const pickSat = async n => {
+    await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Satellite' }).click();
+    await page.fill('#mvsearch', n);
+    await page.locator('section.craft .list .row', { hasText: n }).first().click();
+    await page.waitForFunction(() => { const k = document.querySelector('#mvknown'); return !!k && !/Looking it up/.test(k.textContent || ''); }, null, { timeout: 15000 });
+    return mass();
+  };
+  const rocket = (dry, fuel, isp) => isp * G0 * Math.log((dry + fuel) / dry);
+  {
+    const r = KT.craft['22787'], e = KT.engines[r[6]];
+    const m = await pickSat('22787');
+    chk('a satellite picked: its dry mass and propellant at launch are GCAT\'s, its engine found by name, and said where from',
+      m.preset === 'known' && m.dry === r[3] && m.fuel === r[1] - r[3] && m.isp === e[0] && m.thrust === e[1] && m.note.includes(r[0]) && m.note.includes('estimate'),
+      JSON.stringify(m));
+    chk('and the Δv in the tank follows from them by the rocket equation', Math.abs(m.dv - rocket(m.dry, m.fuel, m.isp)) <= 0.5, `${m.dv} m/s`);
+  }
+  {
+    const r = KT.craft['23802'], e = KT.engines[r[6]];
+    const m = await pickSat('23802');
+    chk('a count of engines ("MR-50 x 4") is the thrust of all of them', r[9] === 4 && m.thrust === 4 * e[1] && m.isp === e[0], `${m.thrust} N`);
+  }
+  {
+    const m = await pickSat('25544');
+    chk('the catalogue\'s 25544 is GCAT\'s Zarya, and the page says so', m.note.includes('Zarya') && m.dry === KT.craft['25544'][3], m.note);
+  }
+  {
+    const r = KT.craft['27844'];
+    const m = await pickSat('27844');
+    chk('a CubeSat with no engine named: no propellant counted, and the engine is the last one chosen or typed, as said',
+      r[5] === null && m.fuel === 0 && m.dv === 0 && m.isp === ISP && m.thrust === F && m.note.includes('last one chosen'), JSON.stringify(m));
+  }
+  await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Lunar orbiter' }).click();
+  await page.locator('section.craft .list .row', { hasText: 'LRO' }).first().click();
+  await page.waitForFunction(() => { const k = document.querySelector('#mvknown'); return !!k && !/Looking it up/.test(k.textContent || ''); }, null, { timeout: 15000 });
+  {
+    const r = KT.craft[KT.lunar.lro], m = await mass();
+    chk('a lunar orbiter picked: LRO\'s own figures, by its catalogue number', m.dry === r[3] && m.fuel === r[1] - r[3] && m.note.includes('Lunar Reconnaissance Orbiter'), JSON.stringify(m));
+    await page.selectOption('#mvpreset', 'cubesat');
+    const c = await mass();
+    await page.selectOption('#mvpreset', 'known');
+    const back = await mass();
+    chk('a class preset in its place, and back to GCAT\'s again from the list', c.dry === 4 && c.note === '' && back.dry === r[3] && back.preset === 'known', `${c.dry} kg, then ${back.dry} kg`);
+    await page.fill('#mvdry', '1500'); await page.press('#mvdry', 'Tab');
+    await page.waitForTimeout(150);
+    const typed = await mass();
+    chk('a figure typed makes the craft the reader\'s own, and the note goes', typed.preset === 'custom' && typed.dry === 1500 && typed.note === '', JSON.stringify(typed));
+  }
+
+  console.log('\n9. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

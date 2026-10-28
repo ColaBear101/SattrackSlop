@@ -19,10 +19,12 @@ const base = resolveApiBase({
   origin: typeof location !== 'undefined' ? location.origin : ''
 });
 const api = base ? createApiClient({ base }) : null;
+/* ?tle=embedded, as on the console: the element sets shipped with the page, and no request for a current one, of any kind */
+const PINNED = typeof location !== 'undefined' && /(?:^|[?&])tle=embedded(?:&|$)/.test(location.search);
 function tleCtx(): TleCtx {
   let storage: Storage | null = null;
   try { storage = window.localStorage; } catch { /* blocked: the code works without it */ }
-  return { fetch: (url, init) => window.fetch(url, init), now: () => Date.now(), storage, pinned: false, isCustom: false, api, breaker };
+  return { fetch: (url, init) => window.fetch(url, init), now: () => Date.now(), storage, pinned: PINNED, isCustom: false, api, breaker };
 }
 
 export interface LunarCraft { key: string; name: string; sets: KeplerSet[]; revised?: string }

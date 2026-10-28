@@ -11,7 +11,8 @@
  * whatever the copy lacks (the first version of this tool forgot verification/package.json, which makes verification/ CommonJS, and
  * caught everything with the same failing test). Then, for each mutant, a scratch folder under the temp directory gets a copy of
  * src/lib, shared/, tests/mission, the test configs, verification/{package.json,lib,reference}, verify-mission.js, data/,
- * the Moon map and its record (src/assets/mission, verification/fixtures/moon-map.json) and scripts/build-shims.mjs, and a link
+ * the Moon map, GCAT's table and their records (src/assets/mission, verification/fixtures/moon-map.json and gcat.json) and
+ * scripts/build-shims.mjs, and a link
  * to the shared node_modules; the fault goes into the COPY. Node runs vitest and the suite
  * directly (no shell between, and vitest on threads, so a time limit stops the whole run and leaves no process behind); vitest
  * stops at its first failure (--bail), so a fault one test catches is not kept waiting on another it makes slow. The folder is
@@ -79,7 +80,7 @@ function scratch() {
   /* the Moon map and its record, which tests/mission/moon-map.test.ts holds to each other */
   copyDir(path.join(ROOT, 'src', 'assets', 'mission'), path.join(dir, 'src', 'assets', 'mission'));
   fs.mkdirSync(path.join(dir, 'verification', 'fixtures'), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, 'verification', 'fixtures', 'moon-map.json'), path.join(dir, 'verification', 'fixtures', 'moon-map.json'));
+  for (const f of ['moon-map.json', 'gcat.json']) fs.copyFileSync(path.join(ROOT, 'verification', 'fixtures', f), path.join(dir, 'verification', 'fixtures', f));
   fs.mkdirSync(path.join(dir, 'scripts'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'scripts', 'build-shims.mjs'), path.join(dir, 'scripts', 'build-shims.mjs'));
   for (const f of ['vitest.config.ts', 'tsconfig.json', 'svelte.config.js', 'package.json']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));

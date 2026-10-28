@@ -1,0 +1,43 @@
+{
+  "about": "What verification/tools/fetch-gcat.js baked data/known-craft.json from; tests/mission/known.test.ts holds the file to it.",
+  "credit": "GCAT (J. McDowell, planet4589.org/space/gcat)",
+  "licence": "CC-BY 4.0",
+  "baked": "2026-10-28T10:22:48.895Z",
+  "sources": [
+    {
+      "url": "https://planet4589.org/space/gcat/tsv/cat/satcat.tsv",
+      "bytes": 19297673,
+      "sha256": "9ddd7b071e0f08920772defde9046e2b3c7d52bcb6351ef64aa396f225de6dcf",
+      "updated": [
+        "Updated 2026 Oct 28 0000:31"
+      ],
+      "rows": 69999
+    },
+    {
+      "url": "https://planet4589.org/space/gcat/tsv/tables/engines.tsv",
+      "bytes": 149374,
+      "sha256": "6d20c0406657697095e907ba48077c489f8567627ace9d43022d1b56d4f9134f",
+      "updated": [
+        "Updated 2026 Oct 27 2359:02"
+      ],
+      "rows": 1488
+    }
+  ],
+  "output": {
+    "file": "data/known-craft.json",
+    "bytes": 136554,
+    "sha256": "91979cdc1729be958b731a18e20dee3600eb0f52dd9d12e36ad500dc987d5366"
+  },
+  "counts": {
+    "asked": 2161,
+    "found": 2059,
+    "kept": 2059,
+    "withMass": 2059,
+    "withDry": 2059,
+    "withMotor": 708,
+    "engineByName": 163,
+    "engineByFamily": 248,
+    "estimates": 890,
+    "engines": 19
+  }
+}

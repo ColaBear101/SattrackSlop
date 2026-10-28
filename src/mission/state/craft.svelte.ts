@@ -7,7 +7,26 @@ import { fromLunarSets, fromOwn, fromTle, type OwnOrbit, type StartState } from 
 import { PRESETS, type PresetId } from '../../lib/mission/presets';
 import type { Craft } from '../../lib/mission/rocket';
 import type { KeplerSet } from '../../lib/mission/types';
+import { knownCraft, type Known, type KnownTable } from '../../lib/mission/known';
+import knownUrl from '../../../data/known-craft.json?url';
 import { clock } from './clock.svelte';
+
+/** what GCAT says of the craft picked: being looked up, its figures filled in (and which of the engine's were kept), none, or the
+ *  table not loaded */
+export type KnownState =
+  | { status: 'loading'; name: string }
+  | { status: 'ok'; satnum: string; known: Known; kept: { isp: number; thrust: number } }
+  | { status: 'none'; name: string }
+  | { status: 'failed' };
+
+/* GCAT's masses and engines (data/known-craft.json, baked by verification/tools/fetch-gcat.js), fetched from the
+   page's own server the first time a catalogue craft or a lunar orbiter is picked; a failed fetch is tried again next time */
+let table: Promise<KnownTable> | null = null;
+function knownTable(): Promise<KnownTable> {
+  table ??= fetch(knownUrl).then(r => { if (!r.ok) throw new Error('known ' + r.status); return r.json() as Promise<KnownTable>; });
+  table.catch(() => { table = null; });
+  return table;
+}
 
 export type Source =
   | { kind: 'catalogue'; satnum: string; name: string; l1: string; l2: string; live: boolean }
@@ -37,8 +56,13 @@ export function tleEpoch(l1: string): number {
 
 class CraftStore {
   source = $state<Source>({ kind: 'own', orbit: { ...DEFAULT_OWN } });
-  preset = $state<PresetId | 'custom'>('probe');
+  preset = $state<PresetId | 'known' | 'custom'>('probe');
   mass = $state<Craft>({ ...PRESETS.probe, engine: { ...PRESETS.probe.engine } });
+  known = $state<KnownState | null>(null);
+  /** GCAT's figures for the craft picked, to go back to after a class preset */
+  #lastKnown = $state<{ satnum: string; known: Known } | null>(null);
+  /** the engine last chosen (a class preset) or typed: what a craft whose engine GCAT has no figures for is given */
+  #baseEngine: Craft['engine'] = { ...PRESETS.probe.engine };
 
   info = $derived.by((): StartInfo => {
     const s = this.source, t = clock.start;
@@ -50,9 +74,11 @@ class CraftStore {
     return { start: fromTle(s.l1, s.l2, t, SAT), epoch: tleEpoch(s.l1), ageHours: null, beyond: false };
   });
 
-  setPreset(id: PresetId | 'custom'): void {
+  setPreset(id: PresetId | 'known' | 'custom'): void {
+    if (id === 'known') { if (this.#lastKnown) this.#fill(this.#lastKnown.satnum, this.#lastKnown.known); return; }
     this.preset = id;
-    if (id !== 'custom') this.mass = { ...PRESETS[id], engine: { ...PRESETS[id].engine } };
+    this.known = null;
+    if (id !== 'custom') { this.mass = { ...PRESETS[id], engine: { ...PRESETS[id].engine } }; this.#baseEngine = { ...PRESETS[id].engine }; }
   }
   /** a typed figure makes the craft the reader's own */
   setMass(patch: Partial<{ dry: number; fuel: number; isp: number; thrust: number }>): void {
@@ -62,7 +88,40 @@ class CraftStore {
       engine: { isp: patch.isp ?? m.engine.isp, thrust: patch.thrust ?? m.engine.thrust }
     };
     this.preset = 'custom';
+    this.known = null;
+    if (patch.isp !== undefined || patch.thrust !== undefined) this.#baseEngine = { ...this.mass.engine };
   }
+
+  /** whether GCAT has figures to go back to for the craft picked */
+  get hasKnown(): boolean { return this.#lastKnown !== null; }
+  /** the craft picked, as the table names it: a catalogue number, or a lunar orbiter's key */
+  #picked(): string | null {
+    const s = this.source;
+    return s.kind === 'catalogue' ? 'n' + s.satnum : s.kind === 'lunar' ? 'l' + s.key : null;
+  }
+  /** GCAT's mass and engine for the craft just picked (a catalogue number, or a lunar orbiter by its key), filled in where GCAT has
+   *  them; the figures shown are kept where it has none. A pick made while the table loads wins over this one. */
+  async useKnown(pick: { satnum: string } | { lunar: string }, name: string): Promise<void> {
+    const id = 'satnum' in pick ? 'n' + pick.satnum : 'l' + pick.lunar;
+    this.#lastKnown = null;
+    this.known = { status: 'loading', name };
+    let t: KnownTable;
+    try { t = await knownTable(); } catch { if (this.#picked() === id) this.known = { status: 'failed' }; return; }
+    if (this.#picked() !== id) return;
+    const satnum = 'satnum' in pick ? pick.satnum : t.lunar[pick.lunar];
+    const k = satnum ? knownCraft(t, satnum) : null;
+    if (!satnum || !k) { this.known = { status: 'none', name }; return; }
+    this.#lastKnown = { satnum, known: k };
+    this.#fill(satnum, k);
+  }
+  #fill(satnum: string, k: Known): void {
+    const e = k.engine, was = this.#baseEngine;
+    this.mass = { dry: k.dry, fuel: k.fuel ?? 0, engine: { isp: e?.isp ?? was.isp, thrust: e?.thrust ?? was.thrust } };
+    this.preset = 'known';
+    this.known = { status: 'ok', satnum, known: k, kept: { ...was } };
+  }
+  /** a craft GCAT cannot know (the reader's own orbit, a designed one): nothing to say of it */
+  forgetKnown(): void { this.#lastKnown = null; this.known = null; if (this.preset === 'known') this.preset = 'custom'; }
 }
 
 export const craft = new CraftStore();

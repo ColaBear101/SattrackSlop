@@ -2431,7 +2431,7 @@ planner open among its states, at five viewports in both colour schemes.
 the Moon. A craft starts from a catalogue spacecraft (SGP4 on its current element set), a lunar orbiter of the lunar track
 console (its daily element sets from JPL Horizons), an orbit designed in the console's planner (read, never written) or an orbit
 of the reader's own, dragged into shape with sliders; it is given a dry mass, propellant, an engine's specific impulse and
-thrust, and the page draws its path and says what Δv the tank holds. Manoeuvre nodes are placed on the path and shaped with KSP's
+thrust (a real spacecraft's own, where GCAT has them), and the page draws its path and says what Δv the tank holds. Manoeuvre nodes are placed on the path and shaped with KSP's
 handles or typed, and each says what its burn costs; or the orbit wanted is dragged into shape, and the page finds the burns that
 reach it. Trips to the Moon are being added (`CHANGES-FROM-LEGACY.md`, L69).
 
@@ -2465,6 +2465,48 @@ So the flyby drawn as flown passes the faint Moon at its periselene height. A lu
 (above) is drawn round it. It is labelled with the time into the plan, *Moon on arrival · T+3 d 05:36:01* (or *Moon at impact*).
 Far out, where it is a dot, it has a ring that keeps its size on screen. It goes once the clock reaches its instant, when the Moon
 itself is there.
+
+##### The craft's mass and engine
+
+A craft has a dry mass, propellant, and an engine's specific impulse and thrust. Class presets stand in where a craft's own figures
+are not known: a CubeSat on cold gas, a small satellite on hydrazine, a lunar probe, an Apollo-like service module, and an electric
+small satellite. An element set carries no mass, so for a real spacecraft the page looks it up in GCAT, Jonathan McDowell's
+General Catalog of Artificial Space Objects (planet4589.org/space/gcat). GCAT is CC-BY 4.0, and the page credits it as it asks.
+
+**The bake.**
+- `npm run gcat:bake` (`verification/tools/fetch-gcat.js`) fetched GCAT's satcat (18.4 MiB) and its engine table (146 KiB) once,
+  into memory.
+- It kept the rows of the spacecraft the planner can start from: 2,059 of the console's 2,158, and the three lunar orbiters.
+- It wrote `data/known-craft.json`, beside the console's other baked tables: 133 KB, or 29 KB gzipped, fetched from the page's
+  own server the first time a craft is picked.
+- Its record, `verification/fixtures/gcat.json`, holds both sources' sizes and SHA-256 and the counts.
+  `tests/mission/known.test.ts` holds the table to that record.
+
+**The masses.**
+- GCAT gives a mass "at initial orbital insertion, not including mass of attached objects", and a dry mass, "a reasonable proxy
+  for the mass of the object after its active lifetime".
+- So the page fills in the dry mass, and that mass less the dry mass as the propellant at launch. It says that what is left now
+  is not known.
+- GCAT marks 890 of these figures as estimates, "hopefully good to about 20 percent", and the page says so where one is.
+- An object is named as GCAT names it. The catalogue's 25544 is Zarya alone, the station's first module, not the whole ISS.
+
+**The engines.**
+- 708 of the rows name an engine, in the satcat's own words ("R-4D-15-375", "S400 x2", "IHI BT-4", "XPS/PPS-5000"). The engine
+  table names its rows another way ("R-4D-11", "S-400-12", "BT-4", "PPS-5000").
+- `matchEngine` (`src/lib/mission/known.ts`) joins the two part by part, treating runs of letters and runs of digits as parts.
+  It tries in this order:
+  - the name itself, each name given with "/", and the name without its maker's word;
+  - else the engine's family: the name cut back one part at a time, taken only when every engine of that name agrees within 3 %.
+- The result: 163 are found by name and 248 by family.
+  - The rest name a kind of system rather than an engine ("AOCS" 132 times, "LAE", "EP"), or an engine the table gives no figures
+    for (the DFH-4's apogee engine, the PM200).
+  - Those keep the engine last chosen or typed, and the page says so.
+- The table gives thrust in kN to two decimal places, so a thruster under 5 N reads 0.00. Its thrust then counts as not given, and
+  only its specific impulse is filled in. The Δv in the tank needs only that.
+
+A class preset, or any figure typed, replaces GCAT's figures, and the preset list offers them again. As on the console,
+`?tle=embedded` keeps a catalogue spacecraft on the element set shipped with the page and asks nobody for a current one. The
+browser suite runs that way.
 
 ##### Manoeuvre nodes
 
@@ -2665,7 +2707,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
 
 ##### What is checked
 
-`tests/mission/` (89 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (101 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -2673,6 +2715,13 @@ drag, and the planner does not. The suite holds each of these inside its measure
 - **Patched conics:** arcs met exactly where the radius says. The Moon search is held to brute-force scans on 200 transfers
   aimed at the Moon and on 150 aimed at the sphere's edge, where a pass inside lasts hours or minutes. On 120 flybys, an exit is
   never read as an entry, though half of them land a hair inside.
+- **Known masses and engines** (`tests/mission/known.test.ts`):
+  - the engine table read in seconds and newtons;
+  - engines found by name, by their other name, without the maker's word, among names given with "/", with a count, and as
+    unsure;
+  - families found only where their engines agree; never by a loose prefix; never for a word such as AOCS;
+  - the propellant at launch and the estimate flags;
+  - the shipped table against its record, and the credit on the page.
 - **The Moon on arrival** (`encounters`): a flyby's closest approach is its periselene, against a scan each tenth of a second,
   and the Moon at that instant is that far from the craft. Also checked: an impact, an insertion at the periselene (the visit
   going on in the lunar orbit after it), a node before the periselene, and a node that turns the craft away. A plan that never
@@ -2701,7 +2750,10 @@ drag, and the planner does not. The suite holds each of these inside its measure
   - the drawn legs meeting the burns, a transfer whose burns fall past the plan's end never the one flown, and the transfer
     about the Moon.
 
-  In a browser, `verify-mission-ui.js` (52 checks) works the nodes, the orbit wanted and the Moon on arrival as a reader would:
+  In a browser, `verify-mission-ui.js` (60 checks) works the nodes, the orbit wanted, the Moon on arrival and GCAT's figures as a
+  reader would:
+  - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
+    preset and a typed figure in their place;
   - nodes added, typed, held by their handles, put on the orbit by a click and slid along it;
   - the quick nodes' Hohmann burns to the m/s, the tank's shortfall, and the keyboard's way;
   - the orbit wanted framed, its transfer to geostationary to the m/s, flown, short of the tank by the rocket equation, and put
@@ -2718,7 +2770,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
   orientation measured at the bake) and to its credit on the page.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 60 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 65 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -2732,9 +2784,11 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   is; an Ap with no ceiling; the tilt read from the wrong side; a circle's handles on top of each other; a transfer taken to fit
   wherever its burns fall; and Molniya's apoapsis over the south;
 - an exit from the Moon's sphere read as an entry; and the Moon on arrival put at the entry, at a node before the periselene, at
-  every lunar arc, or past a node that turns the craft away.
+  every lunar arc, or past a node that turns the craft away;
+- GCAT's mass at launch taken as all propellant, kN read as newtons, an estimate's mark dropped, a family taken though its engines
+  disagree, and families matched as loose prefixes.
 
-Each of the 59 is caught by a named test or suite check, in 6.5 minutes in all (with other checks running beside it). The one
+Each of the 64 is caught by a named test or suite check, in 5.6 minutes in all. The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

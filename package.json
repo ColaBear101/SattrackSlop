@@ -54,6 +54,7 @@
     "moon:chain": "node verification/suites/verify-lunar-chain.js",
     "moon:bake": "node verification/tools/fetch-lunar-ephem.js",
     "moon:map": "node verification/tools/fetch-moon-map.js",
+    "gcat:bake": "node scripts/build-shims.mjs && node verification/tools/fetch-gcat.js",
     "timeline": "node verification/suites/verify-timeline.js",
     "globe": "node verification/suites/verify-globe.js",
     "elements": "node verification/suites/verify-elements.js",

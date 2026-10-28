@@ -25,11 +25,12 @@
     if (k === 'catalogue') void catalogue.ensure();
     if (k === 'lunar') void catalogue.ensureLunar();
     if (k === 'designed') void loadDesigned();
-    if (k === 'own' && craft.source.kind !== 'own') craft.source = { kind: 'own', orbit: { ...DEFAULT_OWN } };
+    if (k === 'own' && craft.source.kind !== 'own') { craft.source = { kind: 'own', orbit: { ...DEFAULT_OWN } }; craft.forgetKnown(); }
   }
 
   async function pickSat(e: CatalogueEntry) {
     craft.source = { kind: 'catalogue', satnum: e.satnum, name: e.name, l1: e.l1, l2: e.l2, live: false };
+    void craft.useKnown({ satnum: e.satnum }, e.name);
     const live = await catalogue.live(e.satnum);
     const s = craft.source;
     if (live && 'l1' in live && s.kind === 'catalogue' && s.satnum === e.satnum) craft.source = { ...s, l1: live.l1, l2: live.l2, live: true };
@@ -45,7 +46,10 @@
     } catch (e) { console.error(e); designedFailed = true; }
   }
 
-  function pickLunar(c: LunarCraft) { craft.source = { kind: 'lunar', key: c.key, name: c.name, sets: c.sets }; }
+  function pickLunar(c: LunarCraft) {
+    craft.source = { kind: 'lunar', key: c.key, name: c.name, sets: c.sets };
+    void craft.useKnown({ lunar: c.key }, c.name);
+  }
 
   /* ---- an orbit of the reader's own ---------------------------------------------------------------------------------- */
   const own = $derived(craft.source.kind === 'own' ? craft.source.orbit : null);
@@ -71,7 +75,16 @@
   const angleMax = (k: (typeof ANGLES)[number]) => k === 'i' ? 180 : 360;
 
   /* ---- mass ----------------------------------------------------------------------------------------------------------- */
-  const PRESETS = [...PRESET_ORDER, 'custom' as const];
+  const PRESETS = $derived([...(craft.hasKnown ? ['known' as const] : []), ...PRESET_ORDER, 'custom' as const]);
+  const knownSay = $derived.by((): string[] => {
+    const k = craft.known;
+    if (!k) return [];
+    if (k.status === 'loading') return [W.KNOWN_LOADING];
+    if (k.status === 'failed') return [W.KNOWN_FAILED];
+    if (k.status === 'none') return [W.knownNone(k.name)];
+    const g = k.known;
+    return [W.knownMass(k.satnum, g.name, g.dry, g.fuel, g.massUnsure, g.dryUnsure), W.knownEngine(g.motor, g.engine, k.kept)];
+  });
   const kg = (x: number) => x < 100 ? x.toFixed(2) : Math.round(x).toLocaleString('en-US');
 
   const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
@@ -134,7 +147,7 @@
       <ul class="list">
         {#each designed as d (d.cid)}
           <li><button type="button" class="row" aria-current={craft.source.kind === 'designed' && craft.source.cid === d.cid ? 'true' : undefined}
-            onclick={() => (craft.source = { kind: 'designed', cid: d.cid, name: d.name, l1: d.l1, l2: d.l2 })}><span>{d.name}</span></button></li>
+            onclick={() => { craft.source = { kind: 'designed', cid: d.cid, name: d.name, l1: d.l1, l2: d.l2 }; craft.forgetKnown(); }}><span>{d.name}</span></button></li>
         {/each}
       </ul>
       <p class="note">{W.DESIGNED_NOTE}</p>
@@ -157,10 +170,11 @@
 <section class="mass" aria-labelledby="mvmass-h">
   <h3 id="mvmass-h">{W.MASS}</h3>
   <label class="field wide"><span>{W.PRESET_LABEL}</span>
-    <select id="mvpreset" value={craft.preset} onchange={e => craft.setPreset((e.currentTarget as HTMLSelectElement).value as PresetId | 'custom')}>
+    <select id="mvpreset" value={craft.preset} onchange={e => craft.setPreset((e.currentTarget as HTMLSelectElement).value as PresetId | 'known' | 'custom')}>
       {#each PRESETS as p (p)}<option value={p}>{W.PRESET_NAMES[p]}</option>{/each}
     </select>
   </label>
+  {#if knownSay.length}<div class="known" id="mvknown" aria-live="polite">{#each knownSay as s, k (k)}<p class="note">{s}</p>{/each}</div>{/if}
   <div class="grid">
     <label class="field"><span>{W.MASS_FIELDS.dry.label}, {W.MASS_FIELDS.dry.unit}</span>
       <input id="mvdry" type="number" min="0.01" step="any" value={craft.mass.dry} onchange={e => { const v = num(e); if (v > 0) craft.setMass({ dry: v }); }} /></label>
@@ -204,5 +218,6 @@
   .dim { color: var(--muted); }
   .mono { font-family: var(--font-mono); }
   .picked { margin: 0; font-size: var(--fs-2); }
+  .known { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-left: 2px solid var(--track); }
   @media (pointer: coarse) { .row, .field input, .field select { min-height: var(--tap); } .slider .n { min-height: var(--tap); } }
 </style>

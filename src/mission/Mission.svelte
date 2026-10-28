@@ -33,7 +33,7 @@
       <TargetPanel />
       <CraftPanel />
       <p class="model">{W.MODEL_NOTE}</p>
-      <p class="model credit">{W.IMAGERY}</p>
+      <p class="model credit">{W.IMAGERY} {W.GCAT_CREDIT}</p>
     </aside>
   </main>
 </div>

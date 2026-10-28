@@ -1,5 +1,5 @@
-/* Crafts to start from when the real one's mass and engine are not known (they never are for a catalogue spacecraft: an element
-   set carries no mass). Typical figures of each class, not any one vehicle's: a cold-gas thruster gives about 65 s of specific
+/* Crafts to start from when the real one's mass and engine are not known (an element set carries no mass: where GCAT has a
+   catalogue spacecraft's, known.ts fills them in). Typical figures of each class, not any one vehicle's: a cold-gas thruster gives about 65 s of specific
    impulse, hydrazine about 220 s, a storable bipropellant about 315 s, a Hall-effect thruster on xenon about 1,500 s at a few
    hundredths of a newton. The Apollo service module's engine (91 kN, 314 s; 11.9 t dry and 18.4 t of propellant) stands for a
    crewed lunar spacecraft. */

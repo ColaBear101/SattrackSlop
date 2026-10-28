@@ -30,7 +30,8 @@ export function childrenIn<Id extends string>(bodies: Readonly<Record<Id, Missio
 }
 
 /** A sky from its bodies, its root and where each body is about its parent. Checked: the root has no parent, every other body's
- *  parent is in the sky and its search bounds are given, and no body is its own ancestor. */
+ *  parent is in the sky and its search bounds are given, no body in ICRF sits inside one in the mean equator of date, and no body
+ *  is its own ancestor. */
 export function makeSky<Id extends string>(bodies: Readonly<Record<Id, MissionBody<Id>>>, root: Id,
   stateOf: (id: Id, ms: number) => State): Sky<Id> {
   const ids = Object.keys(bodies) as Id[];
@@ -44,6 +45,7 @@ export function makeSky<Id extends string>(bodies: Readonly<Record<Id, MissionBo
     }
     if (b.parent === null || !ids.includes(b.parent)) throw new Error(`sky: ${id}'s parent ${b.parent} is not in the sky`);
     if (!b.search) throw new Error(`sky: ${id} has no search bounds, so its parent's arcs cannot look for it`);
+    if (b.frame === 'icrf' && bodies[b.parent].frame === 'mod') throw new Error(`sky: ${id}, in ICRF, sits inside ${b.parent}, in the mean equator of date`);
   }
   const children = childrenIn(bodies);
   for (const id of ids) {

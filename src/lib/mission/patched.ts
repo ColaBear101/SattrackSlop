@@ -18,6 +18,7 @@ import { propagate } from './uv';
 import { applyDv, type Dv } from './node';
 import type { MoonEphemeris } from './ephem';
 import { earthMoonSky, type Sky } from './sky';
+import { j2000ToMod, modToJ2000 } from './frames';
 import { add, dot, norm, sub, TWO_PI } from './vec';
 
 export interface Start<Id extends string = BodyId> {
@@ -49,6 +50,9 @@ export interface Segment<Id extends string = BodyId> {
   node: number | null;
   /** the body whose sphere the arc ends by entering ('soi-in'), or null */
   to: Id | null;
+  /** for an arc about a body in the mean equator of date (its frame 'mod'), the epoch (UTC ms) its axes are held at: the plan's
+   *  start, or the instant the craft came in from ICRF; null for an arc in ICRF */
+  epoch: number | null;
 }
 
 /** The closest a craft comes to a body on the arcs about the body's parent: when (UTC ms), and how far from its centre (km). */
@@ -219,6 +223,8 @@ export function buildTrajectory<Id extends string = BodyId>(start: Start<Id>, no
   const tEnd = start.t + opts.horizonMs;
   const segments: Segment<Id>[] = [];
   let body: Id = start.body, t = start.t, s = start.s, k = 0;
+  /* the epoch the mean equator of date is held at: the plan's start, and then each instant the craft comes into it from ICRF */
+  let te = start.t;
   const near = new Map<Id, Approach<Id>>();
   let ended: EndKind = 'horizon';
   for (;;) {
@@ -240,11 +246,25 @@ export function buildTrajectory<Id extends string = BodyId>(start: Start<Id>, no
     }
     const s1 = t1 === t ? s : propagate(s, (t1 - t) / 1000, B.mu);
     if (!s1) { ended = 'limit'; break; }
-    segments.push({ body, t0: t, t1, s0: s, s1, el, end, node, to: into });
+    segments.push({ body, t0: t, t1, s0: s, s1, el, end, node, to: into, epoch: B.frame === 'mod' ? te : null });
     ended = end;
     if (end === 'node') { s = applyDv(s1, order[k]!.n.dv); t = t1; k++; continue; }
-    if (end === 'soi-in') { const m = sky.stateOf(into!, t1); s = { r: sub(s1.r, m.r), v: sub(s1.v, m.v) }; body = into!; t = t1; continue; }
-    if (end === 'soi-out') { const m = sky.stateOf(body, t1); s = { r: add(s1.r, m.r), v: add(s1.v, m.v) }; body = B.parent!; t = t1; continue; }
+    if (end === 'soi-in') {
+      const m = sky.stateOf(into!, t1);
+      s = { r: sub(s1.r, m.r), v: sub(s1.v, m.v) };
+      /* from ICRF into the mean equator of date: its axes held from this instant */
+      if (sky.bodies[into!].frame !== B.frame) { te = t1; s = j2000ToMod(s, te); }
+      body = into!; t = t1; continue;
+    }
+    if (end === 'soi-out') {
+      const m = sky.stateOf(body, t1);
+      /* from the mean equator of date out into ICRF: turned by the precession at the epoch its axes were held at, not at this instant,
+         as the arcs in it were flown in those axes as fixed ones. Turned at this instant, the departure would be turned by the
+         precession since the epoch, about 50″ a year: after half a year in orbit, a 3 km/s departure some 0.3 m/s off, 1,500 to
+         34,000 km by the end of a Hohmann transfer to Mars (README, "The frame edge"). */
+      const up = B.frame !== sky.bodies[B.parent!].frame ? modToJ2000(s1, te) : s1;
+      s = { r: add(up.r, m.r), v: add(up.v, m.v) }; body = B.parent!; t = t1; continue;
+    }
     break;
   }
   /* a body the plan flies about has an encounter instead (the Moon after an entry, or a plan that starts about it) */
@@ -275,6 +295,48 @@ export function craftAt(tr: Trajectory, ms: number, moon: MoonEphemeris): { body
   if (g.body === 'earth') return { body: 'earth', s, geo: s };
   const m = moon(ms);
   return { body: 'moon', s, geo: { r: add(s.r, m.r), v: add(s.v, m.v) } };
+}
+
+/** The epoch of the mean equator of date nearest an instant: that of the last arc in it starting at or before ms (the axes the craft
+ *  left), else of the first after (those it is coming into), else the plan's start. */
+function epochNear<Id extends string>(tr: Trajectory<Id>, ms: number): number {
+  let before: number | null = null, after: number | null = null;
+  for (const g of tr.segments) {
+    if (g.epoch === null) continue;
+    if (g.t0 <= ms) before = g.epoch;
+    else { after = g.epoch; break; }
+  }
+  return before ?? after ?? tr.segments[0]?.t0 ?? ms;
+}
+
+/** The craft at an instant about any body of the sky, in that body's axes (`at`), and about its own arc's body (`s`): up the tree from
+ *  its arc's body to where that branch meets `about`'s, and down to `about`, a body's place about its parent added or taken away at
+ *  each step, and the state turned at an edge between the mean equator of date and ICRF. The mean equator of date is held at the
+ *  epoch of the craft's own arc, when that is in it; else at `te`, by default the epoch nearest the instant (epochNear). For the
+ *  Earth and its Moon, about the Earth, it is craftAt's geocentric state, to the bit. */
+export function craftIn<Id extends string = BodyId>(tr: Trajectory<Id>, ms: number, sky: Sky<Id>, about: Id, te?: number):
+  { body: Id; s: State; at: State } | null {
+  if (!Object.prototype.hasOwnProperty.call(sky.bodies, about)) throw new Error(`craftIn: ${about} is not in the sky`);
+  const g = segmentAt(tr, ms);
+  if (!g) return null;
+  const s = ms === g.t0 ? g.s0 : propagate(g.s0, (ms - g.t0) / 1000, sky.bodies[g.body].mu);
+  if (!s) return null;
+  const epoch = g.epoch ?? te ?? epochNear(tr, ms);
+  const line = (id: Id): Id[] => { const out: Id[] = []; for (let b: Id | null = id; b !== null; b = sky.bodies[b].parent) out.push(b); return out; };
+  const mine = line(g.body), theirs = line(about);
+  const meet = mine.find(b => theirs.includes(b))!;
+  let at = s;
+  for (const b of mine.slice(0, mine.indexOf(meet))) {
+    const m = sky.stateOf(b, ms);
+    const x = sky.bodies[b].frame !== sky.bodies[sky.bodies[b].parent!].frame ? modToJ2000(at, epoch) : at;
+    at = { r: add(x.r, m.r), v: add(x.v, m.v) };
+  }
+  for (const b of theirs.slice(0, theirs.indexOf(meet)).reverse()) {
+    const m = sky.stateOf(b, ms);
+    const x = { r: sub(at.r, m.r), v: sub(at.v, m.v) };
+    at = sky.bodies[b].frame !== sky.bodies[sky.bodies[b].parent!].frame ? j2000ToMod(x, epoch) : x;
+  }
+  return { body: g.body, s, at };
 }
 
 /** A visit to a body's sphere from its parent's side (the Moon's, from the Earth's), and the craft's closest approach to the body

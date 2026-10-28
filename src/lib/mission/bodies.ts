@@ -56,11 +56,20 @@ export interface ChildSearch {
  *  body added later that turns backwards (Venus, Uranus, Pluto) gives the opposite of the IAU's north pole. */
 export type PoleModel = 'frame' | 'moon';
 
+/** The axes a body's arcs are reckoned in (and its children's places about it given in). 'mod': the Earth's mean equator and equinox
+ *  of date, the frame the planner has always had, held as inertial at an epoch (the plan's start, or the instant the craft came in
+ *  from a body in ICRF); the Earth and the Moon. 'icrf': the International Celestial Reference Frame, DE440's; every other body. At
+ *  the edge between the two the craft's state is turned by the precession at that epoch (frames.ts, j2000ToMod). A body in ICRF
+ *  never sits inside one in 'mod'. */
+export type FrameModel = 'mod' | 'icrf';
+
 export interface MissionBody<Id extends string = BodyId> {
   id: Id;
   name: string;
   /** its spin axis: the equator its orbits' inclinations and the orbit wanted's angles are reckoned from */
   pole: PoleModel;
+  /** the axes its arcs are reckoned in */
+  frame: FrameModel;
   /** the body in whose sphere this one's sits, or null for the root of its sky: an arc leaving the root's sphere escapes */
   parent: Id | null;
   mu: number;
@@ -94,6 +103,6 @@ const MOON_SEARCH: ChildSearch = {
   edge: 1e-3
 };
 
-export const EARTH: MissionBody = { id: 'earth', name: 'Earth', pole: 'frame', parent: null, mu: GM_EARTH, R: R_EARTH, soi: SOI_EARTH, floor: R_EARTH + REENTRY_ALT, floorKind: 'atmosphere' };
-export const MOON: MissionBody = { id: 'moon', name: 'Moon', pole: 'moon', parent: 'earth', mu: GM_MOON, R: R_MOON, soi: SOI_MOON, floor: R_MOON, floorKind: 'surface', search: MOON_SEARCH };
+export const EARTH: MissionBody = { id: 'earth', name: 'Earth', pole: 'frame', frame: 'mod', parent: null, mu: GM_EARTH, R: R_EARTH, soi: SOI_EARTH, floor: R_EARTH + REENTRY_ALT, floorKind: 'atmosphere' };
+export const MOON: MissionBody = { id: 'moon', name: 'Moon', pole: 'moon', frame: 'mod', parent: 'earth', mu: GM_MOON, R: R_MOON, soi: SOI_MOON, floor: R_MOON, floorKind: 'surface', search: MOON_SEARCH };
 export const BODIES: Readonly<Record<BodyId, MissionBody>> = { earth: EARTH, moon: MOON };

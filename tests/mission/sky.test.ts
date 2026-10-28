@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTrajectory, encounters, timeToRadius, type Start, type Trajectory } from '../../src/lib/mission/patched';
 import { childrenIn, earthMoonSky, makeSky, type Sky } from '../../src/lib/mission/sky';
-import { BODIES, EARTH, MOON, R_EARTH, R_MOON, SOI_MOON, type ChildSearch, type MissionBody } from '../../src/lib/mission/bodies';
+import { BODIES, EARTH, MOON, R_EARTH, R_MOON, SOI_MOON, type MissionBody } from '../../src/lib/mission/bodies';
 import { lunarPole, poleOf } from '../../src/lib/mission/frames';
 import { bodyFrame, ceiling, ceilingOf } from '../../src/lib/mission/wanted';
 import { ENDS } from '../../src/lib/text/mission/words';
@@ -18,34 +18,17 @@ import { dvComponents, nodeFrame } from '../../src/lib/mission/node';
 import { propagate } from '../../src/lib/mission/uv';
 import { add, cross, dot, scale, sub, unit } from '../../src/lib/mission/vec';
 import type { State, Vec3 } from '../../src/lib/types';
-import { DEG, dist, mag, rng } from './helpers';
+import { circular, DEG, dist, mag, rng, type Circle } from './helpers';
 
 const T0 = Date.UTC(2026, 10, 1);
 const HOUR = 3600_000, DAY = 86400_000;
 /** the planet: three quarters of the Earth's μ, a surface at 6,000 km and an atmosphere 100 km deep */
 const MU_P = 300000, R_P = 6000;
-const P: MissionBody<string> = { id: 'p', name: 'P', pole: 'frame', parent: null, mu: MU_P, R: R_P, soi: 2e6, floor: R_P + 100, floorKind: 'atmosphere' };
-
-type Circle = { a: number; at: (ms: number) => State; search: ChildSearch };
-
-/** A body on a circular orbit about a parent of pull μ: through p at tp, moving toward q's side of p. Where it is is exact to the last
- *  bits, and so are the bounds its parent's arcs search for it with. Built from the mirror images of p and q (y negated), it is the
- *  mirror image of this one, to the bit. */
-function circular(mu: number, p: Vec3, q: Vec3, tp: number): Circle {
-  const a = mag(p), u = scale(p, 1 / a), w = unit(sub(q, scale(u, dot(q, u)))), n = Math.sqrt(mu / (a * a * a));
-  const at = (ms: number): State => {
-    const th = n * (ms - tp) / 1000, c = Math.cos(th), sn = Math.sin(th), an = a * n;
-    return {
-      r: { x: a * (c * u.x + sn * w.x), y: a * (c * u.y + sn * w.y), z: a * (c * u.z + sn * w.z) },
-      v: { x: an * (c * w.x - sn * u.x), y: an * (c * w.y - sn * u.y), z: an * (c * w.z - sn * u.z) }
-    };
-  };
-  return { a, at, search: { nearest: 0.999 * a, farthest: 1.001 * a, vmax: 1.001 * a * n, acc: 1.001 * a * n * n, minStep: 30, edge: 1e-3 } };
-}
+const P: MissionBody<string> = { id: 'p', name: 'P', pole: 'frame', frame: 'icrf', parent: null, mu: MU_P, R: R_P, soi: 2e6, floor: R_P + 100, floorKind: 'atmosphere' };
 
 /** a moon of pull mu on the circle c about `parent` (of pull muParent), its sphere Laplace's */
 function moonOn(id: string, parent: string, mu: number, R: number, c: Circle, muParent = MU_P): MissionBody<string> {
-  return { id, name: id.toUpperCase(), pole: 'frame', parent, mu, R, soi: c.a * Math.pow(mu / muParent, 0.4), floor: R, floorKind: 'surface', search: c.search };
+  return { id, name: id.toUpperCase(), pole: 'frame', frame: 'icrf', parent, mu, R, soi: c.a * Math.pow(mu / muParent, 0.4), floor: R, floorKind: 'surface', search: c.search };
 }
 
 /** a sky of these bodies, rooted at the first, each child where its circle puts it; `calls` counts each body's places asked for */

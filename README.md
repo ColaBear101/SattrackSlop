@@ -2678,6 +2678,20 @@ child's sphere can come: 277,439 km above the Earth, as before, because of the M
 moon met on the way in a visit of its own, and the moon's closest approach the periapsis about it after that. How a plan ends is said
 of the bodies in it, word for word as before for the Earth and the Moon ("hits the Moon"), and of any other by its name ("hits Io").
 
+**The frame edge.** The Earth and the Moon are reckoned, as they always were, in the Earth's mean equator and equinox of date, held
+as fixed axes at an epoch: the plan's start, or the instant the craft came into the Earth's sphere from the Sun's. Every other body
+is in ICRF, DE440's frame. Where the craft crosses between the two it is turned by the precession at that epoch, not at the
+crossing: the arcs inside were flown in those axes as fixed ones. Turned at the crossing instead, a departure would be turned by the
+precession since the epoch, about 50″ a year. Measured for a 3 km/s departure after half a year in orbit, in four directions: 92 to
+113 km and 0.30 to 0.37 m/s off at the edge, and 1,457 to 33,930 km off after the 259 days a Hohmann transfer to Mars takes.
+The Moon's place is still lunar.ts's, in the mean equator of its own instant: against axes held at an epoch that is off by the
+precession since, about 0.26 km a day, which the planner has always left in. `craftIn` gives the craft about any body of a sky, in
+that body's axes; about the Earth in the Earth's own sky it is the geocentric state the page has always drawn, to the bit. The tests
+fly a sky about the Sun made up for the purpose (`tests/mission/solar.test.ts`: the Earth and a Mars on circles, and the planner's
+own Moon). A plan that stays inside the Earth's sphere flies there exactly as in the Earth's own sky. Leaving the sphere is a
+hand-over to the Sun turned at the plan's start, both straight out and after 120 days in orbit, when the crossing's turn would be
+tens of km away. Coming back holds the Earth's axes from the entry, and going on into Mars, ICRF into ICRF, turns nothing.
+
 **Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
 (398,600.435507 and 4,902.800118 km³/s²), and the radii 6,378.137 and 1,737.4 km. The frame is the lunar ephemeris's: geocentric,
 the mean equator and equinox of date. An SGP4 state is in TEME and is turned into it by the nutation (about 20″: 287 m at the

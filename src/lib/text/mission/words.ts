@@ -261,5 +261,10 @@ export const START = 'Plan starts';
 /* ---- the view ------------------------------------------------------------------------------------------------------------------ */
 export const FOCUS = 'Look at';
 export const FOCUS_NAMES = { earth: 'Earth', moon: 'Moon', craft: 'Craft' } as const;
+/** the Moon drawn faint where it will be as the craft gets there (its closest approach on the way in), with the time into the plan */
+export const MOON_THEN = {
+  arrival: (when: string) => `Moon on arrival · ${when}`,
+  impact: (when: string) => `Moon at impact · ${when}`
+} as const;
 export const NO_WEBGL = 'This browser cannot draw the 3D view (no WebGL). The figures in the panel are still worked out.';
 export const VIEW_LABEL = 'Map view: the Earth, the Moon and the craft’s path. Drag to turn it, scroll or pinch to zoom.';

@@ -13,6 +13,7 @@
   import { geometry, transferPath } from '../../lib/mission/wanted';
   import * as W from '../../lib/text/mission/words';
   import { HANDLE_COLORS, NODE_COLOR, TARGET_COLOR } from './palette';
+  import { tplus } from './say';
 
   let canvas: HTMLCanvasElement;
   let overlay: HTMLDivElement;
@@ -50,6 +51,8 @@
     });
     /* and the orbit wanted's drags are the target's */
     scene.setTargetEvents({ drag: (h, q, snap) => target.drag(h, q, snap), dragging: on => { target.dragging = on; } });
+    /* the Moon on arrival says when, in time into the plan */
+    scene.setEncounterWords((t, impact) => W.MOON_THEN[impact ? 'impact' : 'arrival'](tplus(t, clock.start)));
     /* the browser tests' way in, only when they ask for it before the page loads (as the console's __GT_TEST__) */
     const w = window as unknown as { __MISSION_TEST__?: boolean; __mission?: unknown };
     if (w.__MISSION_TEST__) w.__mission = { scene, plan, clock, target };
@@ -110,12 +113,14 @@
   }
   .labels :global(.mlabel[hidden]) { display: none; }
   .labels :global(.mlabel-body) { color: #F2F7FA; font-family: var(--font-sans); font-weight: 600; }
+  /* the Moon on arrival (scene.ts, #placeGhosts): as the Moon's own name, but quieter, as the Moon drawn there is */
+  .labels :global(.mlabel-ghost) { color: #C5D2D9; font-family: var(--font-sans); font-weight: 500; margin: 26px 0 0 10px; }
   /* a node's label below its marker, where the orbit it starts has its Pe or Ap label above (a burn at an apse puts both there) */
   .labels :global(.mlabel-node) { margin: 7px 0 0 10px; color: #F0A040; }
   .labels :global(.mlabel-target) { color: #7EE0B0; }
   /* a label near the view's right edge, put to the left of its point (labels.ts) */
   .labels :global(.mlabel.flip) { margin-left: -8px; }
-  .labels :global(.mlabel-node.flip) { margin-left: -10px; }
+  .labels :global(.mlabel-node.flip), .labels :global(.mlabel-ghost.flip) { margin-left: -10px; }
   .focus { position: absolute; top: var(--space-2); left: var(--space-2); }
   .nogl { position: absolute; inset: auto var(--space-4) var(--space-4); margin: 0; color: #DCE8EE; font-size: var(--fs-1); }
 </style>

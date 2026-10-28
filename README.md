@@ -2454,6 +2454,18 @@ joined by nodes is drawn about one Moon:
 
 A flyby is drawn as flown, so it meets the Earth arcs it joins.
 
+**The Moon on arrival.** The Moon is drawn where it is at the instant on screen, so a flyby days ahead bends round empty space.
+When the path enters the Moon's sphere, the Moon is drawn again, faint, where it will be as the craft gets there: at the closest
+approach on the way in (`encounters` in `src/lib/mission/patched.ts`). That approach is one of these:
+- the first periselene passed, through any nodes before it;
+- the instant of a node that turns the craft away from the Moon, as an insertion at the periselene does;
+- the surface, for an impact.
+
+So the flyby drawn as flown passes the faint Moon at its periselene height. A lunar orbit drawn about the Moon at its run's start
+(above) is drawn round it. It is labelled with the time into the plan, *Moon on arrival · T+3 d 05:36:01* (or *Moon at impact*).
+Far out, where it is a dot, it has a ring that keeps its size on screen. It goes once the clock reaches its instant, when the Moon
+itself is there.
+
 ##### Manoeuvre nodes
 
 A node is a burn at an instant on the path, given in the frame of the orbit there, as KSP gives it: prograde along the velocity,
@@ -2598,7 +2610,10 @@ not modelled"). An arc ends at the 120 km re-entry line, at the Moon's surface o
 entering the Moon's sphere depends on where the Moon is, and is searched with a step that cannot pass over an entry (the gap to the
 sphere can close no faster than the craft's speed and the Moon's allow, and its closing can quicken no faster than the pull on the
 two allows; a straight path's distance from a point only curves up, so the motion's curvature can only open the gap), then halved
-to a millisecond. The arcs are propagated in universal variables (Stumpff's functions, a Newton step kept inside a bracket that
+to a millisecond. An arc that starts on the sphere's edge on its way out, as the one after leaving it does, is not an entry. The
+change of centre puts that start a hair inside the sphere half the time: 186 of 370 exits measured, by at most 0.1 mm. Read as an
+entry, the craft went in and out in arcs of no length until the planner's limit of 12 cut the plan short; the search for the Moon
+on arrival found it. The arcs are propagated in universal variables (Stumpff's functions, a Newton step kept inside a bracket that
 always holds the root), one formulation for ellipses, parabolas and hyperbolas.
 
 **Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
@@ -2650,13 +2665,18 @@ drag, and the planner does not. The suite holds each of these inside its measure
 
 ##### What is checked
 
-`tests/mission/` (83 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (89 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
 - **Lambert** flown back, and against the independent solver (above).
 - **Patched conics:** arcs met exactly where the radius says. The Moon search is held to brute-force scans on 200 transfers
-  aimed at the Moon and on 150 aimed at the sphere's edge, where a pass inside lasts hours or minutes.
+  aimed at the Moon and on 150 aimed at the sphere's edge, where a pass inside lasts hours or minutes. On 120 flybys, an exit is
+  never read as an entry, though half of them land a hair inside.
+- **The Moon on arrival** (`encounters`): a flyby's closest approach is its periselene, against a scan each tenth of a second,
+  and the Moon at that instant is that far from the craft. Also checked: an impact, an insertion at the periselene (the visit
+  going on in the lunar orbit after it), a node before the periselene, and a node that turns the craft away. A plan that never
+  enters the sphere, or starts about the Moon and stays there, has none.
 - **The pieces:** the node frame, the rocket equation composing, and the burn time. The frames against the IAU 1976 angles
   and the nutation.
 - **The transfer solver:** Hohmann to geostationary (3.89 km/s, the burns 5.3 h apart), the 28.5° plane change merged into
@@ -2681,19 +2701,24 @@ drag, and the planner does not. The suite holds each of these inside its measure
   - the drawn legs meeting the burns, a transfer whose burns fall past the plan's end never the one flown, and the transfer
     about the Moon.
 
-  In a browser, `verify-mission-ui.js` (42 checks) works the nodes and the orbit wanted as a reader would:
+  In a browser, `verify-mission-ui.js` (52 checks) works the nodes, the orbit wanted and the Moon on arrival as a reader would:
   - nodes added, typed, held by their handles, put on the orbit by a click and slid along it;
   - the quick nodes' Hohmann burns to the m/s, the tank's shortfall, and the keyboard's way;
   - the orbit wanted framed, its transfer to geostationary to the m/s, flown, short of the tank by the rocket equation, and put
     into the plan, landing there;
   - its handles dragged and a height typed, sun-synchronous against J2, and from a lunar orbit an Earth orbit refused and a lunar
     one reached;
+  - the Moon on arrival, for a flyby the suite works out with the planner's own maths:
+    - it is where the ephemeris puts the Moon at the closest approach, and its words give that time to the second;
+    - it is a ring far out, and gone once the clock passes its instant;
+    - after an insertion, the lunar orbit is drawn round it; aimed at the Moon's centre, it says impact;
+    - there is none for a plan that never gets there;
   - nothing fetched from anyone else.
 - **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
   orientation measured at the bake) and to its credit on the page.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 55 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 60 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -2705,14 +2730,16 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   the wrong order;
 - an orbit wanted about the Moon held in the Earth's frame, or in the Moon's turned over; a Pe dragged off its plane taken as it
   is; an Ap with no ceiling; the tilt read from the wrong side; a circle's handles on top of each other; a transfer taken to fit
-  wherever its burns fall; and Molniya's apoapsis over the south.
+  wherever its burns fall; and Molniya's apoapsis over the south;
+- an exit from the Moon's sphere read as an entry; and the Moon on arrival put at the entry, at a node before the periselene, at
+  every lunar arc, or past a node that turns the craft away.
 
-Each of the 54 is caught by a named test or suite check, in 5.4 minutes in all (with other checks running beside it). The one
+Each of the 59 is caught by a named test or suite check, in 6.5 minutes in all (with other checks running beside it). The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before
 that failure is in it, and exit with an error over a report of tests passed and pending. So the runner then runs the tests again
-to the end, and that report names the test, as it did for four of the 54.
+to the end, and that report names the test, as it did for four faults in the run that first showed it.
 
 A fault stopped only by the time limit counts as missed. The first full run "caught" one that way, and the hang behind it
 was the planner's own. The Moon search halved a crossing with its midpoint rounded down to a whole millisecond. From a whole

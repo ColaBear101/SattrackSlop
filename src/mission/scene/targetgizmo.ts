@@ -42,7 +42,7 @@ const HANDLES: readonly TargetHandle[] = ['pe', 'ap', 'an', 'tilt'];
 const PICK_PX = 16, PICK_PX_TOUCH = 26;
 
 /** a white mark with a dark rim, for a Points marker the material's colour tints: a disc, a ring or a square */
-function mark(kind: 'disc' | 'ring' | 'square'): T.CanvasTexture {
+export function mark(kind: 'disc' | 'ring' | 'square'): T.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d')!;

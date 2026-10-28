@@ -11,12 +11,16 @@
  * inside the dead zone adds nothing, fine mode gives under a quarter of the same pull, the camera does not turn. The law's own
  * numbers are tests/mission/nodes.test.ts's.
  *
- * The page's test facade (window.__mission: the scene, the plan, the clock) is installed only when window.__MISSION_TEST__ is set
- * before the page loads; the scene's testPoints() says where the nodes, the handles and the drawn path are on screen.
+ * The page's test facade (window.__mission: the scene, the plan, the clock, the orbit wanted) is installed only when
+ * window.__MISSION_TEST__ is set before the page loads; the scene's testPoints() says where the nodes, the handles, the drawn path
+ * and the Moon on arrival are on screen. The flyby the Moon on arrival is checked with is worked out here with the planner's own
+ * maths built for node (verification/.build/mission.cjs), from the start the page reports.
  *
- *   npm run build:site && node verification/suites/verify-mission-ui.js        (npm run mission-ui)
+ *   npm run build:site && npm run build:shims && node verification/suites/verify-mission-ui.js        (npm run mission-ui)
  */
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const H = require('../lib/harness');
 
 if (H.targetName() !== 'new') {
@@ -36,6 +40,37 @@ const MU = 398600.435507, RE = 6378.137, G0 = 9.80665;
 const R0 = RE + 300, VC = Math.sqrt(MU / R0), M0 = 1500, ISP = 315, F = 440, C = ISP * G0;
 /* the rate law's ceiling for a pull (nodes.ts: 100 m/s each second at 60 px past a 4 px dead zone, as the square) */
 const rateAt = px => Math.min(2000, 100 * (Math.max(0, px - 4) / 60) ** 2);
+
+/* the planner's own maths, built for node (npm run build:shims), for the flyby the Moon on arrival is checked with */
+const BUILD = path.join(H.ROOT, 'verification', '.build', 'mission.cjs');
+if (!fs.existsSync(BUILD)) { console.error('no ' + path.relative(H.ROOT, BUILD) + ': run npm run build:shims first'); process.exit(2); }
+require(BUILD);
+const M = globalThis.Mission;
+const R_MOON = M.bodies.R_MOON, T_FLY = Date.UTC(2026, 10, 1);
+const toScene = v => [v.x / M.bodies.R_EARTH, v.z / M.bodies.R_EARTH, -v.y / M.bodies.R_EARTH];
+/** A flyby from a start state: departures over one revolution, a 3.2-day Lambert transfer to the Moon's centre, the cheapest
+ *  (`centre`, which hits it); then its prograde taken down half a metre a second at a time until the craft passes over 1,000 km up
+ *  and leaves the Moon's sphere again. */
+function flyby(start, horizonMs) {
+  const { GM_EARTH } = M.bodies, opts = { horizonMs, moon: M.ephem.moonAt };
+  const r0 = Math.hypot(start.s.r.x, start.s.r.y, start.s.r.z), P = 2 * Math.PI * Math.sqrt(r0 ** 3 / GM_EARTH);
+  let best = null;
+  for (let k = 0; k < 120; k++) {
+    const t = start.t + Math.round(k / 120 * P * 1000), c = M.uv.propagate(start.s, (t - start.t) / 1000, GM_EARTH);
+    const tof = 3.2 * 86400, sol = M.lambert.lambertAlong(c.r, M.ephem.moonAt(t + tof * 1000).r, tof, GM_EARTH, M.vec.cross(c.r, c.v));
+    if (!sol) continue;
+    const dv = M.node.dvComponents(M.node.nodeFrame(c), M.vec.sub(sol.v1, c.v));
+    if (!best || M.node.dvMag(dv) < M.node.dvMag(best.dv)) best = { t, dv };
+  }
+  if (!best) return null;
+  for (let k = 1; k <= 120; k++) {
+    const node = { t: best.t, dv: { ...best.dv, p: best.dv.p - 0.5 * k } };
+    const tr = M.patched.buildTrajectory(start, [node], opts);
+    const i = tr.segments.findIndex(g => g.end === 'soi-out');
+    if (i >= 0 && tr.segments[i].el.rp > R_MOON + 1000) return { node, tr, centre: best };
+  }
+  return null;
+}
 
 (async () => {
   const srv = await H.up({ target: 'new' });
@@ -272,7 +307,65 @@ const rateAt = px => Math.min(2000, 100 * (Math.max(0, px - 4) / 60) ** 2);
   await page.waitForTimeout(400);
   chk('100 km polar about the Moon: a transfer, which flown ends there', /m\/s/.test(await text('#mvtransfer')) && (await text('#mvflown')).startsWith('Flown with the whole plan'), `${await text('#mvtransfer')}; ${await text('#mvflown')}`);
 
-  console.log('\n7. the page');
+  console.log('\n7. the Moon on arrival');
+  /* an Earth craft again (the reader's own), the plan's start fixed, and a flyby worked out here with the planner's maths */
+  await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Your own' }).click();
+  if (await page.locator('text=Delete all nodes').count()) await page.click('text=Delete all nodes');
+  await page.evaluate(t => { window.__mission.target.stop(); window.__mission.clock.setStart(t); }, T_FLY);
+  await page.getByRole('group', { name: 'Look at' }).getByRole('button', { name: 'Earth' }).click();
+  await page.waitForTimeout(400);
+  chk('a plan that never reaches the Moon draws no Moon on arrival', (await pts()).ghosts.length === 0);
+  const fl = await page.evaluate(() => { const p = window.__mission.plan, g = p.trajectory.segments[0]; return { start: { body: g.body, t: g.t0, s: g.s0 }, horizonMs: p.horizonDays * 86400e3 }; });
+  const fb = flyby(fl.start, fl.horizonMs);
+  chk('the suite finds a flyby to put on the page', !!fb);
+  if (fb) {
+    const e = M.patched.encounters(fb.tr)[0], want = toScene(M.ephem.moonAt(e.t).r);
+    await page.evaluate(n => { window.__mission.plan.add(n.t, n.dv); }, fb.node);
+    await page.waitForTimeout(400);
+    let G = (await pts()).ghosts;
+    chk('a flyby: one Moon on arrival, drawn where the Moon is at the closest approach', G.length === 1 && G[0].shown && Math.abs(G[0].t - e.t) < 1 &&
+      Math.hypot(G[0].at[0] - want[0], G[0].at[1] - want[1], G[0].at[2] - want[2]) < 1e-6, JSON.stringify(G.map(g => ({ t: new Date(g.t).toISOString(), at: g.at.map(v => +v.toFixed(4)) }))));
+    const words = await text('.mlabel-ghost'), mt = words.match(/^Moon on arrival · T\+(?:(\d+) d )?(\d\d):(\d\d):(\d\d)$/);
+    const said = mt ? (+(mt[1] || 0)) * 86400 + (+mt[2]) * 3600 + (+mt[3]) * 60 + (+mt[4]) : NaN;
+    chk('its words say when, to the second, as time into the plan', Math.abs(said - (e.t - T_FLY) / 1000) <= 0.5, words);
+    const pe = (await page.locator('.mlabel-apsis').allInnerTexts()).filter(s => s === `Pe ${Math.round(e.d - R_MOON).toLocaleString('en-US')} km`);
+    chk('and the flyby drawn by it is labelled with the periselene it passes it at', pe.length === 1, `Pe ${Math.round(e.d - R_MOON)} km`);
+    const look = async (back, up, side) => {
+      await page.evaluate(([at, b, u, s]) => { const sc = window.__mission.scene; sc.controls.target.set(at[0], at[1], at[2]); sc.camera.position.set(at[0] + s, at[1] + u, at[2] + b); sc.request(); }, [G[0].at, back, up, side]);
+      await page.waitForTimeout(300);
+      return (await pts()).ghosts[0];
+    };
+    const far = await look(55, 95, 10), near = await look(1.6, 1.3, 0.9);
+    chk('far out it is a ring that keeps its size; close up, the Moon alone', far.ring && !near.ring && near.shown);
+    await page.evaluate(t => window.__mission.clock.seek(t + 60_000), e.t);
+    await page.waitForTimeout(300);
+    G = (await pts()).ghosts;
+    const goneLabel = await page.locator('.mlabel-ghost').count();
+    await page.evaluate(t => window.__mission.clock.seek(t), T_FLY);
+    await page.waitForTimeout(300);
+    chk('gone once the clock passes that instant, when the Moon itself is there; back before it', !G[0].shown && !G[0].ring && goneLabel === 0 && (await pts()).ghosts[0].shown);
+    /* an insertion at the periselene: the lunar orbit after it is drawn about the Moon at the run's start, which is that instant */
+    const loi = M.target.lunarInsertion(fb.tr);
+    await page.evaluate(n => { window.__mission.plan.add(n.t, n.dv); }, { t: loi.t, dv: loi.dv });
+    await page.waitForTimeout(400);
+    G = (await pts()).ghosts;
+    chk('with an insertion there, still one, at the insertion, round which the lunar orbit is drawn', G.length === 1 && Math.abs(G[0].t - loi.t) < 1 && (await text('.mlabel-ghost')).startsWith('Moon on arrival'),
+      `${G.length} at ${G.map(g => new Date(g.t).toISOString())}, the insertion at ${new Date(loi.t).toISOString()}`);
+    /* aimed at the Moon's centre */
+    await page.click('text=Delete all nodes');
+    await page.evaluate(n => { window.__mission.plan.add(n.t, n.dv); }, fb.centre);
+    await page.waitForTimeout(400);
+    const hit = M.patched.encounters(M.patched.buildTrajectory(fl.start, [fb.centre], { horizonMs: fl.horizonMs, moon: M.ephem.moonAt }))[0];
+    G = (await pts()).ghosts;
+    chk('aimed at its centre, the Moon at impact, at the instant the craft reaches the surface', !!hit && hit.impact && G.length === 1 && Math.abs(G[0].t - hit.t) < 1 &&
+      (await text('.mlabel-ghost')).startsWith('Moon at impact · T+'), await text('.mlabel-ghost'));
+  }
+  await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Lunar orbiter' }).click();
+  await page.locator('section.craft .list .row', { hasText: 'LRO' }).first().click();
+  await page.waitForTimeout(400);
+  chk('a craft about the Moon from the start has no arrival to draw', (await pts()).ghosts.length === 0);
+
+  console.log('\n8. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

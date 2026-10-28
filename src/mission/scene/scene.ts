@@ -9,14 +9,14 @@
 import * as T from './three';
 import type { Vec3 } from '../../lib/types';
 import type { Segment, Trajectory } from '../../lib/mission/patched';
-import { craftAt } from '../../lib/mission/patched';
+import { craftAt, encounters } from '../../lib/mission/patched';
 import { R_EARTH, R_MOON, SOI_MOON, GM_EARTH, GM_MOON } from '../../lib/mission/bodies';
 import { elements, sample, timeFromPeri, type Elements } from '../../lib/mission/conic';
 import { lunar, moonAt, moonPos, moonBody } from '../../lib/mission/ephem';
 import { bodyFixedToModMatrix } from '../../lib/mission/frames';
 import { Labels } from './labels';
 import { NodeGizmo, type NodeEvents, type NodeMark } from './gizmo';
-import { TargetGizmo, type TargetEvents, type TargetShow } from './targetgizmo';
+import { mark, TargetGizmo, type TargetEvents, type TargetShow } from './targetgizmo';
 import { gstime } from 'satellite.js';
 import marbleUrl from '../../assets/globe/bluemarble-2048.jpg?url';
 /* the LROC WAC global mosaic, baked once from NASA Moon Trek by verification/tools/fetch-moon-map.js (its record:
@@ -26,6 +26,10 @@ import moonMapUrl from '../../assets/mission/moon-lroc-wac-2048.jpg?url';
 const U = 1 / R_EARTH;
 const toScene = (v: Vec3): T.Vector3 => new T.Vector3(v.x * U, v.z * U, -v.y * U);
 const TWO_PI = 2 * Math.PI;
+/** the Moon on arrival's ring, as its label's ink (MapView's .mlabel-ghost); and the size on screen, px across, below which the Moon
+ *  drawn there gets the ring */
+const GHOST_INK = '#C5D2D9';
+const GHOST_RING_BELOW = 7;
 
 export interface SceneColors {
   earthArc: string; moonArc: string; planned: string; marker: string; soi: string; moonOrbit: string;
@@ -70,6 +74,13 @@ export class MissionScene {
   #gizmo: NodeGizmo;
   #target: TargetGizmo;
   #picks: PathPick[] = [];
+  /** the Moon drawn again, faint, where it will be as the craft gets there: one for each visit to come (#placeGhosts), with a ring
+   *  that keeps its size on screen, shown while the Moon drawn there is too small to see */
+  #ghosts: { mesh: T.Mesh; ring: T.Points; t: number; impact: boolean; text: string }[] = [];
+  #ghostPool: { mesh: T.Mesh; ring: T.Points }[] = [];
+  #ghostMat: T.MeshPhongMaterial;
+  #ghostRingMat = new T.PointsMaterial({ map: mark('ring'), color: new T.Color(GHOST_INK), size: 13, sizeAttenuation: false, transparent: true, alphaTest: 0.2, depthTest: false });
+  #ghostWords: (t: number, impact: boolean) => string = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
 
   constructor(canvas: HTMLCanvasElement, overlay: HTMLElement, getTime: () => number, colors: SceneColors) {
     this.#getTime = getTime;
@@ -104,6 +115,7 @@ export class MissionScene {
       new T.MeshPhongMaterial({ map: moonTex, color: new T.Color(2.2, 2.2, 2.2), shininess: 2 }));
     this.#moon.matrixAutoUpdate = false;
     this.scene.add(this.#moon);
+    this.#ghostMat = new T.MeshPhongMaterial({ map: moonTex, color: new T.Color(2.2, 2.2, 2.2), shininess: 2, transparent: true, opacity: 0.42, depthWrite: false });
     this.#soi = new T.Mesh(new T.SphereGeometry(SOI_MOON * U, 48, 32),
       new T.MeshBasicMaterial({ color: new T.Color(colors.soi), transparent: true, opacity: 0.06, depthWrite: false, side: T.BackSide }));
     this.scene.add(this.#soi);
@@ -161,17 +173,30 @@ export class MissionScene {
   }
   /** what the page does when one of its handles is dragged */
   setTargetEvents(e: TargetEvents | null): void { this.#target.setEvents(e); }
+  /** the words under the Moon drawn where it will be as the craft gets there: from its instant (UTC ms), and whether the craft
+   *  hits it there */
+  setEncounterWords(f: (t: number, impact: boolean) => string): void { this.#ghostWords = f; this.#rebuildPaths(); this.request(); }
 
   /** where the nodes, the selected node's handles and every tenth point of the drawn path are on screen (CSS px), as the last
    *  frame drew them: for the browser tests, which press and drag them */
-  testPoints(): { nodes: { id: number; x: number; y: number }[]; handles: { id: string; x: number; y: number }[]; path: { x: number; y: number }[]; target: { id: string; x: number; y: number }[] } {
+  testPoints(): {
+    nodes: { id: number; x: number; y: number }[]; handles: { id: string; x: number; y: number }[]; path: { x: number; y: number }[];
+    target: { id: string; x: number; y: number }[];
+    /** the Moon drawn where it will be as the craft gets there: its instant, its centre in the scene and on screen, whether shown */
+    ghosts: { t: number; at: number[]; x: number; y: number; shown: boolean; ring: boolean }[];
+  } {
     const c = this.renderer.domElement, w = c.clientWidth, h = c.clientHeight, v = new T.Vector3(), path: { x: number; y: number }[] = [];
     for (const p of this.#picks) for (let k = 0; k < p.nus.length; k += 10) {
       if (p.pts) v.copy(p.pts[k]!); else v.set(p.rel![3 * k]!, p.rel![3 * k + 1]!, p.rel![3 * k + 2]!).add(this.#anchorScene(p.g));
       v.project(this.camera);
       if (v.z <= 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) path.push({ x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h });
     }
-    return { ...this.#gizmo.screenPoints(), path, target: this.#target.screenPoints() };
+    const ghosts = this.#ghosts.map(g => {
+      const at = new T.Vector3().setFromMatrixPosition(g.mesh.matrix);
+      v.copy(at).project(this.camera);
+      return { t: g.t, at: at.toArray(), x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, shown: g.mesh.visible, ring: g.ring.visible };
+    });
+    return { ...this.#gizmo.screenPoints(), path, target: this.#target.screenPoints(), ghosts };
   }
 
   setColors(c: SceneColors): void {
@@ -289,6 +314,15 @@ export class MissionScene {
     /* lunar orbits are drawn about the Moon (#anchor), so they stay round */
     this.#placeMoonRelative();
     this.labels.set('moon', 'Moon', ms, 'body');
+    /* the Moon on arrival, until the clock reaches its instant, when the Moon itself is there; its ring while it is a dot */
+    const h = this.renderer.domElement.clientHeight || 1, tanHalf = Math.tan(this.camera.fov * Math.PI / 360);
+    this.#ghosts.forEach((g, k) => {
+      g.mesh.visible = t < g.t;
+      const at = this.#tmp.setFromMatrixPosition(g.mesh.matrix);
+      g.ring.visible = g.mesh.visible && 2 * R_MOON * U / (at.distanceTo(this.camera.position) * tanHalf) * h / 2 < GHOST_RING_BELOW;
+      if (g.mesh.visible) this.labels.set('ghost-' + k, g.text, at, 'ghost');
+      else this.labels.drop('ghost-' + k);
+    });
     /* the nodes sit on the arcs as drawn, and the handles keep their size on screen as the camera moves */
     this.#gizmo.update();
     this.#target.update();
@@ -365,12 +399,46 @@ export class MissionScene {
    *  bodyFixedToModMatrix (held to the classic toFixed and to the librations by tests/mission/pieces.test.ts), then into the
    *  scene's axes. The sphere's own x axis is the prime meridian (the middle of the near side, and of the map) and its y axis
    *  the north pole, which is the body-fixed frame drawn with the scene's (x, z, −y): S·M·Sᵀ. */
-  #placeMoon(t: number, at: T.Vector3): void {
+  #placeMoon(t: number, at: T.Vector3): void { this.#orientMoon(this.#moon, t, at); }
+  #orientMoon(mesh: T.Mesh, t: number, at: T.Vector3): void {
     const m = bodyFixedToModMatrix(moonBody().orientation(new Date(t)), t);
     const M = new T.Matrix4().set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
     const S = new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1), St = S.clone().transpose();
-    this.#moon.matrix.copy(S.multiply(M).multiply(St)).setPosition(at);
-    this.#moon.matrixWorldNeedsUpdate = true;
+    mesh.matrix.copy(S.multiply(M).multiply(St)).setPosition(at);
+    mesh.matrixWorldNeedsUpdate = true;
+  }
+
+  /** The Moon drawn again, faint, where it will be as the craft gets there: at each visit's closest approach on the way in
+   *  (patched.ts, encounters), where a flyby drawn as flown passes it at its periselene height; or, when that approach is on a
+   *  lunar orbit drawn about one Moon (#anchor), at that Moon, which before the craft arrives is the Moon at the run's start, so
+   *  the orbit is drawn round it. Shown until the clock reaches its instant (#place). */
+  #placeGhosts(tr: Trajectory | null): void {
+    const list = tr ? encounters(tr).map(e => {
+      const g = tr.segments[e.arc]!, run = this.#orbitsMoon(g) ? this.#runs.get(g) : undefined;
+      return { t: run ? run.t0 : e.t, impact: e.impact };
+    }) : [];
+    for (let k = list.length; k < this.#ghosts.length; k++) this.labels.drop('ghost-' + k);
+    this.#ghosts = list.map((x, k) => {
+      let p = this.#ghostPool[k];
+      if (!p) {
+        const mesh = new T.Mesh(this.#moon.geometry, this.#ghostMat);
+        mesh.matrixAutoUpdate = false;
+        mesh.renderOrder = 1;
+        const rg = new T.BufferGeometry();
+        rg.setAttribute('position', new T.BufferAttribute(new Float32Array(3), 3));
+        const ring = new T.Points(rg, this.#ghostRingMat);
+        ring.renderOrder = 9;
+        ring.frustumCulled = false;
+        p = { mesh, ring };
+        this.#ghostPool.push(p);
+        this.scene.add(mesh, ring);
+      }
+      const at = toScene(moonPos(x.t));
+      this.#orientMoon(p.mesh, x.t, at);
+      (p.ring.geometry.getAttribute('position') as T.BufferAttribute).setXYZ(0, at.x, at.y, at.z).needsUpdate = true;
+      return { ...p, t: x.t, impact: x.impact, text: this.#ghostWords(x.t, x.impact) };
+    });
+    for (let k = list.length; k < this.#ghostPool.length; k++) { this.#ghostPool[k]!.mesh.visible = false; this.#ghostPool[k]!.ring.visible = false; }
   }
 
   #buildMoonOrbit(t: number): void {
@@ -403,6 +471,7 @@ export class MissionScene {
     this.labels.clear('apsis');
     this.#buildRuns();
     const tr = this.#trajectory;
+    this.#placeGhosts(tr);
     if (!tr) return;
     /* what comes after the first burn is the plan, not the orbit the craft is on: about the Earth it takes the planned colour,
        as KSP draws a manoeuvre's result apart from the current orbit */

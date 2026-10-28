@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { bisectEntry, buildTrajectory, craftAt, segmentAt, timeToRadius } from '../../src/lib/mission/patched';
+import { bisectEntry, buildTrajectory, craftAt, encounters, segmentAt, timeToRadius } from '../../src/lib/mission/patched';
+import { lunarInsertion } from '../../src/lib/mission/target';
 import { moonAt, moonPos } from '../../src/lib/mission/ephem';
 import type { Vec3 } from '../../src/lib/types';
 import { EARTH, GM_EARTH, GM_MOON, MOON, R_EARTH, R_MOON, REENTRY_ALT, SOI_EARTH, SOI_MOON } from '../../src/lib/mission/bodies';
-import { elements, stateFromElements } from '../../src/lib/mission/conic';
+import { elements, stateFromElements, timeBetween } from '../../src/lib/mission/conic';
 import { lambertAlong } from '../../src/lib/mission/lambert';
 import { dvComponents, nodeFrame } from '../../src/lib/mission/node';
 import { propagate } from '../../src/lib/mission/uv';
@@ -89,6 +90,31 @@ describe('patched conics', () => {
       expect(a.el.rp).toBeGreaterThan(R_MOON);
     }
     expect(seen).toBeGreaterThan(0);
+  });
+
+  it('a flyby that leaves the sphere goes on about the Earth, never back in at the instant it left, though half the exits land a hair inside', () => {
+    /* the change of centre on the way out puts the craft within a millimetre of the sphere's edge, inside it as often as not:
+       read as an entry, it went in and out in arcs of no length until the planner's limit of 12 cut the plan short */
+    const { start, node } = tliCase(300, 3.2);
+    const R = rng(7);
+    let exits = 0, hair = 0;
+    for (let k = 0; k < 120; k++) {
+      const n2 = { t: node.t, dv: { p: node.dv.p - 2 - 30 * R(), n: node.dv.n + 40 * (R() - 0.5), r: node.dv.r + 20 * (R() - 0.5) } };
+      const tr = buildTrajectory(start, [n2], { horizonMs: 12 * DAY, moon: moonAt });
+      expect(tr.ended, `case ${k}`).not.toBe('limit');
+      tr.segments.forEach((g, i) => {
+        if (g.end !== 'soi-out') return;
+        exits++;
+        const m = moonAt(g.t1);
+        if (mag(sub(add(g.s1.r, m.r), m.r)) <= SOI_MOON) hair++;
+        const b = tr.segments[i + 1];
+        if (!b) return;
+        expect(b.body).toBe('earth');
+        expect(b.t1, `case ${k}: the arc after the exit has a length`).toBeGreaterThan(b.t0);
+      });
+    }
+    expect(exits).toBeGreaterThan(50);
+    expect(hair).toBeGreaterThan(10);                          // the case the rule is for is met, not only allowed for
   });
 
   it('re-entry, escape and the floor are met exactly where the radius says', () => {
@@ -213,5 +239,97 @@ describe('patched conics', () => {
   it('keeps the Earth and the Moon apart in what it reports', () => {
     expect(EARTH.floor).toBe(R_EARTH + REENTRY_ALT);
     expect(MOON.floor).toBe(R_MOON);
+  });
+});
+
+describe('a visit to the Moon, and its closest approach on the way in (where the scene draws the Moon on arrival)', () => {
+  const opts = { horizonMs: 12 * DAY, moon: moonAt };
+  /* a flyby: the TLI aimed at the Moon's centre, its prograde taken down half a metre a second at a time (as the near miss above)
+     until the craft passes over 1,000 km above the Moon and leaves its sphere again */
+  function flyby() {
+    const { start, node } = tliCase(300, 3.2);
+    for (let k = 1; k <= 60; k++) {
+      const n2 = { t: node.t, dv: { ...node.dv, p: node.dv.p - 0.5 * k } };
+      const tr = buildTrajectory(start, [n2], opts);
+      const arc = tr.segments.findIndex(g => g.end === 'soi-out');
+      if (arc >= 0 && tr.segments[arc]!.el.rp > R_MOON + 1000) return { start, node: n2, tr, arc };
+    }
+    throw new Error('no flyby found');
+  }
+
+  it('a flyby\'s is its periselene: nowhere on the arc is the craft nearer, and the Moon at that instant is that far from it', () => {
+    const { tr, arc } = flyby();
+    const e = encounters(tr);
+    expect(e).toHaveLength(1);
+    const x = e[0]!, g = tr.segments[arc]!;
+    expect([x.first, x.last, x.arc, x.impact]).toEqual([arc, arc, arc, false]);
+    expect(x.t).toBeGreaterThan(g.t0);
+    expect(x.t).toBeLessThan(g.t1);
+    expect(Math.abs(x.d - g.el.rp)).toBeLessThan(1e-9 * g.el.rp);
+    /* the craft flown there, geocentric, less the Moon where it is then: the drawn flyby passes the Moon drawn at x.t at x.d */
+    const c = craftAt(tr, x.t, moonAt)!;
+    expect(Math.abs(mag(sub(c.geo.r, moonAt(x.t).r)) - x.d)).toBeLessThan(1e-6);
+    /* a scan each minute over the arc, then each tenth of a second about its least */
+    const dAt = (ms: number) => mag(craftAt(tr, ms, moonAt)!.s.r);
+    let best = g.t0;
+    for (let ms = g.t0; ms <= g.t1; ms += 60_000) if (dAt(ms) < dAt(best)) best = ms;
+    expect(Math.abs(best - x.t)).toBeLessThan(60_000);
+    let least = Infinity;
+    for (let ms = best - 60_000; ms <= best + 60_000; ms += 100) least = Math.min(least, dAt(ms));
+    expect(least).toBeGreaterThanOrEqual(x.d - 1e-6);
+  });
+
+  it('aimed at the centre, the way in ends on the surface', () => {
+    const { start, node } = tliCase(300, 3.2);
+    const tr = buildTrajectory(start, [node], opts);
+    const e = encounters(tr), g = tr.segments[2]!;
+    expect(e).toHaveLength(1);
+    expect(e[0]).toMatchObject({ first: 2, last: 2, arc: 2, t: g.t1, impact: true });
+    expect(Math.abs(e[0]!.d - R_MOON)).toBeLessThan(1e-6);
+  });
+
+  it('an insertion at the periselene ends the way in there, and the visit goes on in the lunar orbit after it', () => {
+    const { start, node, tr, arc } = flyby();
+    const loi = lunarInsertion(tr)!;
+    const tr2 = buildTrajectory(start, [node, { t: loi.t, dv: loi.dv }], opts);
+    const e = encounters(tr2);
+    expect(e).toHaveLength(1);
+    expect(e[0]!.first).toBe(arc);
+    expect(e[0]!.last).toBe(tr2.segments.length - 1);
+    expect(tr2.segments[e[0]!.last]!.body).toBe('moon');
+    expect(Math.abs(e[0]!.t - loi.t)).toBeLessThan(1);
+    expect(e[0]!.impact).toBe(false);
+  });
+
+  it('through a node before the periselene, on to the periselene after it; a node that turns the craft away ends the way in there', () => {
+    const { start, node, tr, arc } = flyby();
+    const g = tr.segments[arc]!, tp = encounters(tr)[0]!.t, tMid = Math.round((g.t0 + tp) / 2);
+    /* a trim of 5 m/s halfway in: the closest approach is the periselene of the arc after it, minutes sooner */
+    const tr2 = buildTrajectory(start, [node, { t: tMid, dv: { p: 5, n: 0, r: 0 } }], opts);
+    const e2 = encounters(tr2);
+    expect(e2).toHaveLength(1);
+    const h = tr2.segments[arc + 1]!;
+    expect(e2[0]!.arc).toBe(arc + 1);
+    expect(e2[0]!.t).toBe(h.t0 + timeBetween(h.el, h.el.nu, 0) * 1000);
+    expect(e2[0]!.d).toBe(h.el.rp);
+    expect(tp - e2[0]!.t).toBeGreaterThan(10_000);
+    /* the velocity turned right round halfway in: the craft is nearest the Moon at the node */
+    const c = craftAt(tr, tMid, moonAt)!;
+    const back = { t: tMid, dv: { p: -2 * mag(c.s.v) * 1000, n: 0, r: 0 } };
+    const tr3 = buildTrajectory(start, [node, back], opts);
+    const e3 = encounters(tr3);
+    expect(e3).toHaveLength(1);
+    expect(e3[0]!).toMatchObject({ first: arc, arc: arc + 1, t: tMid, impact: false });
+    expect(Math.abs(e3[0]!.d - mag(c.s.r))).toBeLessThan(1e-6);
+  });
+
+  it('none for a plan about the Earth alone, nor for one that starts about the Moon and stays there, nodes and all', () => {
+    const s = stateFromElements({ rp: R_EARTH + 400, e: 0, i: 0.9, raan: 1, argp: 0, nu: 0 }, GM_EARTH);
+    expect(encounters(buildTrajectory({ body: 'earth', t: T0, s }, [], { horizonMs: 3 * DAY, moon: moonAt }))).toEqual([]);
+    const m = stateFromElements({ rp: R_MOON + 100, e: 0, i: 1.5, raan: 0, argp: 0, nu: 0 }, GM_MOON);
+    const nodes = [{ t: T0 + 600_000, dv: { p: 5, n: 0, r: 0 } }, { t: T0 + 3_600_000, dv: { p: 10, n: 0, r: 0 } }];
+    const tr = buildTrajectory({ body: 'moon', t: T0, s: m }, nodes, { horizonMs: DAY, moon: moonAt });
+    expect(tr.segments.map(g => g.body)).toEqual(['moon', 'moon', 'moon']);
+    expect(encounters(tr)).toEqual([]);
   });
 });

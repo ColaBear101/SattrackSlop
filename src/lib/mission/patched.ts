@@ -16,7 +16,7 @@ import { elements, timeBetween, type Elements } from './conic';
 import { propagate } from './uv';
 import { applyDv, type Dv } from './node';
 import type { MoonEphemeris } from './ephem';
-import { add, norm, sub, TWO_PI } from './vec';
+import { add, dot, norm, sub, TWO_PI } from './vec';
 
 export interface Start {
   body: BodyId;
@@ -74,6 +74,9 @@ const MOON_VMAX = 1.2;
 const MOON_ACC = 3.3e-6;
 /** the least step of the search, s: the sphere is 132,000 km across, so nothing passes through it this fast */
 const MIN_STEP = 30;
+/** how far inside the sphere, km, a start on its edge on the way out may be put by rounding and still be on its edge (a metre:
+ *  the change of centre and the radius solved on the arc leave under a millimetre) */
+const EDGE = 1e-3;
 
 /** Seconds from the state until the arc's radius crosses R going down (r falling to R) or up (r rising to R): 0 when
  *  it is already past R, Infinity when the conic never gets there. */
@@ -140,12 +143,15 @@ function searchMoon(s: State, t: number, tLimit: number, el: Elements, mu: numbe
     const A = 4 * mu / (r0 * r0) + MOON_ACC;
     const t2 = (Dd + Math.sqrt(Dd * Dd + 2 * A * Math.max(0, D))) / A;
     const step = Math.min(r0 / (2 * vloc), Math.max(D / vloc, t2));
-    return { d, D, step: Math.max(step, MIN_STEP) };
+    return { d, D, Dd, step: Math.max(step, MIN_STEP) };
   };
   let tc = t, at = look(t);
   if (!at) return { entry: null, closest: null };
   let best: Approach = { t, d: at.d };
-  if (at.D <= 0) return { entry: t, closest: null };
+  /* inside the sphere at the start: the arc is the Moon's at once. Not an arc that starts on the sphere's edge on its way out (the
+     one after leaving it, which the rounding of the change of centre can put a hair inside): read as an entry, the craft went in
+     and out again in arcs of no length until the planner's limit cut the plan short */
+  if (at.D <= 0 && !(at.Dd > 0 && at.D > -EDGE)) return { entry: t, closest: null };
   let guard = 0;
   while (tc < tLimit && guard++ < 100000) {
     const step = at.step * 1000;
@@ -227,6 +233,44 @@ export function craftAt(tr: Trajectory, ms: number, moon: MoonEphemeris): { body
   if (g.body === 'earth') return { body: 'earth', s, geo: s };
   const m = moon(ms);
   return { body: 'moon', s, geo: { r: add(s.r, m.r), v: add(s.v, m.v) } };
+}
+
+/** A visit to the Moon's sphere from the Earth's side, and the craft's closest approach to the Moon on its way in. */
+export interface Encounter {
+  /** the first arc about the Moon, entered from the Earth's side, and the last before the craft leaves, hits or the plan ends */
+  first: number;
+  last: number;
+  /** the arc the closest approach is on, its instant (UTC ms) and the craft's distance from the Moon's centre then (km) */
+  arc: number;
+  t: number;
+  d: number;
+  /** the way in ends on the surface */
+  impact: boolean;
+}
+
+/** Every visit to the Moon's sphere from the Earth's side, in order, each with its closest approach on the way in: the first
+ *  periselene passed, through any nodes before it (a node that turns the craft away from the Moon ends the way in at its instant,
+ *  as an insertion at the periselene does), else the surface, else the end of the plan. A plan that starts about the Moon has no
+ *  visit until it leaves the sphere and comes back. */
+export function encounters(tr: Trajectory): Encounter[] {
+  const segs = tr.segments, out: Encounter[] = [];
+  for (let i = 1; i < segs.length; i++) {
+    if (segs[i]!.body !== 'moon' || segs[i - 1]!.end !== 'soi-in') continue;
+    let last = i;
+    while (last + 1 < segs.length && segs[last + 1]!.body === 'moon') last++;
+    let at: Omit<Encounter, 'first' | 'last'> | null = null;
+    for (let k = i; k <= last && !at; k++) {
+      const g = segs[k]!;
+      if (dot(g.s0.r, g.s0.v) >= 0) { at = { arc: k, t: g.t0, d: norm(g.s0.r), impact: false }; break; }
+      const tp = g.t0 + timeBetween(g.el, g.el.nu, 0) * 1000;
+      if (tp <= g.t1) at = { arc: k, t: tp, d: g.el.rp, impact: false };
+      else if (g.end !== 'node') at = { arc: k, t: g.t1, d: norm(g.s1.r), impact: g.end === 'impact' };
+    }
+    const g = segs[last]!;
+    out.push({ first: i, last, ...(at ?? { arc: last, t: g.t1, d: norm(g.s1.r), impact: false }) });
+    i = last;
+  }
+  return out;
 }
 
 /** The Moon's mean distance, re-exported for the scene's scale. */

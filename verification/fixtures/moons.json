@@ -1,0 +1,393 @@
+{
+  "baked": "2026-10-29",
+  "sources": {
+    "elem": {
+      "url": "https://ssd.jpl.nasa.gov/sats/elem/",
+      "bytes": 582924,
+      "sha256": "52c7f383c284bc9300fd151758d1df80c43993e3d1b1a1143554430c80032ed5"
+    },
+    "phys": {
+      "url": "https://ssd.jpl.nasa.gov/sats/phys_par/",
+      "bytes": 96641,
+      "sha256": "9a9c004d950923ea368a8c4815d813c9c232c332d1586402a23b15d9581370d1"
+    },
+    "pck": {
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc",
+      "bytes": 131226,
+      "sha256": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
+    }
+  },
+  "horizons": {
+    "url": "https://ssd.jpl.nasa.gov/api/horizons.api",
+    "spans": {
+      "dense": [
+        "2000-01-01",
+        "2000-02-01",
+        "1 h"
+      ],
+      "long": [
+        "2000-01-01",
+        "2100-01-01",
+        "10 d"
+      ]
+    },
+    "requests": {
+      "401-dense": {
+        "bytes": 150856,
+        "sha256": "b9ef8834e5e835dfacd1b197640352c3312df68419ba9ba9a69fb3cd7779916d",
+        "lines": 745
+      },
+      "401-long": {
+        "bytes": 720827,
+        "sha256": "1feb422be1a8e72a7c870a231224bf315aafa45da8810b0a92681d533d023cda",
+        "lines": 3653
+      },
+      "402-dense": {
+        "bytes": 150856,
+        "sha256": "b8ccd5ec7c63586833abab133e9c6568cbfbb9fef5a6c1a6f7acde0e10159b0d",
+        "lines": 745
+      },
+      "402-long": {
+        "bytes": 720827,
+        "sha256": "7da07b6f5e5d42f70d8a7ed7da4c98a9857bdcccd7d8da948e220c64d2aba792",
+        "lines": 3653
+      },
+      "501-dense": {
+        "bytes": 150870,
+        "sha256": "585a1382044a758e5ffe9ae779b91f6d11beb2ceaa44dba61403bdb161e136f7",
+        "lines": 745
+      },
+      "501-long": {
+        "bytes": 720841,
+        "sha256": "0da6439830d3b67ebc9907c8fa9ecc09b5e64deee80f745cdcb6f58447e95df3",
+        "lines": 3653
+      },
+      "502-dense": {
+        "bytes": 150870,
+        "sha256": "4e6686695016c9575ab45119b33a2fb0ab722fa9399a0318f874176226594d3a",
+        "lines": 745
+      },
+      "502-long": {
+        "bytes": 720841,
+        "sha256": "aa359a426b1101eaf50776c30013a6d265380b3d485e7a249275926e4683246d",
+        "lines": 3653
+      },
+      "503-dense": {
+        "bytes": 150870,
+        "sha256": "cc6d21da5db63baff6d912eda8f7057b8575a3adf595b94d51a3c5d496312787",
+        "lines": 745
+      },
+      "503-long": {
+        "bytes": 720841,
+        "sha256": "76a2605c41fad130580defc7af1cc8fde3e6b80bc3e9e2ef9971cf8a52f7cfdc",
+        "lines": 3653
+      },
+      "504-dense": {
+        "bytes": 150870,
+        "sha256": "5938179a55ede7e98143f95fad270f6fbb9d4461e63e006f20752c70fbc475f8",
+        "lines": 745
+      },
+      "504-long": {
+        "bytes": 720841,
+        "sha256": "ba5baae78272c6c72906fba8604163ee26093a950f5c92497cf82b6584ed4c50",
+        "lines": 3653
+      },
+      "602-dense": {
+        "bytes": 150858,
+        "sha256": "02a18f5b0b9b3e773e3bfb9f5bc6fe6413e862ec9692247d1e588760f0290f73",
+        "lines": 745
+      },
+      "602-long": {
+        "bytes": 720829,
+        "sha256": "4ee1eb71177a75e595069121f8923eb0f5bdc032d17ff3702fb01f754d2f35ae",
+        "lines": 3653
+      },
+      "603-dense": {
+        "bytes": 150858,
+        "sha256": "4c32cd819959c8e73f66ecd0c275688215df43e15d5015a26ed6a0dab60a7c06",
+        "lines": 745
+      },
+      "603-long": {
+        "bytes": 720829,
+        "sha256": "013ebed1a90eb0d5f5054ea7ec4dd3247c32320454cebe88b295812f3b3a7e2e",
+        "lines": 3653
+      },
+      "604-dense": {
+        "bytes": 150858,
+        "sha256": "39bb6208c8c7bce3d2211806698f289aafba2027d8acacbe0b44779384ef8c6f",
+        "lines": 745
+      },
+      "604-long": {
+        "bytes": 720829,
+        "sha256": "713f39cf5c049c20d2af222c0b7208efe251c1fe568e9a384519366b0b3e0dfe",
+        "lines": 3653
+      },
+      "605-dense": {
+        "bytes": 150858,
+        "sha256": "23d6e6d7f5cf02f53350ab0482727b319be42bbcc946051676c5215c2bae4d18",
+        "lines": 745
+      },
+      "605-long": {
+        "bytes": 720829,
+        "sha256": "06982afbb05226891c6c940e7a1a5f44aee4551c7cfde5c22116f2ce8b6af499",
+        "lines": 3653
+      },
+      "606-dense": {
+        "bytes": 150858,
+        "sha256": "7043064feff2501be87c1503630fbfcf8bf54c8e45c2b30939ccca7acad76b4f",
+        "lines": 745
+      },
+      "606-long": {
+        "bytes": 720829,
+        "sha256": "b5bea41bcc99c96337edd444ec7c9170148f31c8f15df78aa898b5794e2d9758",
+        "lines": 3653
+      },
+      "608-dense": {
+        "bytes": 150858,
+        "sha256": "f860cadd7a21b24c3bc9f1a093bfe892c33a7722ac61307952839330ceba2186",
+        "lines": 745
+      },
+      "608-long": {
+        "bytes": 720829,
+        "sha256": "b86348b9023df7a09e741793f7a64be5623c564cacef6b43f1b9a3b435faf40f",
+        "lines": 3653
+      },
+      "701-dense": {
+        "bytes": 150870,
+        "sha256": "9c78153a4f14bc4ca3c30dffc3408f71a64111d791641b254b1177598731e069",
+        "lines": 745
+      },
+      "701-long": {
+        "bytes": 720841,
+        "sha256": "1fd9d5d854ebdd53ffd921c82b1c2099dee57784d95e722f309193c05ce86553",
+        "lines": 3653
+      },
+      "702-dense": {
+        "bytes": 150870,
+        "sha256": "805e4566b83223bb7d065666a7ca9b8625c3ee02fa0dc903efd4bd95526c025c",
+        "lines": 745
+      },
+      "702-long": {
+        "bytes": 720841,
+        "sha256": "53bac974b2ec357dac51986795c0765e4d8d5c85cddb9cf3a2c4048b17644481",
+        "lines": 3653
+      },
+      "703-dense": {
+        "bytes": 150870,
+        "sha256": "137b39e3aebcdf7a1a709d1aedb6fbfed268a1f952c23386d1444acadfbf0687",
+        "lines": 745
+      },
+      "703-long": {
+        "bytes": 720841,
+        "sha256": "f20f51fda4171a24baa8c24f4245e308fb0abe395825a0c3f12f11e00901a696",
+        "lines": 3653
+      },
+      "704-dense": {
+        "bytes": 150870,
+        "sha256": "e2dd724d9dcd4047d680f56e64d8f96a98de9ae0c151e1def8744e8d207cd770",
+        "lines": 745
+      },
+      "704-long": {
+        "bytes": 720841,
+        "sha256": "cf49d0594876d9aa9ad5ab16fedc62ab9ab1ed770618f65dc56c11a792c61e6c",
+        "lines": 3653
+      },
+      "705-dense": {
+        "bytes": 150870,
+        "sha256": "2811a315b8f670fbb7af14d34276fe861ee3f3357d044e0766c431e8347abb28",
+        "lines": 745
+      },
+      "705-long": {
+        "bytes": 720841,
+        "sha256": "7cf073ae7c40fed81a6dc1a5f4a4c1bb6c064e5c643e3084eaee95c46a49ebc5",
+        "lines": 3653
+      },
+      "801-dense": {
+        "bytes": 150870,
+        "sha256": "862941ac2c77250d82844efbd1efd16a5a6ef4cdfc43e7790d52ccbcddaa5dfa",
+        "lines": 745
+      },
+      "801-long": {
+        "bytes": 720841,
+        "sha256": "948c3b08cec5a9f004183f61ec8e113b52f8c8911543b3f09332b760297f860e",
+        "lines": 3653
+      },
+      "901-dense": {
+        "bytes": 150870,
+        "sha256": "b352a3374b5b447f2f56e929e764fcf9f009832143390fc63488e0f9c2743b08",
+        "lines": 745
+      },
+      "901-long": {
+        "bytes": 720841,
+        "sha256": "5a077c9eaeaebcf05a26d2b829e043160ab69df65b3d2b24f34dd5222c4147df",
+        "lines": 3653
+      }
+    }
+  },
+  "files": [
+    {
+      "file": "data/moons.json",
+      "bytes": 17930,
+      "sha256": "df84a36d51de0c86c99c86884348ed11bc49e0f886eef3abc70afbb5166ab304"
+    },
+    {
+      "file": "verification/fixtures/moons-horizons.json",
+      "bytes": 30335,
+      "sha256": "125e03b6f0b17f8ba351533fbc1934de42ed3d961d39778c1a63f1102e53fdc2"
+    }
+  ],
+  "moons": [
+    {
+      "naif": 401,
+      "name": "Phobos",
+      "miss": {
+        "rms": 172,
+        "max": 425
+      }
+    },
+    {
+      "naif": 402,
+      "name": "Deimos",
+      "miss": {
+        "rms": 78,
+        "max": 139
+      }
+    },
+    {
+      "naif": 501,
+      "name": "Io",
+      "miss": {
+        "rms": 137,
+        "max": 269
+      }
+    },
+    {
+      "naif": 502,
+      "name": "Europa",
+      "miss": {
+        "rms": 767,
+        "max": 1752
+      }
+    },
+    {
+      "naif": 503,
+      "name": "Ganymede",
+      "miss": {
+        "rms": 3537,
+        "max": 6859
+      }
+    },
+    {
+      "naif": 504,
+      "name": "Callisto",
+      "miss": {
+        "rms": 869,
+        "max": 1763
+      }
+    },
+    {
+      "naif": 602,
+      "name": "Enceladus",
+      "miss": {
+        "rms": 965,
+        "max": 1945
+      }
+    },
+    {
+      "naif": 603,
+      "name": "Tethys",
+      "miss": {
+        "rms": 7645,
+        "max": 11662
+      }
+    },
+    {
+      "naif": 604,
+      "name": "Dione",
+      "miss": {
+        "rms": 199,
+        "max": 466
+      }
+    },
+    {
+      "naif": 605,
+      "name": "Rhea",
+      "miss": {
+        "rms": 427,
+        "max": 765
+      }
+    },
+    {
+      "naif": 606,
+      "name": "Titan",
+      "miss": {
+        "rms": 375,
+        "max": 905
+      }
+    },
+    {
+      "naif": 608,
+      "name": "Iapetus",
+      "miss": {
+        "rms": 4394,
+        "max": 10133
+      }
+    },
+    {
+      "naif": 701,
+      "name": "Ariel",
+      "miss": {
+        "rms": 359,
+        "max": 872
+      }
+    },
+    {
+      "naif": 702,
+      "name": "Umbriel",
+      "miss": {
+        "rms": 282,
+        "max": 707
+      }
+    },
+    {
+      "naif": 703,
+      "name": "Titania",
+      "miss": {
+        "rms": 1084,
+        "max": 2813
+      }
+    },
+    {
+      "naif": 704,
+      "name": "Oberon",
+      "miss": {
+        "rms": 1885,
+        "max": 3934
+      }
+    },
+    {
+      "naif": 705,
+      "name": "Miranda",
+      "miss": {
+        "rms": 2400,
+        "max": 4285
+      }
+    },
+    {
+      "naif": 801,
+      "name": "Triton",
+      "miss": {
+        "rms": 268,
+        "max": 839
+      }
+    },
+    {
+      "naif": 901,
+      "name": "Charon",
+      "miss": {
+        "rms": 0,
+        "max": 1
+      }
+    }
+  ]
+}

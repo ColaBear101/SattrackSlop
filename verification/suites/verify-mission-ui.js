@@ -449,7 +449,8 @@ function flyby(start, horizonMs) {
     const d = IX.decades.find(x => x.year === 2030), b = fs.readFileSync(path.join(H.ROOT, 'data', 'de440', d.file));
     const ab = new ArrayBuffer(b.length);
     new Uint8Array(ab).set(b);
-    const sky = M.solar.solarSky(IX, [{ year: 2030, et0: d.et0, et1: d.et1, data: new Float64Array(ab), runs: d.runs }], M.ephem.moonAt);
+    const MOONS = JSON.parse(fs.readFileSync(path.join(H.ROOT, 'data', 'moons.json'), 'utf8')).moons;
+    const sky = M.solar.solarSky(IX, [{ year: 2030, et0: d.et0, et1: d.et1, data: new Float64Array(ab), runs: d.runs }], M.ephem.moonAt, MOONS);
     const v6 = x => [x.r.x, x.r.y, x.r.z, x.v.x, x.v.y, x.v.z], off = (a, c) => Math.max(...a.map((x, i) => Math.abs(x - c[i])));
     const dm = off(got.mars, v6(sky.stateOf('mars', tP))), de = off(got.earth, v6(sky.stateOf('earth', tP)));
     chk('the page fetches one decade of DE440 from itself, and builds the sky about the Sun on it',
@@ -502,7 +503,9 @@ function flyby(start, horizonMs) {
     L = await focusOn('sun');
     const inSight = L.P.bodies.filter(b => b.front && b.x >= 0 && b.x <= cv.width && b.y >= 0 && b.y <= cv.height);
     const moon = L.P.bodies.find(b => b.id === 'moon'), e2 = L.P.bodies.find(b => b.id === 'earth'), shown = await names();
-    chk('from the Sun every body in sight is a ring, a dot that keeps its size', inSight.length >= 5 && inSight.filter(b => b.id !== 'moon').every(b => b.ring),
+    /* the planets: a moon in sight is a pixel or two from its planet, and drawn as the planet's dot (below) */
+    const planets = new Set(['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto']);
+    chk('from the Sun every body in sight is a ring, a dot that keeps its size', inSight.filter(b => planets.has(b.id)).length >= 5 && inSight.filter(b => planets.has(b.id)).every(b => b.ring),
       inSight.map(b => b.id + (b.ring ? '(ring)' : '')).join(' '));
     chk('and the Moon, a pixel from the Earth, is drawn as the Earth\'s dot: no ring or name of its own over it',
       Math.hypot(moon.x - e2.x, moon.y - e2.y) < 12 && !moon.ring && !shown.includes('Moon') && shown.includes('Earth'), shown.join(', '));
@@ -564,6 +567,17 @@ function flyby(start, horizonMs) {
     });
     chk('a Jupiter focus at ×10M: Jupiter stays at the centre frame after frame, the view about it as it moves on its orbit',
       J.days > 30 && J.max < 0.5, `${J.days.toFixed(0)} days in 40 frames, at most ${J.max.toFixed(3)} px off`);
+
+    /* the catalogue's moons: every one a focus, a moon's view its planet's */
+    {
+      const all = ['phobos', 'deimos', 'io', 'europa', 'ganymede', 'callisto', 'enceladus', 'tethys', 'dione', 'rhea', 'titan', 'iapetus',
+        'ariel', 'umbriel', 'titania', 'oberon', 'miranda', 'triton', 'charon'];
+      const listed = await page.locator('#mvfocus option').evaluateAll(os => os.map(o => o.value));
+      const I = await focusOn('io'), io = I.P.bodies.find(b => b.id === 'io');
+      const four = I.P.bodies.filter(b => ['io', 'europa', 'ganymede', 'callisto'].includes(b.id)).length;
+      chk('the catalogue\'s nineteen moons can each be the focus; Io\'s view is about Jupiter, Io at its centre, Jupiter\'s four moons in its sky',
+        all.every(id => listed.includes(id)) && I.P.root === 'jupiter' && off(io) < 0.5 && four === 4, `${I.P.root}, ${off(io).toFixed(2)} px, ${four} moons`);
+    }
 
     /* a node on the cruise: the arc after it goes round the Sun, about which the orbit wanted is not offered yet */
     await page.evaluate(() => { const m = window.__mission; m.plan.add(m.clock.start + 200 * 86400e3); });

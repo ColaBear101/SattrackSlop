@@ -27,8 +27,11 @@ const TWO_PI = 2 * Math.PI;
 /** the planets as the view colours them (the Earth and the Moon are their own maps) */
 const COLORS: Record<string, string> = {
   sun: '#FFF1C2', mercury: '#9C9187', venus: '#E3CB91', mars: '#C2552F', jupiter: '#D9B48C', saturn: '#E3D29A',
-  uranus: '#A5DCE6', neptune: '#5B7BD5', pluto: '#C9B9A3', earth: '#5FA8D3', moon: '#B9B9B9'
+  uranus: '#A5DCE6', neptune: '#5B7BD5', pluto: '#C9B9A3', earth: '#5FA8D3', moon: '#B9B9B9',
+  io: '#E3CF73', europa: '#D8CDBA', ganymede: '#A89C8B', callisto: '#7F7568', titan: '#D6A24C', triton: '#C8B8AF', charon: '#9A938D'
 };
+/** a moon with no colour of its own */
+const MOON_GREY = '#B4B4B4';
 /** below this many px across, a body is drawn as a ring that keeps its size (as the Moon on arrival is) */
 const RING_BELOW = 7;
 /** points a chunk of a line holds: long lines are cut so no vertex is far from its chunk's origin */
@@ -153,12 +156,12 @@ export class SolarLayer {
       /* the Earth and the Moon are MissionScene's own, with their maps; every other body a sphere in its colour (the Sun lit by itself) */
       if (id !== 'earth' && id !== 'moon') {
         const mat = id === 'sun' ? new T.MeshBasicMaterial({ color: new T.Color(COLORS.sun) })
-          : new T.MeshPhongMaterial({ color: new T.Color(COLORS[id] ?? '#AAAAAA'), shininess: 4 });
+          : new T.MeshPhongMaterial({ color: new T.Color(COLORS[id] ?? MOON_GREY), shininess: 4 });
         mesh = new T.Mesh(this.#sphere, mat);
         mesh.scale.setScalar(b.R * U);
         group.add(mesh);
       }
-      const ring = this.#ringOf(COLORS[id] ?? '#AAAAAA');
+      const ring = this.#ringOf(COLORS[id] ?? MOON_GREY);
       group.add(ring);
       this.#group.add(group);
       this.#bodies.set(id, { id, group, mesh, ring, R: b.R, name: b.name });
@@ -228,6 +231,8 @@ export class SolarLayer {
     this.#sky = sky;
     for (const o of this.#orbits) dropChunks(this.#group, o.chunks);
     this.#orbits = [];
+    for (const o of this.#moonOrbits) dropChunks(this.#group, o.chunks);
+    this.#moonOrbits = [];
   }
 
   /** move everything to the instant t about the root (rebuilt when the root changes); outside the decades loaded (a start moved to
@@ -268,8 +273,10 @@ export class SolarLayer {
     this.#placeGhosts();
   }
 
-  /* ---- the planets' orbits: each the conic of its place about the Sun now, redrawn as the day changes ---- */
+  /* ---- the planets' orbits: each the conic of its place about the Sun now, redrawn as the day changes; and about a planet the view
+     is on, its moons', redrawn each hour (the Earth's Moon's is MissionScene's own) ---- */
   #placeOrbits(t: number): void {
+    this.#placeMoonOrbits(t);
     const sun = this.#bodies.get('sun')!.group.position;
     const near = this.#host.camera.position.length();
     for (const b of this.#sky.children.sun ?? []) {
@@ -297,6 +304,20 @@ export class SolarLayer {
       for (const c of o!.chunks) c.group.position.copy(c.group.userData.off as T.Vector3).add(sun);
     }
   }
+  #moonOrbits: { id: string; chunks: Chunk[]; at: number }[] = [];
+  #placeMoonOrbits(t: number): void {
+    const root = this.#root, about = this.#sky.bodies[root]!;
+    const moons = root === 'sun' || root === 'earth' ? [] : Object.values(this.#sky.bodies).filter(b => b.parent === root);
+    for (const o of this.#moonOrbits) if (!moons.some(m => m.id === o.id) || Math.abs(t - o.at) > 3600e3) { dropChunks(this.#group, o.chunks); o.chunks = []; }
+    this.#moonOrbits = this.#moonOrbits.filter(o => o.chunks.length);
+    for (const m of moons) {
+      if (this.#moonOrbits.some(o => o.id === m.id)) continue;
+      const el = elements(this.#sky.stateOf(m.id, t), about.mu + m.mu);
+      if (!(el.e < 1)) continue;
+      this.#moonOrbits.push({ id: m.id, at: t, chunks: chunked(this.#group, sample(el, el.nu, el.nu + TWO_PI, 181).map(p => scene(this.#view(p))), COLORS[m.id] ?? MOON_GREY, 0.38) });
+    }
+  }
+
   /** how far (scene units) a body has gone along its orbit since its own orbit was drawn */
   #movedOn(o: { id: string; at: number }, t: number): number {
     const a = this.#sky.stateOf(o.id, o.at).r, b = this.#sky.stateOf(o.id, t).r;
@@ -465,7 +486,7 @@ export class SolarLayer {
 
   dispose(): void {
     for (const a of this.#arcs) dropChunks(this.#group, a.chunks);
-    for (const o of this.#orbits) dropChunks(this.#group, o.chunks);
+    for (const o of [...this.#orbits, ...this.#moonOrbits]) dropChunks(this.#group, o.chunks);
     for (const b of [...this.#bodies.values(), ...this.#ghosts]) {
       (b.ring.material as T.Material).dispose(); b.ring.geometry.dispose();
       if (b.mesh) (b.mesh.material as T.Material).dispose();

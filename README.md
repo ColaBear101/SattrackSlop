@@ -2724,6 +2724,45 @@ decade from its own server the first time a plan needs it (`src/mission/state/sk
 (below). The browser suite has the page fetch the 2030s and finds Mars and the Earth where the node build puts them from the same
 files, to the bit.
 
+**The moons.** Nineteen, in `data/moons.json` (17,930 bytes), baked once by `npm run moons:bake`
+(`verification/tools/bake-moons.js`):
+- Phobos and Deimos;
+- Io, Europa, Ganymede and Callisto;
+- Enceladus, Tethys, Dione, Rhea, Titan and Iapetus;
+- Miranda, Ariel, Umbriel, Titania and Oberon;
+- Triton and Charon.
+
+Their GM values and radii are JPL's satellite physical parameters, and their poles the IAU's (pck00011).
+
+*Why the bake fits its own ellipses.* Their orbits were to be JPL's mean orbital elements, flown as precessing ellipses. JPL says
+those are not for computing ephemerides, and read against its own ephemerides the table showed why:
+- its period is the mean anomaly's for Jupiter's moons and the sidereal one for Uranus's;
+- its Saturnian rows are up to 157° of longitude from where the moons are at their own epoch;
+- Triton's node turns once in 299 years, where JPL's ephemeris has about 688.
+
+*How the fit is made.* The bake starts from the table, in the table's frames: a moon's Laplace plane, or its planet's equator at
+J2000. It fits each moon's own precessing ellipse to JPL's satellite ephemerides through Horizons, one request at a time. The ellipse
+is its size, shape and tilt, with its mean longitude, periapsis and node each turning at a rate. The data are an hour's states for a
+month at J2000, then ten days' over 2000-2100. The span is widened in stages: a month, then a year, ten, thirty and a hundred. A fit
+that misses by more than 5 % of the orbit's size is refused.
+
+*How far off they are.* The largest misses over the century are 1 km for Charon, and a few hundred to a few thousand km for most.
+The worst are 6,859 km for Ganymede, 10,133 km for Iapetus and 11,662 km for Tethys, which its resonance with Mimas swings back and
+forth. In proportion, Phobos is the worst: 425 km, 4.5 % of its orbit. The page calls the moons approximate. The fitted mean motions
+keep Laplace's resonance: n₁ − 3n₂ + 2n₃ = −3·10⁻⁶ °/day.
+
+*In the sky about the Sun* (`src/lib/mission/moons.ts`, `solar.ts`), each moon is a child of its planet.
+- The planet is then its own centre: its barycentre less its moons' shares of the system, with its own GM, the system's less theirs.
+  Over 2026-2036 Jupiter's centre is up to 220 km from its barycentre, Saturn's 267 to 312 km, Neptune's 74 km and Pluto's 2,131 km.
+  The planet's search bounds are widened by that swing.
+- A moon whose sphere of influence is under twice its radius is drawn but not patched: Phobos, Deimos, Enceladus and Miranda. A craft
+  passing one goes on as if it were not there.
+- An arc down to Titan ends at its 1,270 km entry interface (Huygens's); an arc down to any other moon ends at the ground.
+
+*What holds them.* The record `verification/fixtures/moons.json` keeps every source's size and SHA-256, and each fit's misses.
+`verification/fixtures/moons-horizons.json` keeps Horizons's places every five years. `tests/mission/moons.test.ts` flies the moons
+against those places.
+
 **Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
 (398,600.435507 and 4,902.800118 km³/s²), and the radii 6,378.137 and 1,737.4 km. The frame is the lunar ephemeris's: geocentric,
 the mean equator and equinox of date. An SGP4 state is in TEME and is turned into it by the nutation (about 20″: 287 m at the
@@ -2779,7 +2818,8 @@ own view and the Sun's agree, and the orbit wanted's handles are where its maths
 half long passes 59,000 km, most of a Jupiter radius, off Jupiter. So the root's own orbit is sampled from its place now, both ways,
 in steps growing as the cube, and drawn again once it has moved a twentieth of the camera's distance; every other orbit is redrawn
 as the day changes. The arc the craft is on gets points closing in on the craft by halves of its even step, so the line passes
-through the craft: an even chord a degree long, 1.5 AU from the Sun, passes 8,600 km off it.
+through the craft: an even chord a degree long, 1.5 AU from the Sun, passes 8,600 km off it. About a planet with moons, each
+moon's osculating ellipse is drawn round it too, again each hour.
 
 **What is drawn small.** A body under 7 px across is a ring that keeps its size, as the Moon on arrival is, and a body within 12 px
 of the one it goes round is drawn as that one's dot: seen from the Sun, the Moon puts no ring or name over the Earth's. The planets
@@ -2798,14 +2838,16 @@ now, and after a node on a cruise about the Sun the panel says so.
 ##### A trip to another body
 
 The panel *A trip to another body* plans the way there in four steps, each a manoeuvre node like any other once it is in the plan.
-It leaves from the orbit the plan is on after its last node, and goes to a child of that orbit's body (the Moon, from the Earth)
-or, in the Sun's sky, to a body that goes round the same parent (a planet, from the Earth).
+It leaves from the orbit the plan is on after its last node, and goes to a child of that orbit's body (the Moon, from the Earth;
+Titan, from an orbit about Saturn) or, in the Sun's sky, to a body that goes round the same parent (a planet, from the Earth).
 
 **The windows.** A porkchop: for each departure date and time of flight, the Lambert transfer and what it costs, worked out in a Web
 Worker (`src/mission/workers/trip.worker.ts`, a check-deps layer of its own, `mworkers`, lib and shared only) so the page does not
 stop for it.
 - To the Moon, it is the planner's first porkchop: two days of departures from the craft's own orbit, 2.5 to 5.5 days of flight,
   each cell's burn from where the craft is, and the capture there.
+- To another planet's moon, it is the same porkchop about that planet: 1.2 of the moon's periods of departures and a fifth to two
+  thirds of its period of flight, the capture priced at the moon's own GM and radius.
 - To a planet (`transferPorkchop` in `porkchop.ts`), it runs between the two bodies about their parent, over a synodic period and a
   fifth of departures (so the next window is whole in it), and from half to one and a half of Hohmann's time of flight, within the
   ephemeris. Each cell's C3 is the square of the departure's excess speed. From a circular parking orbit of radius r the burn is
@@ -2866,8 +2908,7 @@ at 100 km in 33 flights, it inserts at 0.80 km/s.
 
 Not yet built:
 - a free return;
-- the orbit wanted about the Sun or a planet;
-- the moons of the other planets (the catalogue's milestone).
+- the orbit wanted about the Sun or a planet.
 
 ##### What patched conics cost, measured
 
@@ -2896,7 +2937,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
 
 ##### What is checked
 
-`tests/mission/` (152 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (163 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -2944,6 +2985,14 @@ drag, and the planner does not. The suite holds each of these inside its measure
   the root's own arcs turned into ICRF, the leg after the Earth's sphere chained at −E(t₁), a lunar orbit about the Moon as the
   craft arrives until the clock is there, and a planet met on the way where it will be. About the Sun an inclination is to the
   ecliptic of J2000: the Earth's own path lies in it, and Mars's is 1.85° out of it (`solar-sky.test.ts`).
+- **The moons** (`tests/mission/moons.test.ts`):
+  - held to their record, and within their recorded misses of Horizons's places every five years over 2000-2100;
+  - their velocity the derivative of their place, and Laplace's resonance kept;
+  - in the sky about the Sun, each its planet's child, with the planet's own GM;
+  - the system's centre of mass DE440's barycentre to 0.1 m, and the planet's search widened by its centre's swing;
+  - a porkchop about Saturn priced on Saturn's GM and Titan's;
+  - the four too small to patch drawn and never searched for;
+  - a craft about Saturn, sent at Titan, entering its sphere.
 - **A trip to another body** (`tests/mission/trip.test.ts`):
   - the departure from a parking orbit leaves exactly along the excess velocity asked (200 seeded ways out within the plane's
     reach, to 10⁻⁹ rad and 10⁻⁹ of the speed); it is a burn along the orbit of √(v∞² + 2μ/r) − √(μ/r) when the plane holds the
@@ -2957,7 +3006,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (89 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  In a browser, `verify-mission-ui.js` (90 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
   view among the planets and a trip to another body as a reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
@@ -2981,6 +3030,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
       its vertex, it was 2.2 px off);
     - Jupiter at the centre for forty frames of ×10M; the orbit wanted not offered about the Sun; a start before 2000 not flown;
       and back to the Earth and Moon;
+    - the nineteen moons each a focus, and Io's view about Jupiter with the four Galilean moons in it;
   - a trip to another body:
     - to the Moon: the porkchop from the craft's own orbit, its cheapest cell chosen, a cell chosen by a click and moved by the
       arrow keys; the departure the cell said put in; aimed at a 100 km periselene in the worker; inserted into a 100 km circle
@@ -3016,7 +3066,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 118 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 134 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -3046,9 +3096,15 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   nearest the transfer's own date, the excess velocity never corrected at the sphere's edge, a transfer sent through the planet's
   centre or round it the wrong way, a visit's turn read off one asymptote, the orbit after a flyby read off the flyby, C3 taken as
   the speed, the parking orbit's speed added to its departure burn, a miss measured from the centre, and an insertion's apoapsis
-  height taken as a radius.
+  height taken as a radius;
+- in the moons: the argument of periapsis taken with the node added, Kepler's equation's sign turned, the velocity at the mean
+  longitude's rate, the node's turn the wrong way, and the frame's node mirrored;
+- about a planet with moons: its centre on their side of the barycentre, its system's GM kept, its search not widened, a moon
+  patched once its sphere clears its radius, Laplace's sphere by the square root, a moon's top speed under Kepler's or its nearest
+  at its orbit's size, a moon not patched searched for all the same, and a porkchop to another moon priced at the Moon or solved
+  on the Earth's GM.
 
-Each of the 117 is caught by a named test or suite check, in 10.2 minutes in all. The one
+Each of the 133 is caught by a named test or suite check, in 11.7 minutes in all. The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

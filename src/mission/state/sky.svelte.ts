@@ -4,9 +4,11 @@
    ('ephemeris'), and is flown again once the next is here. The map view asks, among the planets, for the decades its plan and the
    instant on screen fall in (MapView); the browser suite holds what the page fetches to what the node build computes from the files. */
 import indexUrl from '../../../data/de440/index.json?url';
+import moonsUrl from '../../../data/moons.json?url';
 import { moonAt } from '../../lib/mission/ephem';
 import { solarSky } from '../../lib/mission/solar';
 import type { De440Decade, De440Index } from '../../lib/mission/de440';
+import type { MoonTable } from '../../lib/mission/moons';
 import type { Sky } from '../../lib/mission/sky';
 import type { SkyData } from '../workers/trip.worker';
 
@@ -27,6 +29,7 @@ class SolarStore {
   /** the sky the page flies plans in when the Sun's is chosen: the last built for what a plan asked (need) */
   sky = $state.raw<Sky<string> | null>(null);
   #index: Promise<De440Index> | null = null;
+  #moons: Promise<MoonTable> | null = null;
   #decades = new Map<number, Promise<De440Decade>>();
   #asked = 0;
   /** the decades each sky was built on, for the trip tools' worker, which builds the same sky from them */
@@ -46,13 +49,13 @@ class SolarStore {
   async ensure(from: number, to: number): Promise<Sky<string>> {
     this.status = 'loading';
     try {
-      const index = await this.#loadIndex();
+      const [index, table] = await Promise.all([this.#loadIndex(), this.#loadMoons()]);
       const years = index.decades.map(d => d.year).filter(y => Date.UTC(y + 10, 0, 1) > from && Date.UTC(y, 0, 1) <= to);
       if (!years.length) throw new Error('the planets’ ephemeris covers 2000 to 2100 only');
       const decades = await Promise.all(years.map(y => this.#decade(index, y)));
       this.status = 'ready';
-      const sky = solarSky(index, decades, moonAt);
-      this.#data.set(sky, { key: years.join(','), index, decades });
+      const sky = solarSky(index, decades, moonAt, table.moons);
+      this.#data.set(sky, { key: years.join(','), index, decades, moons: table.moons });
       return sky;
     } catch (e) {
       this.status = 'failed';
@@ -62,6 +65,16 @@ class SolarStore {
 
   /** what a sky this store built was built on (null for any other: the Earth and its Moon's) */
   dataOf(sky: Sky<string>): SkyData | null { return this.#data.get(sky) ?? null; }
+
+  /** the catalogue's moons (data/moons.json, 18 KB), with the index the first time */
+  #loadMoons(): Promise<MoonTable> {
+    if (!this.#moons) {
+      const p = bytes(moonsUrl).then(b => JSON.parse(new TextDecoder().decode(b)) as MoonTable);
+      p.catch(() => { if (this.#moons === p) this.#moons = null; });
+      this.#moons = p;
+    }
+    return this.#moons;
+  }
 
   #loadIndex(): Promise<De440Index> {
     if (!this.#index) {

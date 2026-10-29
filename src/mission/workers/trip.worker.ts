@@ -8,17 +8,19 @@ import { propagate } from '../../lib/mission/uv';
 import { moonAt } from '../../lib/mission/ephem';
 import { solarSky } from '../../lib/mission/solar';
 import type { De440Decade, De440Index } from '../../lib/mission/de440';
+import type { MoonRecord } from '../../lib/mission/moons';
 import type { Sky } from '../../lib/mission/sky';
 import type { PatchOptions, PlanNode, Start } from '../../lib/mission/patched';
 import type { State } from '../../lib/types';
 
-/** the planets' decades a sky is built on, and a key naming them (the worker keeps the last sky it built) */
-export interface SkyData { key: string; index: De440Index; decades: De440Decade[] }
+/** the planets' decades a sky is built on, the catalogue's moons, and a key naming them (the worker keeps the last sky it built) */
+export interface SkyData { key: string; index: De440Index; decades: De440Decade[]; moons: MoonRecord[] }
 interface Window { depFrom: number; depTo: number; nDep: number; tofFrom: number; tofTo: number; nTof: number }
 
 export type TripAsk =
-  /** from the craft's own orbit (state s at t, about a body of GM mu) to the Moon */
-  | ({ id: number; kind: 'moon'; s: State; t: number; mu: number; captureAlt: number } & Window)
+  /** from the craft's own orbit (state s at t, about a body of GM mu) to a child of that body: the Moon, or in the sky the decades
+   *  build, any of its children */
+  | ({ id: number; kind: 'child'; s: State; t: number; mu: number; captureAlt: number; child: string; sky: SkyData | null } & Window)
   /** from one body to another that goes round the same parent, in the sky the decades build */
   | ({ id: number; kind: 'planets'; sky: SkyData; from: string; to: string; park: { r: number; mu: number }; capture: { r: number; mu: number } } & Window)
   /** a node of the plan aimed at a periapsis (and an inclination) at a body */
@@ -43,16 +45,17 @@ export type TripAnswer =
 const ctx = self as unknown as { onmessage: ((e: MessageEvent<TripAsk>) => void) | null; postMessage(m: TripAnswer, transfer?: Transferable[]): void };
 let built: { key: string; sky: Sky<string> } | null = null;
 const skyOf = (d: SkyData): Sky<string> => {
-  if (built?.key !== d.key) built = { key: d.key, sky: solarSky(d.index, d.decades, moonAt) };
+  if (built?.key !== d.key) built = { key: d.key, sky: solarSky(d.index, d.decades, moonAt, d.moons) };
   return built.sky;
 };
 
 ctx.onmessage = e => {
   const a = e.data;
   try {
-    if (a.kind === 'moon') {
-      const g = porkchop({ craft: ms => propagate(a.s, (ms - a.t) / 1000, a.mu), moon: moonAt, depFrom: a.depFrom, depTo: a.depTo, nDep: a.nDep,
-        tofFrom: a.tofFrom, tofTo: a.tofTo, nTof: a.nTof, captureAlt: a.captureAlt });
+    if (a.kind === 'child') {
+      const sky = a.sky ? skyOf(a.sky) : null, C = sky?.bodies[a.child];
+      const g = porkchop({ craft: ms => propagate(a.s, (ms - a.t) / 1000, a.mu), moon: sky ? ms => sky.stateOf(a.child, ms) : moonAt, depFrom: a.depFrom, depTo: a.depTo, nDep: a.nDep,
+        tofFrom: a.tofFrom, tofTo: a.tofTo, nTof: a.nTof, captureAlt: a.captureAlt, mu: a.mu, body: C ? { mu: C.mu, R: C.R } : undefined });
       ctx.postMessage({ id: a.id, grid: { deps: g.deps, tofs: g.tofs, c3: null, dv1: g.dv1, vinf: g.vinf, capture: g.capture } },
         [g.dv1.buffer, g.vinf.buffer, g.capture.buffer]);
     } else if (a.kind === 'planets') {

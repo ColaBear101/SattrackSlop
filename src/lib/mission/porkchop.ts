@@ -29,6 +29,10 @@ export interface PorkchopInput {
   captureAlt: number;
   /** the sense of motion to keep (the craft's angular momentum); omitted, the craft's own at each departure */
   href?: Vec3;
+  /** the GM of the body the craft goes round (the Earth's unless given), and the GM and radius of the child it goes to (the Moon's
+   *  unless given: `moon` is then that child's place about the body) */
+  mu?: number;
+  body?: { mu: number; R: number };
 }
 
 export interface PorkchopGrid {
@@ -48,7 +52,8 @@ export function porkchop(p: PorkchopInput): PorkchopGrid {
   for (let j = 0; j < p.nTof; j++) tofs.push(p.tofFrom + (p.tofTo - p.tofFrom) * (p.nTof === 1 ? 0 : j / (p.nTof - 1)));
   const N = p.nDep * p.nTof;
   const dv1 = new Float64Array(N).fill(NaN), vinf = new Float64Array(N).fill(NaN), capture = new Float64Array(N).fill(NaN);
-  const rp = R_MOON + p.captureAlt, vc = Math.sqrt(GM_MOON / rp);
+  const T = p.body ?? { mu: GM_MOON, R: R_MOON }, mu = p.mu ?? GM_EARTH;
+  const rp = T.R + p.captureAlt, vc = Math.sqrt(T.mu / rp);
   let best: PorkchopGrid['best'] = null;
   for (let i = 0; i < p.nDep; i++) {
     const c = p.craft(deps[i]!);
@@ -57,12 +62,12 @@ export function porkchop(p: PorkchopInput): PorkchopGrid {
     for (let j = 0; j < p.nTof; j++) {
       const tArr = deps[i]! + tofs[j]! * 1000;
       const m = p.moon(tArr);
-      const sol = lambertAlong(c.r, m.r, tofs[j]!, GM_EARTH, href);
+      const sol = lambertAlong(c.r, m.r, tofs[j]!, mu, href);
       if (!sol) continue;
       const k = i * p.nTof + j;
       const d1 = norm(sub(sol.v1, c.v)) * 1000;
       const vi = norm(sub(sol.v2, m.v));
-      const cap = (Math.sqrt(vi * vi + 2 * GM_MOON / rp) - vc) * 1000;
+      const cap = (Math.sqrt(vi * vi + 2 * T.mu / rp) - vc) * 1000;
       dv1[k] = d1; vinf[k] = vi; capture[k] = cap;
       const total = d1 + cap;
       if (!best || total < best.total) best = { i, j, total };

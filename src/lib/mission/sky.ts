@@ -23,12 +23,13 @@ export interface Sky<Id extends string = BodyId> {
   span?: { from: number; to: number };
 }
 
-/** Each body's children (the bodies naming it as their parent), in the order of `bodies`: a sky's tree without its ephemeris. */
+/** Each body's children (the bodies naming it as their parent and patched, so searched for), in the order of `bodies`: a sky's tree
+ *  without its ephemeris. */
 export function childrenIn<Id extends string>(bodies: Readonly<Record<Id, MissionBody<Id>>>): Record<Id, MissionBody<Id>[]> {
   const ids = Object.keys(bodies) as Id[];
   const children = {} as Record<Id, MissionBody<Id>[]>;
   for (const id of ids) children[id] = [];
-  for (const id of ids) { const p = bodies[id].parent; if (p !== null && children[p]) children[p].push(bodies[id]); }
+  for (const id of ids) { const p = bodies[id].parent; if (p !== null && children[p] && bodies[id].patched !== false) children[p].push(bodies[id]); }
   return children;
 }
 
@@ -47,7 +48,7 @@ export function makeSky<Id extends string>(bodies: Readonly<Record<Id, MissionBo
       continue;
     }
     if (b.parent === null || !ids.includes(b.parent)) throw new Error(`sky: ${id}'s parent ${b.parent} is not in the sky`);
-    if (!b.search) throw new Error(`sky: ${id} has no search bounds, so its parent's arcs cannot look for it`);
+    if (!b.search && b.patched !== false) throw new Error(`sky: ${id} has no search bounds, so its parent's arcs cannot look for it`);
     if (b.frame === 'icrf' && bodies[b.parent].frame === 'mod') throw new Error(`sky: ${id}, in ICRF, sits inside ${b.parent}, in the mean equator of date`);
   }
   const children = childrenIn(bodies);

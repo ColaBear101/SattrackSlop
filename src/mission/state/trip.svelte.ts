@@ -116,8 +116,13 @@ class TripStore {
     const g = f.g, B = f.tr.sky.bodies[g.body]!, park = { r: elements(g.s0, B.mu).rp, mu: B.mu };
     let ask: TripAsk, sky: Sky<string> | null = null;
     if (T.kind === 'child') {
-      ask = { id: 0, kind: 'moon', s: g.s0, t: g.t0, mu: B.mu, captureAlt: this.alt, depFrom: g.t0, depTo: g.t0 + 2 * DAY, nDep: 96,
-        tofFrom: 2.5 * 86400, tofTo: 5.5 * 86400, nTof: 31 };
+      /* to the Moon: two days of departures and 2.5 to 5.5 days of flight; to another moon, a revolution of it and a fifth of
+         departures, and from a fifth to two-thirds of its period in flight */
+      const C = f.tr.sky.bodies[T.id]!, data = solar.dataOf(f.tr.sky);
+      const Tc = T.id === 'moon' ? null : 2 * Math.PI * Math.sqrt(elements(f.tr.sky.stateOf(C.id, g.t0), B.mu + C.mu).a ** 3 / (B.mu + C.mu));
+      sky = data ? f.tr.sky : null;
+      ask = { id: 0, kind: 'child', s: g.s0, t: g.t0, mu: B.mu, captureAlt: this.alt, child: T.id, sky: data, depFrom: g.t0, depTo: g.t0 + (Tc ? 1.2 * Tc * 1000 : 2 * DAY), nDep: 96,
+        tofFrom: Tc ? 0.2 * Tc : 2.5 * 86400, tofTo: Tc ? 0.66 * Tc : 5.5 * 86400, nTof: 31 };
     } else {
       /* a synodic period of departures and a fifth more (so the next window is whole in it), and from half to one and a half of
          Hohmann's time of flight, within the ephemeris */
@@ -185,7 +190,7 @@ class TripStore {
     const g = c.from, dep = c.deps[cell.i]!, tof = c.tofs[cell.j]!, arrive = dep + tof * 1000;
     if (c.kind === 'child') {
       /* to the Moon's centre, as the planner's first trips are: the aiming takes it off to the periselene asked */
-      const cs = propagate(g.s0, (dep - g.t0) / 1000, g.el.mu), m = moonAt(arrive);
+      const cs = propagate(g.s0, (dep - g.t0) / 1000, g.el.mu), m = c.sky ? c.sky.stateOf(c.to.id, arrive) : moonAt(arrive);
       const sol = cs ? lambertAlong(cs.r, m.r, tof, g.el.mu, cross(cs.r, cs.v)) : null;
       if (!cs || !sol) return null;
       const dv = dvComponents(nodeFrame(cs), sub(sol.v1, cs.v));

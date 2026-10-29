@@ -96,8 +96,11 @@ export interface MissionBody<Id extends string = BodyId> {
   floor: number;
   /** what the floor is: the top of an atmosphere (an arc down to it re-enters) or the ground (an arc down to it hits) */
   floorKind: 'atmosphere' | 'surface';
-  /** how its parent's arcs search for its sphere: every body but its sky's root has one */
+  /** how its parent's arcs search for its sphere: every body but its sky's root has one, but one not patched */
   search?: ChildSearch;
+  /** false for a body placed and drawn but never patched: its sphere is under twice its radius (Phobos, Deimos, Enceladus,
+   *  Miranda), so its pull is nowhere the craft's own; its parent's arcs do not look for it */
+  patched?: false;
 }
 
 /** the Moon is never nearer than this (its least perigee is about 356,400 km), so an orbit whose apoapsis stays below it

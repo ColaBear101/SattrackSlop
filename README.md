@@ -2795,6 +2795,80 @@ now, and after a node on a cruise about the Sun the panel says so.
 - a start moved to another decade asked the sky for places it does not have before that decade came: the planets now wait at the
   span's edge.
 
+##### A trip to another body
+
+The panel *A trip to another body* plans the way there in four steps, each a manoeuvre node like any other once it is in the plan.
+It leaves from the orbit the plan is on after its last node, and goes to a child of that orbit's body (the Moon, from the Earth)
+or, in the Sun's sky, to a body that goes round the same parent (a planet, from the Earth).
+
+**The windows.** A porkchop: for each departure date and time of flight, the Lambert transfer and what it costs, worked out in a Web
+Worker (`src/mission/workers/trip.worker.ts`, a check-deps layer of its own, `mworkers`, lib and shared only) so the page does not
+stop for it.
+- To the Moon, it is the planner's first porkchop: two days of departures from the craft's own orbit, 2.5 to 5.5 days of flight,
+  each cell's burn from where the craft is, and the capture there.
+- To a planet (`transferPorkchop` in `porkchop.ts`), it runs between the two bodies about their parent, over a synodic period and a
+  fifth of departures (so the next window is whole in it), and from half to one and a half of Hohmann's time of flight, within the
+  ephemeris. Each cell's C3 is the square of the departure's excess speed. From a circular parking orbit of radius r the burn is
+  √(v∞² + 2μ/r) − √(μ/r), and the capture into a circle at the periapsis asked is the same formula at the far end. The grid,
+  120 × 60, takes 20 to 70 ms.
+- The plot is shaded in one hue, the cheapest strongest, out to twice the least C3 (or half as much again of the least burns), and
+  past that faintest. The cheapest windows are listed beside it as a table.
+
+  To a planet the windows are listed by the burn from the craft's own orbit, since a way out far from its plane turns the plane
+  too. From the page's 300 km, 28.5° circle in late 2026, the 2028 window, the least C3 of the two (9.00 km²/s² against 9.22),
+  costs 11,495 m/s, because its way out lies far out of that orbit's plane. The 2026 window costs 3,601 m/s. The panel names the
+  orbit of the same inclination that would hold the way out (its ascending node), which the craft panel's own orbit can be set to.
+
+**The departure** (`src/lib/mission/trip.ts`).
+- A hyperbola that leaves along Ŝ at v∞ has its periapsis ν∞ = arccos(−1/e) behind the asymptote, e = 1 + r·v∞²/μ. So the burn
+  point is where the parking orbit's radius makes that angle with Ŝ. The hyperbola's plane is the one through that radius and Ŝ,
+  and the burn gives its periapsis speed in that plane: along the orbit when the orbit's plane holds Ŝ, with a turn of the plane
+  when it is a little out of it.
+- No point will do when Ŝ is more than 180° − ν∞ out of the plane (about 30° at 3 km/s from 300 km). The burn is then along the
+  orbit where the radius comes nearest, and the panel says how far off the way out is.
+- Of the passes of that point, the burn takes the one whose hyperbola reaches the sphere's edge when the transfer, leaving the
+  centre on its date, would be there: half a day after the transfer's date for the Earth, as a hyperbola outruns a straight line
+  at v∞.
+
+Given the transfer's own v∞, a cruise to Mars missed it by 4.4 million km. Patched at a sphere of finite size, the hyperbola keeps
+some speed over v∞ there (3.14 km/s at the Earth's sphere for 3.0 at infinity), and the transfer leaves from the edge, days
+later. So the excess velocity asked of the burn is corrected by what the craft has at the edge against what a Lambert transfer
+from there needs, round by round, each about eight times closer, to 0.06 mm/s (`departureTo`).
+The transfer is also sent at the right point:
+- Aimed at the planet's centre, the craft comes in straight down. The periapsis then grows only as the square of the miss, so
+  an aim solved from there cannot start: the first trial of this check stalled 14 km short after 191 flights.
+- So the transfer is sent off the centre in the B-plane by the impact parameter of the periapsis asked, on the side that goes
+  round the way the transfer does (`arrivalPoint`). It then arrives 70 to 102 km from the periapsis asked, for 300 km to 5,000 km.
+
+**The aiming, the insertion, the visits.**
+- `aimAt` and `insertionAt` (`target.ts`) are the Moon's aiming and insertion with the body as a parameter. The Moon's calls are
+  the same arithmetic, and the planner's gate holds them to their record.
+- A trip that does not enter the body's sphere is aimed in by its closest approach. Aimed at a 300 km periapsis above Mars, the
+  departure converges in 8 to 15 flights of the plan (20 to 90 ms, in the worker).
+- Each visit of the plan is read out (`visits`): its periapsis, the excess speed in and out (one for an unpowered flyby), the
+  angle it turns the craft's course (2·arcsin(1/e) for one arc), and the orbit about the parent after it.
+
+**An Earth–Mars Hohmann transfer against the closed form** (`verify-mission.js`, section 5). On a sky made for it, the Earth and
+Mars on circles of 1 and 1.524 AU in one plane, the closed form says 258.9 days, v∞ 2.946 km/s out and 2.650 in, burns of 3,590.3
+and 2,091.9 m/s from and to 300 km circles. Flown:
+- The porkchop's least C3 is Hohmann's, 8.6793 km²/s², 0.25 days of flight off (its grid's step) and on the window's day.
+- The departure from a parking orbit in that plane is along it.
+- Aimed at a 300 km periapsis above Mars in 59 flights, the departure is 3,549.6 m/s and the capture 2,077.2 m/s. They are 40.7
+  and 14.7 m/s under the textbook's: patched conics credit the planet's potential at the sphere's edge, 2μ/r_soi. With that
+  term the closed form gives 3,552.2 and 2,078.4 m/s, 2.6 and 1.2 m/s from what is flown.
+- The cruise is 1.00017 × 1.52395 AU, and it takes 0.8 days less than half its period from the burn to Mars's periapsis.
+
+The suite holds these to the envelope measured, plus 20 %.
+
+In the page, from its 300 km, 28.5° circle in the Earth and Moon's sky, the trip to the Moon departs at 3.9 km/s. That is more than
+the 3.1 km/s from a circle in the Moon's plane: that circle is out of it, and the porkchop reckons from the craft's own orbit. Aimed
+at 100 km in 33 flights, it inserts at 0.80 km/s.
+
+Not yet built:
+- a free return;
+- the orbit wanted about the Sun or a planet;
+- the moons of the other planets (the catalogue's milestone).
+
 ##### What patched conics cost, measured
 
 KSP's model is a model. `verification/suites/verify-mission.js` flies the same trips again with a numerical integration of the
@@ -2822,7 +2896,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
 
 ##### What is checked
 
-`tests/mission/` (141 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (152 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -2870,9 +2944,21 @@ drag, and the planner does not. The suite holds each of these inside its measure
   the root's own arcs turned into ICRF, the leg after the Earth's sphere chained at −E(t₁), a lunar orbit about the Moon as the
   craft arrives until the clock is there, and a planet met on the way where it will be. About the Sun an inclination is to the
   ecliptic of J2000: the Earth's own path lies in it, and Mars's is 1.85° out of it (`solar-sky.test.ts`).
+- **A trip to another body** (`tests/mission/trip.test.ts`):
+  - the departure from a parking orbit leaves exactly along the excess velocity asked (200 seeded ways out within the plane's
+    reach, to 10⁻⁹ rad and 10⁻⁹ of the speed); it is a burn along the orbit of √(v∞² + 2μ/r) − √(μ/r) when the plane holds the
+    way out; out of reach, the burn is along the orbit and says how far off; it is given at a pass of the burn point, half a
+    revolution at most from the right one;
+  - corrected at the sphere's edge, a cruise in the 2028-29 window meets Mars, where one for the transfer's own v∞ passes
+    millions of km off; sent at the arrival point, it comes within 125 km of the periapsis asked, round Mars the way the
+    transfer goes, and is aimed in within twelve flights;
+  - on circles in one plane, the porkchop's least C3 is Hohmann's, at its time of flight;
+  - at Mars: a periapsis and a polar arrival aimed in its B-plane, where cos i = cos θ · sin δ; an insertion into a circle or
+    the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
+    by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (77 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures and the
-  view among the planets as a reader would:
+  In a browser, `verify-mission-ui.js` (89 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  view among the planets and a trip to another body as a reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
   - nodes added, typed, held by their handles, put on the orbit by a click and slid along it;
@@ -2895,6 +2981,13 @@ drag, and the planner does not. The suite holds each of these inside its measure
       its vertex, it was 2.2 px off);
     - Jupiter at the centre for forty frames of ×10M; the orbit wanted not offered about the Sun; a start before 2000 not flown;
       and back to the Earth and Moon;
+  - a trip to another body:
+    - to the Moon: the porkchop from the craft's own orbit, its cheapest cell chosen, a cell chosen by a click and moved by the
+      arrow keys; the departure the cell said put in; aimed at a 100 km periselene in the worker; inserted into a 100 km circle
+      at 0.8 km/s; the visit's readout;
+    - to Mars: the porkchop over a synodic period and a fifth, its windows listed by the burn from the craft's own orbit; the
+      departure put in, the plan reaching Mars's sphere, and "Mars on arrival" drawn there; aimed at a 300 km periapsis; the
+      flyby's readout (its excess speed in and out one, its turn, the orbit about the Sun after); inserted into a 300 km circle;
   - nothing fetched from anyone else.
 - **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
@@ -2923,7 +3016,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 106 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 118 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -2948,9 +3041,14 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   the backward spinners given the IAU's north, the Earth taken for the barycentre, and a plan flown past the decades loaded;
 - in the drawing: a transfer into the Moon's sphere taken for a closed orbit, a lunar orbit drawn about the Moon now before the
   craft gets there, the legs outside the view's tree chained one by one, an arc about the Earth or the Moon's place left in the
-  mean equator among the planets, the ecliptic's pole mirrored, and inclinations about the Sun read to the Earth's equator.
+  mean equator among the planets, the ecliptic's pole mirrored, and inclinations about the Sun read to the Earth's equator;
+- on a trip: the departure's burn point on the wrong side of the asymptote, its periapsis speed without the 2 in 2μ/r, the pass
+  nearest the transfer's own date, the excess velocity never corrected at the sphere's edge, a transfer sent through the planet's
+  centre or round it the wrong way, a visit's turn read off one asymptote, the orbit after a flyby read off the flyby, C3 taken as
+  the speed, the parking orbit's speed added to its departure burn, a miss measured from the centre, and an insertion's apoapsis
+  height taken as a radius.
 
-Each of the 105 is caught by a named test or suite check, in 9.2 minutes in all. The one
+Each of the 117 is caught by a named test or suite check, in 10.2 minutes in all. The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

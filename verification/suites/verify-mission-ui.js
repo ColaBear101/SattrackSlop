@@ -588,7 +588,102 @@ function flyby(start, horizonMs) {
       `${L.root}: ${L.segs}`);
   }
 
-  console.log('\n11. the page');
+  console.log('\n11. a trip to another body');
+  {
+    /* afresh, in the Earth and Moon's sky: the page's 300 km circle */
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+    await page.waitForTimeout(600);
+    const T = () => page.evaluate(() => {
+      const m = window.__mission, tr = m.plan.trajectory, t = m.trip;
+      const arc = g => g ? { body: g.body, end: g.end, pe: g.el.rp, ap: g.el.ra } : null;
+      return {
+        nodes: m.plan.nodes.map(n => ({ id: n.id, dv: Math.hypot(n.dv.p, n.dv.n, n.dv.r) })), segs: tr ? tr.segments.map(g => g.body + ':' + g.end) : [],
+        last: tr ? arc(tr.segments[tr.segments.length - 1]) : null, moon: tr ? arc(tr.segments.find(g => g.body === 'moon')) : null,
+        mars: tr ? arc(tr.segments.find(g => g.body === 'mars')) : null, aimed: t.aimed, refusal: t.refusal, cell: t.cell,
+        best: t.chop && t.chop.best, n: t.chop ? [t.chop.deps.length, t.chop.tofs.length] : null, insId: t.insId, horizon: m.plan.horizonDays,
+        R: m.solar.sky ? m.solar.sky.bodies.mars.R : null
+      };
+    });
+    const settle = () => page.waitForFunction(() => !window.__mission.trip.busy, null, { timeout: 60000 });
+    const figure = (s, what) => num((s.match(new RegExp(what + ' ([\\d,.]+)')) || [])[1]);
+
+    await page.click('#mvtrip-find');
+    await page.waitForFunction(() => !!window.__mission.trip.chop, null, { timeout: 30000 });
+    await settle();
+    let S = await T();
+    const cell1 = await text('#mvtrip-cell'), rows = await page.locator('#mvtrip-windows tbody tr').count();
+    chk('to the Moon: the porkchop of its windows from the craft\'s own orbit, the cheapest chosen, its figures shown and five windows listed',
+      S.best && S.cell && S.cell.i === S.best.i && S.cell.j === S.best.j && figure(cell1, 'departure') > 3000 && rows === 5, cell1.replace(/\s+/g, ' '));
+    /* a click on the plot chooses the cell under it, and the arrow keys move it */
+    {
+      const b = await page.locator('#mvtrip-chop').boundingBox(), [nD, nT] = S.n;
+      await page.mouse.click(b.x + b.width * (10.5 / nD), b.y + b.height * (1 - 4.5 / nT));
+      const a = (await T()).cell;
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowUp');
+      const c2 = (await T()).cell;
+      await page.keyboard.press('Home');
+      const home = (await T()).cell;
+      chk('a click on the porkchop chooses the cell under it; the arrow keys move it, and Home goes back to the cheapest',
+        a.i === 10 && a.j === 4 && c2.i === 11 && c2.j === 5 && home.i === S.best.i && home.j === S.best.j, JSON.stringify([a, c2, home]));
+    }
+    await page.click('#mvtrip-use');
+    await page.waitForTimeout(300);
+    S = await T();
+    chk('its departure put into the plan: the burn the cell said, and the plan reaches the Moon',
+      S.nodes.length === 1 && Math.abs(S.nodes[0].dv - figure(cell1, 'departure')) <= 1 && S.segs.includes('earth:soi-in'), `${Math.round(S.nodes[0].dv)} m/s; ${S.segs.join(' ')}`);
+    await page.click('#mvtrip-aim');
+    await page.waitForFunction(() => !!window.__mission.trip.aimed, null, { timeout: 60000 });
+    await settle();
+    S = await T();
+    chk('aimed at a 100 km periselene, in the worker', S.aimed.converged && Math.abs(S.moon.pe - R_MOON - 100) <= 1, `${(S.moon.pe - R_MOON).toFixed(2)} km in ${S.aimed.flights} flights`);
+    await page.click('#mvtrip-insert');
+    await page.waitForTimeout(300);
+    S = await T();
+    const loi = S.nodes.find(x => x.id === S.insId), vis1 = await text('#mvtrip-visits');
+    chk('and inserted there into a 100 km circle, at the 0.8 to 0.9 km/s the README quotes',
+      S.last.body === 'moon' && Math.abs(S.last.pe - R_MOON - 100) <= 1 && Math.abs(S.last.ap - R_MOON - 100) <= 1 && ['0.8', '0.9'].includes((loi.dv / 1000).toFixed(1)), `${Math.round(loi.dv)} m/s`);
+    chk('the visit says when and how high the craft passes, how fast it came in, and that it stays', /Moon, T\+.*periapsis 100 km/.test(vis1) && /km\/s in; captured/.test(vis1), vis1.replace(/\s+/g, ' '));
+
+    /* among the planets: Mars, from the same 300 km circle */
+    await page.evaluate(() => { window.__mission.plan.clear(); window.__mission.trip.forget(); });
+    await page.getByRole('group', { name: 'Bodies' }).getByRole('button', { name: 'Solar system' }).click();
+    await page.waitForFunction(() => !!window.__mission.solar.sky && !!window.__mission.plan.trajectory, null, { timeout: 20000 });
+    await page.selectOption('#mvtrip-to', 'mars');
+    await page.waitForTimeout(150);
+    await page.click('#mvtrip-find');
+    await page.waitForFunction(() => window.__mission.trip.chop && window.__mission.trip.chop.to.id === 'mars', null, { timeout: 60000 });
+    await settle();
+    const totals = await page.locator('#mvtrip-windows tbody tr td:last-child').allInnerTexts();
+    const span = await page.evaluate(() => { const c = window.__mission.trip.chop; return (c.deps[c.deps.length - 1] - c.deps[0]) / 86400e3; });
+    chk('to Mars: the porkchop over a synodic period and a fifth, its windows listed by the burn from the craft\'s own orbit, with the capture',
+      totals.length === 5 && totals.map(num).every((x, k, a) => !k || x >= a[k - 1]) && span > 1.15 * 779.9 && span < 1.25 * 779.9, `${span.toFixed(0)} days; ${totals.join(', ')}`);
+    await page.click('#mvtrip-use');
+    await page.waitForTimeout(600);
+    S = await T();
+    chk('its departure put in: the plan leaves the Earth\'s sphere, crosses to Mars\'s and is flown long enough to arrive',
+      S.segs.includes('earth:soi-out') && S.segs.includes('sun:soi-in') && !!S.mars && S.horizon >= 365.25, S.segs.join(' '));
+    await page.selectOption('#mvfocus', 'sun');
+    await page.waitForTimeout(500);
+    const ghost = await page.evaluate(() => { const g = window.__mission.scene.testPoints().ghosts.find(x => x.body === 'mars'); const l = [...document.querySelectorAll('.mlabel-ghost')].map(e => e.textContent); return { shown: !!g && g.shown, label: l.find(x => /^Mars/.test(x)) || '' }; });
+    chk('Mars drawn where it will be when the craft gets there, "Mars on arrival", with the time into the plan', ghost.shown && /^Mars on arrival · T\+\d+ d/.test(ghost.label), ghost.label);
+    await page.click('#mvtrip-aim');
+    await page.waitForFunction(() => !!window.__mission.trip.aimed, null, { timeout: 120000 });
+    await settle();
+    S = await T();
+    const vis2 = await text('#mvtrip-visits'), sp = vis2.match(/v∞ ([\d.]+) km\/s in, ([\d.]+) out/);
+    chk('aimed at a 300 km periapsis above Mars, in the worker', S.aimed.converged && Math.abs(S.mars.pe - S.R - 300) <= 1, `${(S.mars.pe - S.R).toFixed(2)} km in ${S.aimed.flights} flights`);
+    chk('the flyby says its periapsis, its excess speed in and out (one), the turn of its course, and the orbit about the Sun after',
+      /Mars, T\+.*periapsis 300 km/.test(vis2) && sp && sp[1] === sp[2] && /course turned \d+\.\d°/.test(vis2) && /then about the Sun: [\d.]+ AU × [\d.]+ AU/.test(vis2), vis2.replace(/\s+/g, ' '));
+    await page.click('#mvtrip-insert');
+    await page.waitForTimeout(500);
+    S = await T();
+    chk('and inserted into a 300 km circle about Mars', S.last.body === 'mars' && Math.abs(S.last.pe - S.R - 300) <= 1 && Math.abs(S.last.ap - S.R - 300) <= 1,
+      `${(S.last.pe - S.R).toFixed(1)} x ${(S.last.ap - S.R).toFixed(1)} km`);
+  }
+
+  console.log('\n12. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

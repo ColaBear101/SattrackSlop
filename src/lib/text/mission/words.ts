@@ -298,6 +298,77 @@ export const TARGET_LABELS = {
   tilt: (deg: number) => `i ${deg.toFixed(1)}°`
 } as const;
 
+/* ---- a trip to another body (the porkchop, the departure, the aiming, the insertion, the visits) ---------------------------------- */
+export const TRIP = 'A trip to another body';
+export const TRIP_HINT = 'Pick a body and find the windows: each cell of the porkchop is a departure date and a time of flight, ' +
+  'shaded by what it costs, the cheapest strongest. Choose one, put its departure into the plan, aim it at the periapsis you want there, ' +
+  'and insert into orbit at it: each is a manoeuvre node like any other, to drag or type.';
+export const TRIP_TO = 'Go to';
+export const TRIP_FIELDS = {
+  alt: { label: 'Periapsis there', unit: 'km' },
+  incl: { label: 'Inclination to its equator', unit: '°', blank: 'any' },
+  apo: { label: 'Insert with apoapsis', unit: 'km', blank: 'a circle' }
+} as const;
+export const TRIP_PLANETS = 'Choose Solar system above the view to go to a planet as well.';
+export const TRIP_FIND = 'Find the windows';
+export const TRIP_FINDING = 'Working out the windows…';
+export const TRIP_COLOUR = { label: 'Shade by', c3: 'C3', total: 'Departure + capture' } as const;
+export const TRIP_AXES = { dep: 'Departure date', tof: 'Time of flight' } as const;
+/** the porkchop's scale's two ends: the cheapest cell, and the cap past which every cell is shaded as faintly */
+export const TRIP_SCALE = { cheap: (v: string) => `${v} cheapest`, dear: (v: string) => `${v} and more` } as const;
+export const TRIP_CHOP_LABEL = 'Porkchop plot: departure date across, time of flight up, shaded by cost. Arrow keys move the chosen cell.';
+export const TRIP_WINDOWS = 'The cheapest windows';
+export const TRIP_COLS = { dep: 'Departs', tof: 'Flight', c3: 'C3', real: 'From this orbit', total: 'With capture' } as const;
+/** the windows to a planet are listed by the burn from the craft's own orbit, which turns its plane where the way out leaves it */
+export const TRIP_WINDOWS_NOTE = 'Listed by the burn from the craft’s own orbit, which turns its plane too where the way out leaves it; the shading is from an orbit in the way out’s plane.';
+export const TRIP_CELL = 'Chosen';
+/** a cell's figures: when it leaves and arrives, and what it costs (C3 between planets, the burns, the excess speed at arrival) */
+export const tripCell = (o: { dep: string; tof: string; arrive: string; c3: string | null; dv1: string; vinf: string; capture: string; total: string }): string =>
+  `Departs ${o.dep}, ${o.tof} of flight, arrives ${o.arrive}\n` + (o.c3 ? `C3 ${o.c3} km²/s², ` : '') +
+  `departure ${o.dv1} m/s\narrival v∞ ${o.vinf} km/s, capture ${o.capture} m/s, total ${o.total} m/s`;
+/** the departure put into the plan: its burn and when */
+export const tripDeparted = (dv: string, when: string) => `Departure: ${dv} m/s at ${when}.`;
+export const TRIP_USE = 'Put in the departure';
+export const TRIP_USE_TITLE = 'Add the departure burn for the chosen cell as a node (in place of the trip’s last), and fly the plan far enough to arrive';
+/** what the departure put in costs, and why it costs more than an orbit in the right plane would */
+export const tripPlane = (deg: string, normal: string) => `The way out is ${deg}° out of the parking orbit’s plane: ${normal} m/s of the burn ` +
+  'turns it. From an orbit in that plane the burn is along the orbit, and cheaper.';
+/** the orbit that would hold the way out: the parking orbit's own inclination, with its ascending node moved; or, when no node will
+ *  do, the least inclination that can (the way out's declination) */
+export const tripHold = (i: string, node: string | null) => node !== null
+  ? `An orbit at ${i}° with its ascending node at ${node}° holds it (your own orbit, in the craft panel).`
+  : `No orbit at this inclination holds it: one inclined at least ${i}° can (your own orbit, in the craft panel).`;
+export const tripOff = (deg: string) => `No point of the parking orbit leaves along the way out: the burn is along the orbit where it comes ` +
+  `nearest, ${deg}° off it, and aiming takes up what it can.`;
+export const tripAim = (name: string) => `Aim at ${name}`;
+export const TRIP_AIM_TITLE = 'Work the departure burn so the craft passes the body at the periapsis (and inclination) asked';
+export const TRIP_AIMING = 'Aiming…';
+export const TRIP_AIMED = {
+  ok: (alt: string, flights: number) => `Aimed: periapsis ${alt} km (${flights} flights of the plan).`,
+  short: (flights: number) => `Not reached after ${flights} flights of the plan: the departure is as near as it came.`,
+  reach: (lo: string, hi: string) => `This approach cannot give that inclination: only ${lo}° to ${hi}° to the equator.`
+} as const;
+export const TRIP_INSERT = 'Insert into orbit';
+export const TRIP_INSERT_TITLE = 'Add the burn at the periapsis that captures the craft there (in place of the trip’s last)';
+export const TRIP_REFUSALS = {
+  'no-orbit': 'The plan has no closed orbit after its last node to leave from.',
+  'no-cell': 'Find the windows and choose a cell first.',
+  'no-departure': 'No departure from this orbit reaches that cell; put one in first.',
+  'no-arrival': 'The plan does not reach the body yet: aim the departure at it first.',
+  beyond: 'The planets’ ephemeris ends in 2100, before a transfer there could arrive.',
+  failed: 'That could not be worked out; try again.'
+} as const;
+export const VISITS = 'Each visit';
+/** a visit's readout: where the craft passes, how fast it comes and goes, how far its course is turned, and the orbit after */
+export const VISIT = {
+  pass: (name: string, when: string, alt: string) => `${name}, ${when}: periapsis ${alt} km`,
+  impact: (name: string, when: string) => `${name}, ${when}: hits it`,
+  speeds: (vin: string, vout: string | null) => vout ? `v∞ ${vin} km/s in, ${vout} out` : `v∞ ${vin} km/s in; captured`,
+  captured: 'captured from the start',
+  turn: (deg: string) => `course turned ${deg}°`,
+  after: (about: string, pe: string, ap: string) => `then about ${about}: ${pe} × ${ap}`
+} as const;
+
 /* ---- time ------------------------------------------------------------------------------------------------------------------ */
 export const TIME = 'Time';
 export const PLAY = 'Play';

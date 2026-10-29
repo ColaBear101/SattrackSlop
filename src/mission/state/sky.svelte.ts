@@ -8,6 +8,7 @@ import { moonAt } from '../../lib/mission/ephem';
 import { solarSky } from '../../lib/mission/solar';
 import type { De440Decade, De440Index } from '../../lib/mission/de440';
 import type { Sky } from '../../lib/mission/sky';
+import type { SkyData } from '../workers/trip.worker';
 
 /** every decade's file, by its path here, as the build emits it (ten files of about 490 KB, fetched one at a time when needed) */
 const FILES = import.meta.glob('../../../data/de440/*.bin', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
@@ -28,6 +29,8 @@ class SolarStore {
   #index: Promise<De440Index> | null = null;
   #decades = new Map<number, Promise<De440Decade>>();
   #asked = 0;
+  /** the decades each sky was built on, for the trip tools' worker, which builds the same sky from them */
+  #data = new WeakMap<Sky<string>, SkyData>();
 
   /** The sky for a plan from `from` to `to` (UTC ms): kept if the one built covers them (or all the ephemeris there is), else built
    *  again on the decades they need. Only the last asked is kept, so a horizon changed twice keeps the second. */
@@ -48,12 +51,17 @@ class SolarStore {
       if (!years.length) throw new Error('the planets’ ephemeris covers 2000 to 2100 only');
       const decades = await Promise.all(years.map(y => this.#decade(index, y)));
       this.status = 'ready';
-      return solarSky(index, decades, moonAt);
+      const sky = solarSky(index, decades, moonAt);
+      this.#data.set(sky, { key: years.join(','), index, decades });
+      return sky;
     } catch (e) {
       this.status = 'failed';
       throw e;
     }
   }
+
+  /** what a sky this store built was built on (null for any other: the Earth and its Moon's) */
+  dataOf(sky: Sky<string>): SkyData | null { return this.#data.get(sky) ?? null; }
 
   #loadIndex(): Promise<De440Index> {
     if (!this.#index) {

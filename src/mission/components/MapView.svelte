@@ -10,6 +10,7 @@
   import { FIRST, LAST, solar } from '../state/sky.svelte';
   import { DAY } from '../state/plan.svelte';
   import { target } from '../state/target.svelte';
+  import { trip } from '../state/trip.svelte';
   import { dvMag } from '../../lib/mission/node';
   import { BODIES } from '../../lib/mission/bodies';
   import { geometry, transferPath } from '../../lib/mission/wanted';
@@ -60,7 +61,7 @@
     /* the browser tests' way in, only when they ask for it before the page loads (as the console's __GT_TEST__) */
     const w = window as unknown as { __MISSION_TEST__?: boolean; __mission?: unknown };
     if (w.__MISSION_TEST__) {
-      w.__mission = { scene, plan, clock, target, view, solar };
+      w.__mission = { scene, plan, clock, target, view, solar, trip };
     }
     const mo = new MutationObserver(() => scene?.setColors(colors()));
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

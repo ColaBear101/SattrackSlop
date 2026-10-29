@@ -1,0 +1,73 @@
+/* The trip tools' heavy work, off the page's thread: a porkchop (thousands of Lambert solutions) and an aiming (tens or hundreds of
+   flights of the whole plan). Everything comes as data, the planets' decades of DE440 among them: the worker builds the same sky
+   about the Sun on them that the page flies plans in, so a burn it aims flies on the page as it did here. Each ask is answered
+   with its id. */
+import { porkchop, transferPorkchop } from '../../lib/mission/porkchop';
+import { aimAt } from '../../lib/mission/target';
+import { propagate } from '../../lib/mission/uv';
+import { moonAt } from '../../lib/mission/ephem';
+import { solarSky } from '../../lib/mission/solar';
+import type { De440Decade, De440Index } from '../../lib/mission/de440';
+import type { Sky } from '../../lib/mission/sky';
+import type { PatchOptions, PlanNode, Start } from '../../lib/mission/patched';
+import type { State } from '../../lib/types';
+
+/** the planets' decades a sky is built on, and a key naming them (the worker keeps the last sky it built) */
+export interface SkyData { key: string; index: De440Index; decades: De440Decade[] }
+interface Window { depFrom: number; depTo: number; nDep: number; tofFrom: number; tofTo: number; nTof: number }
+
+export type TripAsk =
+  /** from the craft's own orbit (state s at t, about a body of GM mu) to the Moon */
+  | ({ id: number; kind: 'moon'; s: State; t: number; mu: number; captureAlt: number } & Window)
+  /** from one body to another that goes round the same parent, in the sky the decades build */
+  | ({ id: number; kind: 'planets'; sky: SkyData; from: string; to: string; park: { r: number; mu: number }; capture: { r: number; mu: number } } & Window)
+  /** a node of the plan aimed at a periapsis (and an inclination) at a body */
+  | { id: number; kind: 'aim'; sky: SkyData | null; start: Start<string>; nodes: PlanNode[]; idx: number; body: string; periAlt: number;
+      incl: number | null; horizonMs: number; maxSegments: number; maxFlights: number };
+
+export interface TripGrid {
+  deps: number[];
+  tofs: number[];
+  /** the cell's figures, row-major (departure × time of flight): C3 km²/s² (planets only), the departure burn m/s, the arrival's
+   *  excess speed km/s, the capture m/s */
+  c3: Float64Array | null;
+  dv1: Float64Array;
+  vinf: Float64Array;
+  capture: Float64Array;
+}
+export type TripAnswer =
+  | { id: number; grid: TripGrid }
+  | { id: number; aim: { nodes: PlanNode[]; converged: boolean; flights: number; unreachable: boolean; reach: [number, number] | null } }
+  | { id: number; error: string };
+
+const ctx = self as unknown as { onmessage: ((e: MessageEvent<TripAsk>) => void) | null; postMessage(m: TripAnswer, transfer?: Transferable[]): void };
+let built: { key: string; sky: Sky<string> } | null = null;
+const skyOf = (d: SkyData): Sky<string> => {
+  if (built?.key !== d.key) built = { key: d.key, sky: solarSky(d.index, d.decades, moonAt) };
+  return built.sky;
+};
+
+ctx.onmessage = e => {
+  const a = e.data;
+  try {
+    if (a.kind === 'moon') {
+      const g = porkchop({ craft: ms => propagate(a.s, (ms - a.t) / 1000, a.mu), moon: moonAt, depFrom: a.depFrom, depTo: a.depTo, nDep: a.nDep,
+        tofFrom: a.tofFrom, tofTo: a.tofTo, nTof: a.nTof, captureAlt: a.captureAlt });
+      ctx.postMessage({ id: a.id, grid: { deps: g.deps, tofs: g.tofs, c3: null, dv1: g.dv1, vinf: g.vinf, capture: g.capture } },
+        [g.dv1.buffer, g.vinf.buffer, g.capture.buffer]);
+    } else if (a.kind === 'planets') {
+      const sky = skyOf(a.sky), parent = sky.bodies[a.from]!.parent!;
+      const g = transferPorkchop({ from: ms => sky.stateOf(a.from, ms), to: ms => sky.stateOf(a.to, ms), mu: sky.bodies[parent]!.mu,
+        depFrom: a.depFrom, depTo: a.depTo, nDep: a.nDep, tofFrom: a.tofFrom, tofTo: a.tofTo, nTof: a.nTof, park: a.park, capture: a.capture });
+      ctx.postMessage({ id: a.id, grid: { deps: g.deps, tofs: g.tofs, c3: g.c3, dv1: g.dv1, vinf: g.vinf, capture: g.capture } },
+        [g.c3.buffer, g.dv1.buffer, g.vinf.buffer, g.capture.buffer]);
+    } else {
+      const opts = (a.sky ? { horizonMs: a.horizonMs, maxSegments: a.maxSegments, sky: skyOf(a.sky) }
+        : { horizonMs: a.horizonMs, maxSegments: a.maxSegments, moon: moonAt }) as PatchOptions<string>;
+      const r = aimAt(a.start, a.nodes, a.idx, a.body, a.periAlt, a.incl ?? undefined, opts, undefined, a.maxFlights);
+      ctx.postMessage({ id: a.id, aim: { nodes: r.nodes, converged: r.converged, flights: r.flights ?? 0, unreachable: !!r.unreachable, reach: r.reach ?? null } });
+    }
+  } catch (err) {
+    ctx.postMessage({ id: a.id, error: err instanceof Error ? err.message : String(err) });
+  }
+};

@@ -9,7 +9,7 @@
    finite-difference derivatives and Levenberg's damping: a TLI's periselene moves thousands of kilometres for a metre a
    second, so an undamped step overshoots. It stops when every residual is inside its tolerance, or says it could not. */
 import type { State, Vec3 } from '../types';
-import { MOON, R_EARTH, R_MOON, type BodyId } from './bodies';
+import { MOON, R_EARTH, type BodyId, type MissionBody } from './bodies';
 import { elements, timeBetween, nuOfDirection, stateAt, type Elements } from './conic';
 import { propagate } from './uv';
 import { nodeFrame, dvComponents, type Dv } from './node';
@@ -89,11 +89,12 @@ export function matchPlane(s: State, t: number, mu: number, target: Vec3, farthe
   return { t: c.t, s: c.s, dv: dvComponents(nodeFrame(c.s), sub(best!.v, c.s.v)) };
 }
 
-/** Lunar orbit insertion at the first Moon arc's periselene: capture into an orbit with that periselene and the
- *  aposelene asked (omitted: circular). Null when the trajectory never reaches the Moon. */
-export function lunarInsertion(tr: Trajectory, aposeleneAlt?: number): Placed | null {
-  const g = tr.segments.find(x => x.body === 'moon');
+/** Orbit insertion at the periapsis of the first arc about `body`: capture into an orbit with that periapsis and the apoapsis
+ *  height asked (omitted: circular). Null when the trajectory never reaches the body, or meets it before its periapsis. */
+export function insertionAt<Id extends string = BodyId>(tr: Trajectory<Id>, body: Id, apoAlt?: number): Placed | null {
+  const g = tr.segments.find(x => x.body === body);
   if (!g) return null;
+  const B = tr.sky.bodies[body];
   const el = g.el;
   const dt = el.e < 1 ? timeBetween(el, el.nu, 0) : el.nu < 0 ? timeBetween(el, el.nu, 0) : NaN;
   if (!isFinite(dt)) return null;
@@ -101,11 +102,15 @@ export function lunarInsertion(tr: Trajectory, aposeleneAlt?: number): Placed | 
   if (t > g.t1 && g.end !== 'impact') return null;
   const s = stateAt(el, 0);
   const rp = el.rp;
-  if (!(rp > R_MOON)) return null;
-  const ra = aposeleneAlt === undefined ? rp : Math.max(rp, R_MOON + aposeleneAlt);
-  const v = norm(s.v), want = Math.sqrt(MOON.mu * (2 / rp - 2 / (rp + ra)));
+  if (!(rp > B.R)) return null;
+  const ra = apoAlt === undefined ? rp : Math.max(rp, B.R + apoAlt);
+  const v = norm(s.v), want = Math.sqrt(B.mu * (2 / rp - 2 / (rp + ra)));
   return { t, s, dv: { p: (want - v) * 1000, n: 0, r: 0 } };
 }
+
+/** Lunar orbit insertion at the first Moon arc's periselene: capture into an orbit with that periselene and the
+ *  aposelene asked (omitted: circular). Null when the trajectory never reaches the Moon. */
+export const lunarInsertion = (tr: Trajectory, aposeleneAlt?: number): Placed | null => insertionAt(tr, 'moon', aposeleneAlt);
 
 /* ---- measuring a flown plan ------------------------------------------------------------------------------- */
 
@@ -115,17 +120,19 @@ export { lunarPole };
 export type MeasureKind = 'periselene' | 'lunar-inclination' | 'return-perigee' | 'apoapsis' | 'periapsis' | 'inclination' | 'bdott' | 'bdotr';
 
 /* ---- the B-plane ------------------------------------------------------------------------------------------------------------
-   The plane through the Moon's centre square to the incoming asymptote. Where the asymptote pierces it, B, fixes the flyby: |B| is
-   the impact parameter (and so the periselene, for a given v∞) and its direction the plane of the flyby (and so the inclination).
-   B moves almost in proportion to the departure burn, where the periselene and the inclination do not (near an equatorial
-   arrival the inclination hardly moves at all for a sideways push), so a far goal is aimed at in B first and polished after.
-   Ŝ, the asymptote's direction, is (P + √(e² − 1)·Q)/e; T̂ = Ŝ × k̂ / |Ŝ × k̂| with k̂ the lunar pole, R̂ = Ŝ × T̂; B̂ = Ŝ × ĥ
-   and |B| = −a·√(e² − 1). With B at angle θ from T̂, the orbit's normal is B̂ × Ŝ, so cos i = cos θ · sin δ, δ the angle between
-   Ŝ and the pole: an inclination i is reachable only when |cos i| ≤ sin δ. */
+   The plane through the target body's centre (the Moon's, Mars's) square to the incoming asymptote. Where the asymptote pierces
+   it, B, fixes the flyby: |B| is the impact parameter (and so the periapsis, for a given v∞) and its direction the plane of the
+   flyby (and so the inclination). B moves almost in proportion to the departure burn, where the periapsis and the inclination do
+   not (near an equatorial arrival the inclination hardly moves at all for a sideways push), so a far goal is aimed at in B first
+   and polished after. Ŝ, the asymptote's direction, is (P + √(e² − 1)·Q)/e; T̂ = Ŝ × k̂ / |Ŝ × k̂| with k̂ the body's pole,
+   R̂ = Ŝ × T̂; B̂ = Ŝ × ĥ and |B| = −a·√(e² − 1). With B at angle θ from T̂, the orbit's normal is B̂ × Ŝ, so
+   cos i = cos θ · sin δ, δ the angle between Ŝ and the pole: an inclination i is reachable only when |cos i| ≤ sin δ. */
 export interface BPlane { S: Vec3; T: Vec3; R: Vec3; bt: number; br: number; b: number; vinf: number; delta: number }
 
-export function bPlane(tr: Trajectory): BPlane | null {
-  const g = tr.segments.find(x => x.body === 'moon');
+/** The B-plane of the first arc about `body` (the Moon unless named), from its incoming asymptote; null when that arc is not a
+ *  hyperbola, or comes in along the pole. */
+export function bPlane<Id extends string = BodyId>(tr: Trajectory<Id>, body: Id = 'moon' as Id): BPlane | null {
+  const g = tr.segments.find(x => x.body === body);
   if (!g || !(g.el.e > 1)) return null;
   const el = g.el, k = Math.sqrt(el.e * el.e - 1);
   const S = unit({ x: el.P.x + k * el.Q.x, y: el.P.y + k * el.Q.y, z: el.P.z + k * el.Q.z });
@@ -134,15 +141,15 @@ export function bPlane(tr: Trajectory): BPlane | null {
   if (!(norm(Tn) > 1e-9)) return null;
   const T = unit(Tn), R = cross(S, T);
   const hh = unit(el.h), Bh = cross(S, hh), b = -el.a * k;
-  return { S, T, R, bt: b * dot(Bh, T), br: b * dot(Bh, R), b, vinf: Math.sqrt(-MOON.mu / el.a), delta: Math.acos(Math.max(-1, Math.min(1, dot(S, pole)))) };
+  return { S, T, R, bt: b * dot(Bh, T), br: b * dot(Bh, R), b, vinf: Math.sqrt(-tr.sky.bodies[body].mu / el.a), delta: Math.acos(Math.max(-1, Math.min(1, dot(S, pole)))) };
 }
 
-/** The B-vector (B·T, B·R) that gives a periselene height and, if asked, an inclination to the lunar equator, for an approach
- *  along `bp`'s asymptote at its v∞; of the two that give the inclination, the one nearer B's present direction. Null when the
- *  inclination cannot be had from this approach. */
-export function bTarget(bp: BPlane, periAlt: number, incl?: number): { bt: number; br: number } | null {
-  const rp = R_MOON + periAlt, v2 = bp.vinf * bp.vinf;
-  const b = rp * Math.sqrt(1 + 2 * MOON.mu / (rp * v2));
+/** The B-vector (B·T, B·R) that gives a periapsis height above body `B` (the Moon unless given) and, if asked, an inclination to its
+ *  equator, for an approach along `bp`'s asymptote at its v∞; of the two that give the inclination, the one nearer B's present
+ *  direction. Null when the inclination cannot be had from this approach. */
+export function bTarget(bp: BPlane, periAlt: number, incl?: number, B: Pick<MissionBody<string>, 'R' | 'mu'> = MOON): { bt: number; br: number } | null {
+  const rp = B.R + periAlt, v2 = bp.vinf * bp.vinf;
+  const b = rp * Math.sqrt(1 + 2 * B.mu / (rp * v2));
   let theta: number;
   if (incl === undefined) theta = Math.atan2(bp.br, bp.bt);
   else {
@@ -155,30 +162,38 @@ export function bTarget(bp: BPlane, periAlt: number, incl?: number): { bt: numbe
   return { bt: b * Math.cos(theta), br: b * Math.sin(theta) };
 }
 
-/** Aim a node (the TLI, usually) at a periselene height and, if asked, an inclination: in the B-plane first, then on the two
- *  goals themselves. */
-export function aimAtMoon(start: Start, nodes: readonly PlanNode[], idx: number, periAlt: number, incl: number | undefined, opts: PatchOptions,
-  tol = { alt: 1, incl: 0.05 * Math.PI / 180 }): RefineResult & { unreachable?: boolean; reach?: [number, number] } {
+/** Aim a node (the departure burn, usually) at a periapsis height above `body` and, if asked, an inclination to its equator: in the
+ *  B-plane first, then on the two goals themselves. A miss (the plan never enters the body's sphere) is aimed in by the closest
+ *  approach. `maxFlights` bounds each of its solves (a flight among the planets costs a few milliseconds). */
+export function aimAt<Id extends string = BodyId>(start: Start<Id>, nodes: readonly PlanNode[], idx: number, body: Id, periAlt: number,
+  incl: number | undefined, opts: PatchOptions<Id>, tol = { alt: 1, incl: 0.05 * Math.PI / 180 }, maxFlights = 6000):
+  RefineResult<Id> & { unreachable?: boolean; reach?: [number, number] } {
   const tr0 = buildTrajectory(start, nodes, opts);
   const vars: Var[] = ['p', 'n', 'r'];
-  /* a periselene alone: the plain solve is quicker (its goal is nearly linear in the prograde component) */
-  if (incl === undefined) return refine(start, nodes, idx, vars, [{ kind: 'periselene', value: periAlt, tol: tol.alt }], opts);
+  /* a periapsis alone: the plain solve is quicker (its goal is nearly linear in the prograde component) */
+  if (incl === undefined) return refine(start, nodes, idx, vars, [{ kind: 'periselene', value: periAlt, tol: tol.alt, body }], opts, 40, maxFlights);
   let cur = nodes;
   let spent = 0;
-  const bp = bPlane(tr0);
+  const bp = bPlane(tr0, body);
   /* the inclinations this approach can give: cos i between ±sin δ */
   const reach: [number, number] | undefined = bp ? [Math.acos(Math.sin(bp.delta)), Math.PI - Math.acos(Math.sin(bp.delta))] : undefined;
   if (bp) {
-    const want = bTarget(bp, periAlt, incl);
+    const want = bTarget(bp, periAlt, incl, tr0.sky.bodies[body]);
     if (!want) return { nodes: [...nodes], converged: false, residuals: [], iterations: 0, trajectory: tr0, unreachable: true, reach, flights: 1 };
-    const r = refine(start, cur, idx, vars, [{ kind: 'bdott', value: want.bt, tol: 5 }, { kind: 'bdotr', value: want.br, tol: 5 }], opts);
+    const r = refine(start, cur, idx, vars, [{ kind: 'bdott', value: want.bt, tol: 5, body }, { kind: 'bdotr', value: want.br, tol: 5, body }], opts, 40, maxFlights);
     spent += r.flights ?? 0;
     cur = r.nodes;
   }
-  const goals: Goal[] = [{ kind: 'periselene', value: periAlt, tol: tol.alt }, { kind: 'lunar-inclination', value: incl, tol: tol.incl }];
-  const fin = refine(start, cur, idx, vars, goals, opts);
+  const goals: Goal[] = [{ kind: 'periselene', value: periAlt, tol: tol.alt, body }, { kind: 'lunar-inclination', value: incl, tol: tol.incl, body }];
+  const fin = refine(start, cur, idx, vars, goals, opts, 40, maxFlights);
   return { ...fin, reach, flights: spent + (fin.flights ?? 0) };
 }
+
+/** Aim a node (the TLI, usually) at a periselene height and, if asked, an inclination: in the B-plane first, then on the two
+ *  goals themselves. */
+export const aimAtMoon = (start: Start, nodes: readonly PlanNode[], idx: number, periAlt: number, incl: number | undefined, opts: PatchOptions,
+  tol = { alt: 1, incl: 0.05 * Math.PI / 180 }): RefineResult & { unreachable?: boolean; reach?: [number, number] } =>
+  aimAt(start, nodes, idx, 'moon', periAlt, incl, opts, tol);
 
 export interface Goal {
   kind: MeasureKind;
@@ -186,15 +201,20 @@ export interface Goal {
   value: number;
   /** a residual inside this is met (km or radians) */
   tol: number;
+  /** the body a periapsis, an inclination or the B-plane is measured at: the Moon unless named */
+  body?: string;
 }
 
-/** What a flown trajectory gives for one measure, or NaN when it does not have it (no Moon arc, no return). */
-export function measure(tr: Trajectory, kind: MeasureKind): number {
+/** What a flown trajectory gives for one measure, or NaN when it does not have it (no arc about the body, no return). The
+ *  periapsis and the inclination are at `body`, the Moon unless named ('periselene' and 'lunar-inclination' for the Moon itself):
+ *  with no arc about it, the periapsis is the closest approach to it. */
+export function measure<Id extends string = BodyId>(tr: Trajectory<Id>, kind: MeasureKind, body: Id = 'moon' as Id): number {
   const segs = tr.segments;
-  const moonIdx = segs.findIndex(g => g.body === 'moon');
+  const moonIdx = segs.findIndex(g => g.body === body);
   if (kind === 'periselene') {
-    if (moonIdx < 0) return tr.closest ? tr.closest.d - R_MOON : NaN;
-    return segs[moonIdx]!.el.rp - R_MOON;
+    const R = tr.sky.bodies[body].R;
+    if (moonIdx < 0) { const a = tr.approaches.find(x => x.body === body); return a ? a.d - R : NaN; }
+    return segs[moonIdx]!.el.rp - R;
   }
   if (kind === 'lunar-inclination') {
     if (moonIdx < 0) return NaN;
@@ -207,7 +227,7 @@ export function measure(tr: Trajectory, kind: MeasureKind): number {
     return back ? back.el.rp - R_EARTH : NaN;
   }
   if (kind === 'bdott' || kind === 'bdotr') {
-    const bp = bPlane(tr);
+    const bp = bPlane(tr, body);
     return bp ? (kind === 'bdott' ? bp.bt : bp.br) : NaN;
   }
   const last = segs[segs.length - 1];
@@ -221,12 +241,12 @@ export function measure(tr: Trajectory, kind: MeasureKind): number {
 
 export type Var = 'p' | 'n' | 'r' | 't';
 
-export interface RefineResult {
+export interface RefineResult<Id extends string = BodyId> {
   nodes: PlanNode[];
   converged: boolean;
   residuals: number[];
   iterations: number;
-  trajectory: Trajectory;
+  trajectory: Trajectory<Id>;
   /** how many trajectories the whole solve flew */
   flights?: number;
 }
@@ -235,24 +255,24 @@ export interface RefineResult {
  *  A goal far from where the plan is (turning an arrival from an equatorial to a polar orbit swings the approach round
  *  the Moon) is too far for one solve, so when the direct solve stops short the goals are approached by continuation:
  *  from what the plan measures now towards the goals in steps, each solved from the last, a step halved when it fails. */
-export function refine(start: Start, nodes: readonly PlanNode[], idx: number, vars: readonly Var[], goals: readonly Goal[], opts: PatchOptions,
-  maxIter = 40, maxFlights = 6000): RefineResult {
+export function refine<Id extends string = BodyId>(start: Start<Id>, nodes: readonly PlanNode[], idx: number, vars: readonly Var[], goals: readonly Goal[],
+  opts: PatchOptions<Id>, maxIter = 40, maxFlights = 6000): RefineResult<Id> {
   /* every trajectory flown counts against one budget, direct solve and continuation together: a goal that cannot be met costs
      a few seconds at most, never minutes (a page must not freeze on it) */
   const budget = { left: maxFlights };
-  const done = (r: RefineResult): RefineResult => ({ ...r, flights: maxFlights - budget.left });
+  const done = (r: RefineResult<Id>): RefineResult<Id> => ({ ...r, flights: maxFlights - budget.left });
   /* the direct solve gets a few steps: near goals converge in two or three; far ones are not worth more before continuation */
   const direct = refineOnce(start, nodes, idx, vars, goals, opts, Math.min(maxIter, 8), budget);
   if (direct.converged || budget.left <= 0) return done(direct);
   const tr0 = buildTrajectory(start, nodes, opts);
-  const m0 = goals.map(g => measure(tr0, g.kind));
+  const m0 = goals.map(g => measure(tr0, g.kind, g.body as Id | undefined));
   if (m0.some(x => !isFinite(x))) return done(direct);
   let at = 0, step = 0.25, cur: PlanNode[] = nodes.map(n => ({ t: n.t, dv: { ...n.dv } }));
-  let last: RefineResult | null = null;
+  let last: RefineResult<Id> | null = null;
   for (let guard = 0; guard < 60 && at < 1 && budget.left > 0; guard++) {
     const to = Math.min(1, at + step);
     /* the steps on the way need only be near their marks (twenty tolerances); the last is held to the goals' own */
-    const mid = goals.map((g, k) => ({ kind: g.kind, value: m0[k]! + (g.value - m0[k]!) * to, tol: to < 1 ? g.tol * 20 : g.tol }));
+    const mid = goals.map((g, k) => ({ kind: g.kind, value: m0[k]! + (g.value - m0[k]!) * to, tol: to < 1 ? g.tol * 20 : g.tol, body: g.body }));
     const r = refineOnce(start, cur, idx, vars, mid, opts, maxIter, budget);
     if (r.converged) { cur = r.nodes; at = to; last = r; step = Math.min(0.5, step * 2); }
     else { step /= 2; if (step < 1 / 512) break; }
@@ -261,14 +281,14 @@ export function refine(start: Start, nodes: readonly PlanNode[], idx: number, va
   return done(last && !direct.converged && cost(last, goals) < cost(direct, goals) ? { ...last, converged: false } : direct);
 }
 
-const cost = (r: RefineResult, goals: readonly Goal[]) => r.residuals.reduce((a, x, k) => a + (x / goals[k]!.tol) ** 2, 0);
+const cost = <Id extends string>(r: RefineResult<Id>, goals: readonly Goal[]) => r.residuals.reduce((a, x, k) => a + (x / goals[k]!.tol) ** 2, 0);
 
-function refineOnce(start: Start, nodes: readonly PlanNode[], idx: number, vars: readonly Var[], goals: readonly Goal[], opts: PatchOptions,
-  maxIter: number, budget: { left: number }): RefineResult {
+function refineOnce<Id extends string>(start: Start<Id>, nodes: readonly PlanNode[], idx: number, vars: readonly Var[], goals: readonly Goal[],
+  opts: PatchOptions<Id>, maxIter: number, budget: { left: number }): RefineResult<Id> {
   let cur = nodes.map(n => ({ t: n.t, dv: { ...n.dv } }));
   const fly = (ns: PlanNode[]) => { budget.left--; return buildTrajectory(start, ns, opts); };
-  const res = (tr: Trajectory) => goals.map(g => {
-    const m = measure(tr, g.kind);
+  const res = (tr: Trajectory<Id>) => goals.map(g => {
+    const m = measure(tr, g.kind, g.body as Id | undefined);
     return isFinite(m) ? m - g.value : NaN;
   });
   const get = (ns: PlanNode[], v: Var) => v === 't' ? ns[idx]!.t : ns[idx]!.dv[v];

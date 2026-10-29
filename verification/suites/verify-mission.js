@@ -19,7 +19,11 @@
  *     Moon's gravity it does not, and the integrated closest approach is printed.
  *  4. Catalogue starts: the state the planner starts a catalogue spacecraft from is SGP4's, rotated from TEME by about 20
  *     arcseconds; how far the planner's two-body arc has drifted from SGP4 a day later is printed (J2 at work).
- *  5. Purity: the planner's maths reads no clock and draws no random number.
+ *  5. An Earth-Mars Hohmann transfer, in a sky made for it (the Earth and Mars on circles in one plane), against the closed form:
+ *     the porkchop's least C3 is Hohmann's, at its time of flight; the departure from a parking orbit in that plane, aimed at a 300 km
+ *     periapsis above Mars, and the capture there come out at the closed form's burns as patched conics fly them (at spheres of
+ *     finite size), within the envelope measured when the check was written, plus 20 %.
+ *  6. Purity: the planner's maths reads no clock and draws no random number.
  *
  *   npm run build:shims && node verification/suites/verify-mission.js        (npm run mission)
  */
@@ -194,7 +198,81 @@ for (const n of ['25544', '67683']) {
   console.log(`        a day later the two-body arc is ${f1(mag(sub(day.r, sg.s.r)))} km from SGP4 (J2 and drag)`);
 }
 
-console.log('\n5. purity');
+/* The Hohmann check's envelope, measured when it was written (2026-10-29) plus 20 %: the porkchop's least C3 0.000 % over Hohmann's
+   at -0.25 days of flight (its grid's step) and on the window's day; the departure along the orbit, 2.6 m/s and the capture 1.2 m/s
+   under the burns at spheres of finite size; the cruise's apses 0.017 % off the circles; the flight 0.8 days short of half the
+   ellipse's period (it is reckoned from the burn, days before the craft leaves the Earth's sphere). */
+const HOHMANN = { c3: 1e-4, tofDays: 0.3, depDays: 0.15, offPlane: 1e-6, dvOut: 3.2, apse: 2e-4, dvIn: 1.5, flightDays: 1.0 };
+console.log('\n5. an Earth-Mars Hohmann transfer flown in patched conics, against the closed form');
+{
+  /* a sky about the Sun made for the purpose: the Earth and Mars on circles of 1 and 1.524 AU in the ecliptic of J2000, Mars placed
+     so that Hohmann's window opens 60 days after T0; the craft on a 300 km circle in the same plane. The closed form is the
+     textbook's: an ellipse touching both circles, its excess speeds and burns, and half its period. */
+  const V = M.vec, { GM_SUN, AU, EARTH } = M.bodies;
+  const circular = (mu, p, q, tp) => {
+    const a = mag(p), u = V.scale(p, 1 / a), w = V.unit(V.sub(q, V.scale(u, V.dot(q, u)))), n = Math.sqrt(mu / (a * a * a));
+    const at = ms => { const th = n * (ms - tp) / 1000, c = Math.cos(th), s = Math.sin(th); return { r: V.add(V.scale(u, a * c), V.scale(w, a * s)), v: V.add(V.scale(w, a * n * c), V.scale(u, -a * n * s)) }; };
+    return { a, at, search: { nearest: 0.999 * a, farthest: 1.001 * a, vmax: 1.001 * a * n, acc: 1.001 * a * n * n, minStep: 30, edge: 1e-3 } };
+  };
+  const EPS = 23.4392811 * Math.PI / 180, ecl = (x, y) => ({ x, y: y * Math.cos(EPS), z: y * Math.sin(EPS) });
+  const r1 = AU, r2 = 1.524 * AU, MU_MARS = 42828.37, R_MARS = 3389.5;
+  const aT = (r1 + r2) / 2, tH = Math.PI * Math.sqrt(aT ** 3 / GM_SUN);
+  const wD = Math.sqrt(GM_SUN / r1) * (Math.sqrt(2 * r2 / (r1 + r2)) - 1), wA = Math.sqrt(GM_SUN / r2) * (1 - Math.sqrt(2 * r1 / (r1 + r2)));
+  const rP = R_EARTH + 300, rC = R_MARS + 300;
+  const dvD = (Math.sqrt(wD * wD + 2 * GM_EARTH / rP) - Math.sqrt(GM_EARTH / rP)) * 1000, dvC = (Math.sqrt(wA * wA + 2 * MU_MARS / rC) - Math.sqrt(MU_MARS / rC)) * 1000;
+  /* the same, as patched conics fly it: the craft meets the transfer at the edge of a sphere of finite size, where the planet's
+     potential, 2μ/r_soi, is still to be climbed out of (or has been fallen into), so the burns come out that much smaller */
+  const soiM = r2 * Math.pow(MU_MARS / GM_SUN, 0.4);
+  const dvDs = (Math.sqrt(wD * wD - 2 * GM_EARTH / EARTH.soi + 2 * GM_EARTH / rP) - Math.sqrt(GM_EARTH / rP)) * 1000;
+  const dvCs = (Math.sqrt(wA * wA - 2 * MU_MARS / soiM + 2 * MU_MARS / rC) - Math.sqrt(MU_MARS / rC)) * 1000;
+  const n1 = Math.sqrt(GM_SUN / r1 ** 3), n2 = Math.sqrt(GM_SUN / r2 ** 3), open = 60 * 86400;
+  const thM0 = (Math.PI - n2 * tH) + n1 * open - n2 * open;
+  const CE = circular(GM_SUN, ecl(r1, 0), ecl(0, 1), T0), CM = circular(GM_SUN, ecl(r2 * Math.cos(thM0), r2 * Math.sin(thM0)), ecl(-Math.sin(thM0), Math.cos(thM0)), T0);
+  const bodies = {
+    sun: { id: 'sun', name: 'Sun', pole: 'ecliptic', frame: 'icrf', parent: null, mu: GM_SUN, R: 695700, soi: 1e11, floor: 695700, floorKind: 'surface' },
+    earth: Object.assign({}, EARTH, { parent: 'sun', search: CE.search }),
+    mars: { id: 'mars', name: 'Mars', pole: 'frame', frame: 'icrf', parent: 'sun', mu: MU_MARS, R: R_MARS, soi: soiM, floor: R_MARS + 125, floorKind: 'atmosphere', search: CM.search }
+  };
+  const places = { earth: CE.at, mars: CM.at };
+  const sky = M.sky.makeSky(bodies, 'sun', (id, ms) => places[id](ms));
+
+  /* the porkchop over the window: its least C3 against Hohmann's */
+  const g = M.porkchop.transferPorkchop({ from: CE.at, to: CM.at, mu: GM_SUN, depFrom: T0 + 40 * DAY, depTo: T0 + 80 * DAY, nDep: 161,
+    tofFrom: tH - 20 * 86400, tofTo: tH + 20 * 86400, nTof: 161, park: { r: rP, mu: GM_EARTH }, capture: { r: rC, mu: MU_MARS } });
+  const dep = g.deps[g.leastC3.i], tof = g.tofs[g.leastC3.j], arrive = dep + tof * 1000;
+  const c3Off = g.leastC3.c3 / (wD * wD) - 1, tofOff = (tof - tH) / 86400, depOff = (dep - (T0 + 60 * DAY)) / DAY;
+  console.log(`        Hohmann: ${f1(tH / 86400)} days, v-inf ${wD.toFixed(3)} km/s out and ${wA.toFixed(3)} in; burns ${f1(dvD)} and ${f1(dvC)} m/s`);
+  console.log(`        porkchop's least C3: ${g.leastC3.c3.toFixed(4)} km2/s2 (${(c3Off * 100).toFixed(3)} % over), ${tofOff >= 0 ? '+' : ''}${tofOff.toFixed(2)} days of flight, leaving ${depOff >= 0 ? '+' : ''}${depOff.toFixed(2)} days off the window`);
+
+  /* the departure from the parking orbit, the cruise, the aiming at a 300 km periapsis and the capture into a 300 km circle */
+  const turn = M.frames.j2000ToModMatrix(T0), nE = M.frames.rotate3(turn, { x: 0, y: -Math.sin(EPS), z: Math.cos(EPS) });
+  const u0 = V.unit(V.cross(nE, { x: 1, y: 0, z: 0 })), park = { r: V.scale(u0, rP), v: V.scale(V.cross(nE, u0), Math.sqrt(GM_EARTH / rP)) };
+  const start = { body: 'earth', t: T0, s: park }, opts = { horizonMs: arrive - T0 + 40 * DAY, maxSegments: 24, sky };
+  const x = M.porkchop.transferAt(CE.at, CM.at, GM_SUN, dep, tof);
+  const point = M.trip.arrivalPoint(CM.at(arrive).r, x.into, V.cross(CE.at(dep).r, x.v1), MU_MARS, rC);
+  const d = M.trip.departureTo(park, T0, GM_EARTH, EARTH.soi, CE.at, turn, GM_SUN, point, dep, arrive);
+  const aim = M.target.aimAt(start, [{ t: d.t, dv: d.dv }], 0, 'mars', 300, undefined, opts, { alt: 1, incl: 1e-3 }, 1500);
+  const tr = aim.trajectory, cruise = tr.segments.find(x => x.body === 'sun');
+  const ins = M.target.insertionAt(tr, 'mars');
+  const kept = M.patched.buildTrajectory(start, [...aim.nodes, { t: ins.t, dv: ins.dv }], opts), last = kept.segments[kept.segments.length - 1];
+  const dvOut = M.node.dvMag(aim.nodes[0].dv), dvIn = M.node.dvMag(ins.dv), flight = (ins.t - aim.nodes[0].t) / 86400e3;
+  const sg = x => (x >= 0 ? '+' : '') + f1(x);
+  console.log(`        at spheres of finite size: burns ${f1(dvDs)} and ${f1(dvCs)} m/s`);
+  console.log(`        flown (aimed in ${aim.flights} flights): departure ${f1(dvOut)} m/s (${sg(dvOut - dvD)}; ${sg(dvOut - dvDs)} at the sphere), cruise ${(cruise.el.rp / AU).toFixed(5)} x ${(cruise.el.ra / AU).toFixed(5)} AU, ` +
+    `${f1(flight)} days from the burn to Mars's periapsis (${sg(flight - tH / 86400)}), capture ${f1(dvIn)} m/s (${sg(dvIn - dvC)}; ${sg(dvIn - dvCs)} at the sphere)`);
+  chk('the porkchop\'s least C3 is Hohmann\'s, at its time of flight and in its window', Math.abs(c3Off) < HOHMANN.c3 && Math.abs(tofOff) < HOHMANN.tofDays && Math.abs(depOff) < HOHMANN.depDays,
+    `${(c3Off * 100).toFixed(3)} %, ${tofOff.toFixed(2)} d, ${depOff.toFixed(2)} d`);
+  chk('the departure from a parking orbit in the transfer\'s plane is along it, and aimed it is the closed form\'s burn within the measured envelope',
+    d.exact && Math.abs(d.dv.n) + Math.abs(d.dv.r) < HOHMANN.offPlane && Math.abs(dvOut - dvDs) < HOHMANN.dvOut,
+    `${sg(dvOut - dvDs)} m/s; aimed, ${sg(aim.nodes[0].dv.p - d.dv.p)} prograde, ${sg(aim.nodes[0].dv.n)} normal, ${sg(aim.nodes[0].dv.r)} radial`);
+  chk('the cruise is Hohmann\'s ellipse: apoapsis at Mars\'s circle, periapsis at the Earth\'s', Math.abs(cruise.el.ra / r2 - 1) < HOHMANN.apse && Math.abs(cruise.el.rp / r1 - 1) < HOHMANN.apse,
+    `${((cruise.el.ra / r2 - 1) * 100).toFixed(3)} %, ${((cruise.el.rp / r1 - 1) * 100).toFixed(3)} %`);
+  chk('aimed at a 300 km periapsis above Mars, and captured there into a 300 km circle at the closed form\'s cost',
+    aim.converged && last.body === 'mars' && Math.abs(last.el.rp - rC) < 1 && Math.abs(last.el.ra - rC) < 1 && Math.abs(dvIn - dvCs) < HOHMANN.dvIn, sg(dvIn - dvCs) + ' m/s');
+  chk('the burn to Mars\'s periapsis takes Hohmann\'s half revolution, within the measured envelope', Math.abs(flight - tH / 86400) < HOHMANN.flightDays, f1(flight - tH / 86400) + ' days');
+}
+
+console.log('\n6. purity');
 const dir = path.join(H.ROOT, 'src', 'lib', 'mission');
 for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.ts'))) {
   const src = fs.readFileSync(path.join(dir, f), 'utf8');

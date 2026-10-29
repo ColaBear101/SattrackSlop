@@ -25,6 +25,10 @@ import { cross, dot, sub, unit } from '../../lib/mission/vec';
 import type { Sky } from '../../lib/mission/sky';
 import { HORIZONS } from '../../lib/text/mission/words';
 import type { TripAnswer, TripAsk, TripGrid } from '../workers/trip.worker';
+import { departures, type FullFlight } from '../../lib/mission/fullpull';
+
+/** the check's budget of integration steps: ten days in a low orbit are 76,000 (a few seconds), a year's cruise a few hundred */
+const FULL_STEPS = 150_000;
 
 const DEG = Math.PI / 180;
 export type TripKind = 'child' | 'sibling';
@@ -69,10 +73,13 @@ class TripStore {
   colour = $state<Colour>('total');
   chop = $state.raw<Chop | null>(null);
   cell = $state<{ i: number; j: number } | null>(null);
-  busy = $state<'porkchop' | 'aim' | null>(null);
+  busy = $state<'porkchop' | 'aim' | 'full' | null>(null);
   refusal = $state<TripRefusal | null>(null);
   departed = $state.raw<Departed | null>(null);
   aimed = $state.raw<Aimed | null>(null);
+  /** the plan flown with every body's pull, and the trajectory it was flown for (the panel says when the plan has changed since) */
+  full = $state.raw<{ flight: FullFlight<string>; tr: Trajectory<string> } | null>(null);
+  fullFailed = $state(false);
   /** the trip's own nodes in the plan */
   depId = $state<number | null>(null);
   insId = $state<number | null>(null);
@@ -107,6 +114,24 @@ class TripStore {
     const tr = plan.trajectory as unknown as Trajectory<string> | null;
     return tr ? visits(tr) : [];
   });
+
+  /* ---- the check with every body's pull ---- */
+  /** Fly the plan again with every body of its sky pulling at once (fullpull.ts, in the worker): the Earth and the Moon in their
+   *  own sky, the Sun, the planets and the moons among them. The bodies its visits are about are watched, so a cruise that misses
+   *  one says how far off it passes. */
+  async flyFull(): Promise<void> {
+    const st = craft.info.start, tr = plan.trajectory as unknown as Trajectory<string> | null;
+    if (!st || !tr || this.busy) return;
+    const data = solar.dataOf(tr.sky as unknown as Sky<string>);
+    this.busy = 'full';
+    this.fullFailed = false;
+    const watch = [...new Set(visits(tr).map(v => v.body))];
+    const a = await this.#ask({ id: 0, kind: 'full', sky: data, start: st as unknown as Start<string>, nodes: plan.nodes.map(n => ({ t: n.t, dv: { ...n.dv } })),
+      horizonMs: (plan.options as { horizonMs: number }).horizonMs, watch, maxSteps: FULL_STEPS, marks: departures(tr) });
+    this.busy = null;
+    if ('full' in a) this.full = { flight: a.full, tr };
+    else this.fullFailed = true;
+  }
 
   /* ---- the porkchop ---- */
   async find(): Promise<void> {

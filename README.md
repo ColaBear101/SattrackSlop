@@ -3022,9 +3022,45 @@ craft, still captures it, but that instant is after the real periselene and the 
 spacecraft's two-body arc is 463 km from SGP4 a day later for the ISS and 1,056 km for KNACKSAT-2: SGP4 has the Earth's bulge and
 drag, and the planner does not. The suite holds each of these inside its measured envelope plus 20 %.
 
+**The page's own check.** The panel *Every body's pull* flies the plan again with every body of its sky pulling at once
+(`src/lib/mission/fullpull.ts`, in the trip tools' worker):
+- **Who pulls.** In the Earth and Moon's sky, the Earth and the Moon, as above. Among the planets, 30 bodies: the Sun, the
+  planets, the Moon, the catalogue's moons and a small body picked, each a point mass where its ephemeris puts it.
+- **The model.** The craft is integrated about the sky's root, with each body's pull less its pull on the root (the indirect
+  term). The integrator is `src/lib/mission/dopri.ts`, the suite's Dormand–Prince 5(4) moved into the planner's maths operation
+  for operation, and held to it bit for bit.
+- **The burns.** Each burn is given at its instant, along the orbit the craft is on then: about the body whose sphere it is in.
+- **What it finds.** Every closest approach, located to a millisecond. The bodies the plan visits are watched even outside their
+  spheres, so a miss says how far off it passes.
+- **What it reads out.** Each visit as planned beside how it comes out. Each departure's speed kept beyond the body's pull,
+  √(v² − 2μ/r), beside the speed at the sphere's edge that patched conics keep. And how far from the patched craft the flight
+  ends.
+
+Flown from the same state after the burn, it gives the eight trips above exactly: the four periselenes above the ground to 0.0 mm
+and 0.000 ms, and the four below it as impacts on the Moon (`verify-mission.js`, section 6). From the page's own 300 km, 28.5°
+circle the trip to the Moon comes out differently from the table, since the check flies the hours in the parking orbit under the
+Moon's tide too:
+- planned for a 100 km periselene, it passes at 2,191 km, 153 minutes sooner;
+- the insertion burn, given at its planned instant, then leaves an orbit that meets the Moon.
+
+Among the planets the largest thing patched conics leave out is at the sphere's edge. They end a body's pull there, so the craft
+keeps its speed at the edge for ever. Flown with every body's pull it still has the edge's potential, 2μ/r_soi, to climb. The
+2028 trip to Mars, aimed by patched conics at 300 km above Mars:
+- it keeps 2.833 km/s beyond the Earth's pull, where patched conics keep 2.990: 157 m/s;
+- it passes Mars 13.4 million km out, 15.9 days late (`verify-mission.js` holds both to their envelope).
+
+In Kerbal Space Program's own universe, where a body's pull does stop at its sphere, the plan is exact. In the solar system a plan
+made with patched conics is a first draft, which a real mission aims again in a model like this one and corrects on the way. Juno,
+from its Horizons state, passes perijove 8,592 km up with Jupiter's moons and the Sun pulling, against 8,212 km by patched
+conics, 29 s sooner.
+
+What it costs: a year's cruise is a few hundred steps, a tenth of a second. Ten days in a low orbit are 76,000 steps, about 3 s
+in the Earth and Moon's sky and 7 s among the planets. The page gives the integration a budget of 150,000 steps, and a longer
+flight says where it stopped.
+
 ##### What is checked
 
-`tests/mission/` (170 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (179 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -3087,6 +3123,15 @@ drag, and the planner does not. The suite holds each of these inside its measure
   - found by the search box's words in the rule's order, wherever each is in the table;
   - one picked: the Sun's child where its elements put it, moving no planet, searched for on bounds that hold it, and met by a
     transfer sent at it.
+- **The check with every body's pull** (`tests/mission/fullpull.test.ts`):
+  - the integrator is the node suite's reference to the bit: forward, backward, a first step given, an event located;
+  - the Earth's own sky flown as that reference flies it, burn and all, to the bit;
+  - with nobody but the root pulling, Kepler's flight;
+  - a closest approach where a scan of the flight puts it, to 5 cm;
+  - each way a flight ends: a re-entry, an impact, the root's sphere left, the ephemeris's end, the budget;
+  - a start in the mean equator of date turned at its epoch, and each burn along the orbit the craft is on;
+  - the speed a departure keeps beyond the Earth's pull, √(v² − 2μ/r_soi) of the edge's;
+  - a visit matched by its rules, and the marks leaving the flight as it is.
 - **A trip to another body** (`tests/mission/trip.test.ts`):
   - the departure from a parking orbit leaves exactly along the excess velocity asked (200 seeded ways out within the plane's
     reach, to 10⁻⁹ rad and 10⁻⁹ of the speed); it is a burn along the orbit of √(v∞² + 2μ/r) − √(μ/r) when the plane holds the
@@ -3100,7 +3145,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (102 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  In a browser, `verify-mission-ui.js` (105 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
   view among the planets and a trip to another body as a reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
@@ -3132,6 +3177,9 @@ drag, and the planner does not. The suite holds each of these inside its measure
     - to Mars: the porkchop over a synodic period and a fifth, its windows listed by the burn from the craft's own orbit; the
       departure put in, the plan reaching Mars's sphere, and "Mars on arrival" drawn there; aimed at a 300 km periapsis; the
       flyby's readout (its excess speed in and out one, its turn, the orbit about the Sun after); inserted into a 300 km circle;
+    - each flown with every body's pull: the Moon's visit as planned and as flown; to Mars, the speed kept beyond the Earth's pull
+      under patched conics' and Mars passed outside its sphere; and the check marked as flown for the plan before, once it
+      changes;
   - the one search box:
     - a moon, an asteroid and a comet found, the box a combobox, and the asteroids and comets fetched once, when it is first used;
     - Halley picked by its designation with the keys, its note saying its elements are of 1968;
@@ -3169,7 +3217,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 144 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 156 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -3208,9 +3256,15 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   on the Earth's GM;
 - in the small bodies: the ecliptic turned the wrong way, the mean anomaly in hours, the axis from q over 1 + e, the velocity at
   the mean anomaly's rate, the ellipse mirrored, the search's order taken from the table, Laplace's sphere by the square root, the
-  top speed under Kepler's, and the planets' least step of a minute.
+  top speed under Kepler's, and the planets' least step of a minute;
+- in the check with every body's pull:
+  - a tableau coefficient mistyped, the step grown straight after a rejection, and an event's bisection keeping the wrong half;
+  - the indirect term's sign, and a body left out;
+  - a start left unturned, and a burn given about the root;
+  - the farthest points taken for the closest, and a flight ended at the surface under an atmosphere;
+  - a visit's window ten times wide, half the edge's potential, and a mark taken at its step's end.
 
-Each of the 143 is caught by a named test or suite check, in 20.1 minutes in all (on a machine shared with other work). The one
+Each of the 155 is caught by a named test or suite check, in 25.5 minutes in all (on a machine shared with other work). The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

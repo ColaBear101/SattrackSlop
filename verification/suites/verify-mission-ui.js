@@ -666,6 +666,15 @@ function flyby(start, horizonMs) {
     chk('and inserted there into a 100 km circle, at the 0.8 to 0.9 km/s the README quotes',
       S.last.body === 'moon' && Math.abs(S.last.pe - R_MOON - 100) <= 1 && Math.abs(S.last.ap - R_MOON - 100) <= 1 && ['0.8', '0.9'].includes((loi.dv / 1000).toFixed(1)), `${Math.round(loi.dv)} m/s`);
     chk('the visit says when and how high the craft passes, how fast it came in, and that it stays', /Moon, T\+.*periapsis 100 km/.test(vis1) && /km\/s in; captured/.test(vis1), vis1.replace(/\s+/g, ' '));
+    /* the same plan with every body's pull: in the Earth and Moon's sky, the two of them at once */
+    await page.click('#mvfull-run');
+    await page.waitForFunction(() => !!window.__mission.trip.full, null, { timeout: 60000 });
+    await settle();
+    const fullMoon = await text('#mvfull-visits'), fullEnd = await text('#mvfull-end');
+    const fullWho = await page.evaluate(() => window.__mission.trip.full.flight.bodies.join(','));
+    chk('flown with every body\'s pull, the Earth and the Moon at once: the Moon\'s visit as planned and as flown, and where the flight ends',
+      fullWho === 'earth,moon' && /^Moon, T\+[^:]+:\d\d:\d\d: 100 km planned\.\s+With every body’s pull(,| it hits the Moon)/.test(fullMoon) && /^It (is flown|hits|comes down|leaves)/.test(fullEnd),
+      fullMoon.replace(/\s+/g, ' ') + ' | ' + fullEnd);
 
     /* among the planets: Mars, from the same 300 km circle */
     await page.evaluate(() => { window.__mission.plan.clear(); window.__mission.trip.forget(); });
@@ -702,6 +711,18 @@ function flyby(start, horizonMs) {
     S = await T();
     chk('and inserted into a 300 km circle about Mars', S.last.body === 'mars' && Math.abs(S.last.pe - S.R - 300) <= 1 && Math.abs(S.last.ap - S.R - 300) <= 1,
       `${(S.last.pe - S.R).toFixed(1)} x ${(S.last.ap - S.R).toFixed(1)} km`);
+    /* with every body's pull, among the planets: the speed it keeps beyond the Earth's pull, and Mars missed */
+    await page.click('#mvfull-run');
+    await page.waitForFunction(() => { const t = window.__mission.trip; return !!t.full && t.full.tr === window.__mission.plan.trajectory; }, null, { timeout: 120000 });
+    await settle();
+    const fv = await text('#mvfull-visits'), fd = await text('#mvfull-departures');
+    const kept = fd.match(/is ([\d.]+) km\/s with every body’s pull; patched conics keep ([\d.]+) km\/s/);
+    chk('to Mars with every body\'s pull (30 bodies): leaving the Earth\'s sphere it keeps less speed beyond its pull than patched conics say, and passes Mars outside its sphere',
+      await page.evaluate(() => window.__mission.trip.full.flight.bodies.length) === 30 && !!kept && +kept[1] < +kept[2] && /outside its sphere, a miss/.test(fv),
+      fd.replace(/\s+/g, ' ') + ' | ' + fv.replace(/\s+/g, ' '));
+    await page.evaluate(() => { const m = window.__mission, n = m.plan.nodes[0]; m.plan.setDv(n.id, { ...n.dv, p: n.dv.p + 1 }); });
+    await page.waitForTimeout(300);
+    chk('a change to the plan, and the check says it was flown for the plan before', (await page.locator('#mvfull-stale').count()) === 1);
   }
 
   console.log('\n12. one search box, and a small body');

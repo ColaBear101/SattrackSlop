@@ -1,12 +1,15 @@
 /* The trip tools' heavy work, off the page's thread: a porkchop (thousands of Lambert solutions) and an aiming (tens or hundreds of
    flights of the whole plan). Everything comes as data, the planets' decades of DE440 among them: the worker builds the same sky
-   about the Sun on them that the page flies plans in, so a burn it aims flies on the page as it did here. Each ask is answered
-   with its id. */
+   about the Sun on them that the page flies plans in, so a burn it aims flies on the page as it did here. And the check of a plan
+   with every body's pull (fullpull.ts), seconds of integration. Each ask is answered with its id. */
 import { porkchop, transferPorkchop } from '../../lib/mission/porkchop';
 import { aimAt } from '../../lib/mission/target';
 import { propagate } from '../../lib/mission/uv';
 import { moonAt } from '../../lib/mission/ephem';
 import { solarSky } from '../../lib/mission/solar';
+import { earthMoonSky } from '../../lib/mission/sky';
+import { flyFull, type FullFlight } from '../../lib/mission/fullpull';
+import type { MoonEphemeris } from '../../lib/mission/ephem';
 import type { De440Decade, De440Index } from '../../lib/mission/de440';
 import type { MoonRecord } from '../../lib/mission/moons';
 import type { SmallBody } from '../../lib/mission/small';
@@ -27,7 +30,10 @@ export type TripAsk =
   | ({ id: number; kind: 'planets'; sky: SkyData; from: string; to: string; park: { r: number; mu: number }; capture: { r: number; mu: number } } & Window)
   /** a node of the plan aimed at a periapsis (and an inclination) at a body */
   | { id: number; kind: 'aim'; sky: SkyData | null; start: Start<string>; nodes: PlanNode[]; idx: number; body: string; periAlt: number;
-      incl: number | null; horizonMs: number; maxSegments: number; maxFlights: number };
+      incl: number | null; horizonMs: number; maxSegments: number; maxFlights: number }
+  /** the plan flown again with every body's pull (fullpull.ts), the bodies its visits are about watched, within a budget of steps */
+  | { id: number; kind: 'full'; sky: SkyData | null; start: Start<string>; nodes: PlanNode[]; horizonMs: number; watch: string[]; maxSteps: number;
+      marks: { t: number; about: string }[] };
 
 export interface TripGrid {
   deps: number[];
@@ -42,6 +48,7 @@ export interface TripGrid {
 export type TripAnswer =
   | { id: number; grid: TripGrid }
   | { id: number; aim: { nodes: PlanNode[]; converged: boolean; flights: number; unreachable: boolean; reach: [number, number] | null } }
+  | { id: number; full: FullFlight<string> }
   | { id: number; error: string };
 
 const ctx = self as unknown as { onmessage: ((e: MessageEvent<TripAsk>) => void) | null; postMessage(m: TripAnswer, transfer?: Transferable[]): void };
@@ -49,6 +56,15 @@ let built: { key: string; sky: Sky<string> } | null = null;
 const skyOf = (d: SkyData): Sky<string> => {
   if (built?.key !== d.key) built = { key: d.key, sky: solarSky(d.index, d.decades, moonAt, d.moons, d.small) };
   return built.sky;
+};
+/* the same skies for the check with every body's pull, on a Moon that keeps its last answer: the Earth's place and the Moon's ask
+   for it at the same instant, at every stage of every step */
+const kept = (m: MoonEphemeris): MoonEphemeris => { let at = NaN, s: ReturnType<MoonEphemeris> | null = null; return ms => (ms === at ? s! : (at = ms, s = m(ms))); };
+let builtFull: { key: string; sky: Sky<string> } | null = null;
+const fullSkyOf = (d: SkyData | null): Sky<string> => {
+  const key = d ? d.key : 'earth-moon';
+  if (builtFull?.key !== key) builtFull = { key, sky: d ? solarSky(d.index, d.decades, kept(moonAt), d.moons, d.small) : earthMoonSky(kept(moonAt)) as unknown as Sky<string> };
+  return builtFull.sky;
 };
 
 ctx.onmessage = e => {
@@ -66,6 +82,9 @@ ctx.onmessage = e => {
         depFrom: a.depFrom, depTo: a.depTo, nDep: a.nDep, tofFrom: a.tofFrom, tofTo: a.tofTo, nTof: a.nTof, park: a.park, capture: a.capture });
       ctx.postMessage({ id: a.id, grid: { deps: g.deps, tofs: g.tofs, c3: g.c3, dv1: g.dv1, vinf: g.vinf, capture: g.capture } },
         [g.c3.buffer, g.dv1.buffer, g.vinf.buffer, g.capture.buffer]);
+    } else if (a.kind === 'full') {
+      const full = flyFull(a.start, a.nodes, fullSkyOf(a.sky), { horizonMs: a.horizonMs, watch: a.watch, maxSteps: a.maxSteps, marks: a.marks });
+      ctx.postMessage({ id: a.id, full });
     } else {
       const opts = (a.sky ? { horizonMs: a.horizonMs, maxSegments: a.maxSegments, sky: skyOf(a.sky) }
         : { horizonMs: a.horizonMs, maxSegments: a.maxSegments, moon: moonAt }) as PatchOptions<string>;

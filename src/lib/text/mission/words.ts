@@ -399,6 +399,42 @@ export const HORIZONS = [
   { days: 100, label: '100 days' }, { days: 365.25, label: '1 year' }, { days: 1095.75, label: '3 years' }, { days: 3652.5, label: '10 years' }
 ] as const;
 
+/* ---- the check with every body's pull (fullpull.ts) ------------------------------------------------------------------------------ */
+export const FULL = 'Every body’s pull';
+export const FULL_HINT = 'Patched conics, Kerbal Space Program’s model, let one body pull at a time. This flies the plan again with every body pulling at once, each as a point mass, integrated step by step (Dormand–Prince 5(4) at 10⁻¹²). Each burn is given at its instant, along the orbit the craft is on then.';
+export const FULL_RUN = 'Fly it with every body’s pull';
+export const FULL_RUNNING = 'Integrating…';
+export const FULL_STALE = 'The plan has changed since: fly it again.';
+export const FULL_FAILED = 'The integration did not finish: the plan may pass too near a body’s centre.';
+/** the bodies pulling: the Earth and its Moon in their own sky; among the planets, all of them */
+export const fullBodies = (n: number, solar: boolean) => solar
+  ? `Pulled by ${n} bodies at once: the Sun, the planets, the Moon and the moons, as JPL’s ephemerides put them.`
+  : 'Pulled by the Earth and the Moon at once, as in the Earth and Moon’s own sky: the Sun is left out there, as it is from the plan.';
+/** a visit of the plan, as patched conics planned it and as it is flown with every body's pull */
+export const FULL_VISIT = {
+  planned: (name: string, when: string, alt: string) => `${name}, ${when}: ${alt} km planned.`,
+  pass: (alt: string, d: string, when: string) => `With every body’s pull, ${alt} km (${d}), ${when}.`,
+  impact: (name: string, when: string) => `With every body’s pull it hits ${name}, ${when}.`,
+  outside: (d: string, when: string) => `With every body’s pull it passes ${d} km from its centre, ${when}: outside its sphere, a miss.`,
+  none: 'With every body’s pull it does not come near.'
+} as const;
+/** how far off the planned instant: sooner or later, or the same to a second */
+export const fullWhen = (s: number, span: string) => Math.abs(s) < 1 ? 'at the same instant' : `${span} ${s < 0 ? 'sooner' : 'later'}`;
+export const FULL_END = {
+  horizon: (when: string) => `It is flown to the plan’s horizon, ${when}`,
+  ephemeris: (when: string) => `It is flown to the end of the planets’ ephemeris, ${when}`,
+  limit: (when: string) => `It is flown as far as ${when}, the integration’s budget for the page`,
+  impact: (name: string, when: string) => `It hits ${name}, ${when}`,
+  reentry: (name: string, when: string) => `It comes down into ${name}’s atmosphere, ${when}`,
+  escape: (when: string) => `It leaves the Earth’s sphere, ${when}, where the Sun this sky leaves out would take over`
+} as const;
+export const fullMiss = (km: string) => `, ${km} km from where patched conics put it then.`;
+/** the speed the craft keeps beyond a body's pull as it leaves its sphere: patched conics keep its speed at the sphere's edge, as if
+ *  the body stopped pulling there; with every body's pull the potential of the edge, 2μ/r_soi, is still to climb */
+export const fullLeaving = (body: string, when: string, flown: string, planned: string, ms: string, less: boolean) =>
+  `Leaving ${body}’s sphere, ${when}: the speed it keeps beyond ${body}’s pull is ${flown} km/s with every body’s pull; patched conics keep ${planned} km/s, its speed at the sphere’s edge, ${ms} m/s ${less ? 'more, as if ' + body + ' stopped pulling there' : 'less'}.`;
+export const FULL_NOTE = 'A real mission is planned again in a model like this one, and corrected on the way; patched conics give its first draft.';
+
 /* ---- the view ------------------------------------------------------------------------------------------------------------------ */
 export const FOCUS = 'Look at';
 export const FOCUS_NAMES = { earth: 'Earth', moon: 'Moon', craft: 'Craft' } as const;

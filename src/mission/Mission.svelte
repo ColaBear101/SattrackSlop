@@ -9,6 +9,7 @@
   import NodePanel from './components/NodePanel.svelte';
   import TargetPanel from './components/TargetPanel.svelte';
   import TripPanel from './components/TripPanel.svelte';
+  import FullPullPanel from './components/FullPullPanel.svelte';
   import * as W from '../lib/text/mission/words';
 </script>
 
@@ -32,6 +33,7 @@
       <div class="readout"><OrbitReadout /></div>
       <NodePanel />
       <TripPanel />
+      <FullPullPanel />
       <TargetPanel />
       <CraftPanel />
       <p class="model">{W.MODEL_NOTE}</p>

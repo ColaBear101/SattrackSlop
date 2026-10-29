@@ -23,7 +23,13 @@
  *     the porkchop's least C3 is Hohmann's, at its time of flight; the departure from a parking orbit in that plane, aimed at a 300 km
  *     periapsis above Mars, and the capture there come out at the closed form's burns as patched conics fly them (at spheres of
  *     finite size), within the envelope measured when the check was written, plus 20 %.
- *  6. Purity: the planner's maths reads no clock and draws no random number.
+ *  6. The page's own check with every body's pull (src/lib/mission/fullpull.ts): the eight trips of 1 flown again by it from the same
+ *     state after the burn, the Earth and the Moon pulling, give the reference integration's periselene to a millimetre, or end on
+ *     the Moon where the reference's lies under its ground. Then the 2028 trip to Mars, aimed at 300 km by patched conics, flown on
+ *     DE440 with every body's pull: it leaves the Earth's sphere keeping less speed beyond the Earth's pull than patched conics say
+ *     (they end that pull at the sphere's edge) and passes Mars outside its sphere, within the envelope measured when the check was
+ *     written, plus 20 %.
+ *  7. Purity: the planner's maths reads no clock and draws no random number.
  *
  *   npm run build:shims && node verification/suites/verify-mission.js        (npm run mission)
  */
@@ -127,7 +133,7 @@ for (const [plane, alt, polar] of CASES) {
   const m = moonAt(tli.t1 + out.event.t * 1000);
   const hpInt = mag(sub(stateOf(out.event.y).r, m.r)) - R_MOON;
   const tInt = tli.t1 + out.event.t * 1000;
-  const row = { label, plane, hpPc: el.rp - R_MOON, hpInt, dh: hpInt - (el.rp - R_MOON), dt: (tInt - tPeri) / 1000, steps: out.steps, t };
+  const row = { label, plane, hpPc: el.rp - R_MOON, hpInt, dh: hpInt - (el.rp - R_MOON), dt: (tInt - tPeri) / 1000, steps: out.steps, t, tInt };
   rows.push(row);
   console.log(`        ${label}: patched ${f1(row.hpPc)} km, integrated ${f1(hpInt)} km (${row.dh >= 0 ? '+' : ''}${f1(row.dh)} km), time ${row.dt >= 0 ? '+' : ''}${f1(row.dt / 60)} min  (${out.steps} steps)`);
 }
@@ -272,7 +278,61 @@ console.log('\n5. an Earth-Mars Hohmann transfer flown in patched conics, agains
   chk('the burn to Mars\'s periapsis takes Hohmann\'s half revolution, within the measured envelope', Math.abs(flight - tH / 86400) < HOHMANN.flightDays, f1(flight - tH / 86400) + ' days');
 }
 
-console.log('\n6. purity');
+console.log('\n6. the page\'s check with every body\'s pull');
+{
+  const sky = M.sky.earthMoonSky(moonAt);
+  let worst = 0, worstT = 0, impacts = 0, same = 0;
+  for (const r of rows) {
+    const tli = r.t.tr.segments[0], after = M.node.applyDv(tli.s1, r.t.nodes[0].dv);
+    const full = M.fullpull.flyFull({ body: 'earth', t: tli.t1, s: after }, [], sky, { horizonMs: 7 * DAY });
+    if (r.hpInt > 0) {
+      const p = full.periapses.find(x => x.body === 'moon' && x.inside);
+      if (!p) { chk('the page\'s check finds the periselene: ' + r.label, false, 'none'); continue; }
+      worst = Math.max(worst, Math.abs(p.d - R_MOON - r.hpInt)); worstT = Math.max(worstT, Math.abs(p.t - r.tInt));
+      same++;
+    } else if (full.ended.kind === 'impact' && full.ended.body === 'moon' && full.ended.t < r.tInt) impacts++;
+  }
+  const under = rows.filter(r => !(r.hpInt > 0)).length;
+  chk('it flies the trips as the reference does: each periselene above the ground to a millimetre and a millisecond',
+    same === rows.length - under && worst < 1e-3 && worstT < 1, `${same} trips, worst ${(worst * 1e6).toFixed(1)} mm and ${worstT.toFixed(3)} ms`);
+  chk('and the trips whose periselene the reference finds under the ground end on the Moon before it', impacts === under, `${impacts} of ${under}`);
+
+  /* the 2028 trip to Mars on DE440, with the catalogue's moons */
+  const IX = JSON.parse(fs.readFileSync(path.join(H.ROOT, 'data', 'de440', 'index.json'), 'utf8'));
+  const decade = y => { const d = IX.decades.find(x => x.year === y), b = fs.readFileSync(path.join(H.ROOT, 'data', 'de440', d.file)), ab = new ArrayBuffer(b.length);
+    new Uint8Array(ab).set(b); return { year: y, et0: d.et0, et1: d.et1, data: new Float64Array(ab), runs: d.runs }; };
+  const MOONS = JSON.parse(fs.readFileSync(path.join(H.ROOT, 'data', 'moons.json'), 'utf8')).moons;
+  const SKY = M.solar.solarSky(IX, [decade(2020), decade(2030)], moonAt, MOONS);
+  const earth = t => SKY.stateOf('earth', t), mars = t => SKY.stateOf('mars', t), MARS = SKY.bodies.mars, SUN_MU = SKY.bodies.sun.mu;
+  const T28 = Date.UTC(2028, 8, 1), R0 = R_EARTH + 300;
+  const w = M.porkchop.transferPorkchop({ from: earth, to: mars, mu: SUN_MU, depFrom: T28, depTo: T28 + 240 * DAY, nDep: 120, tofFrom: 120 * 86400, tofTo: 360 * 86400,
+    nTof: 60, park: { r: R0, mu: GM_EARTH }, capture: { r: MARS.R + 300, mu: MARS.mu } });
+  const DEP = w.deps[w.leastC3.i], TOF = w.tofs[w.leastC3.j], ARRIVE = DEP + TOF * 1000, tS = DEP - 6 * 3600e3;
+  const park = M.conic.stateFromElements({ rp: R0, e: 0, i: 28.5 * Math.PI / 180, raan: 0.6, argp: 0, nu: 0 }, GM_EARTH);
+  const start = { body: 'earth', t: tS, s: park }, opts = { horizonMs: ARRIVE - tS + 30 * DAY, maxSegments: 24, sky: SKY };
+  const x = M.porkchop.transferAt(earth, mars, SUN_MU, DEP, TOF);
+  const point = M.trip.arrivalPoint(mars(ARRIVE).r, x.into, M.vec.cross(earth(DEP).r, x.v1), MARS.mu, MARS.R + 300);
+  const d = M.trip.departureTo(park, tS, GM_EARTH, M.bodies.EARTH.soi, earth, M.frames.j2000ToModMatrix(tS), SUN_MU, point, DEP, ARRIVE);
+  const aimed = M.target.aimAt(start, [{ t: d.t, dv: d.dv }], 0, 'mars', 300, undefined, opts, { alt: 1, incl: 1e-3 }, 1500);
+  const tr = aimed.trajectory;
+  const full = M.fullpull.flyFull(start, aimed.nodes, SKY, { horizonMs: opts.horizonMs, watch: ['mars'], marks: M.fullpull.departures(tr) });
+  const [visit] = M.fullpull.checkVisits(tr, full), [dep] = M.fullpull.checkDepartures(tr, full);
+  const kept = (dep.planned - dep.flown) * 1000, miss = visit.flown ? visit.flown.alt + MARS.R : NaN, late = visit.flown ? (visit.flown.t - visit.planned.t) / DAY : NaN;
+  console.log(`        aimed at ${f1(visit.planned.alt)} km above Mars by patched conics; flown with every body's pull (${full.bodies.length} bodies, ${full.steps} steps): leaving the Earth's sphere ${dep.flown.toFixed(3)} km/s kept beyond its pull against ${dep.planned.toFixed(3)}, ${f1(kept)} m/s less; past Mars at ${(miss / 1e6).toFixed(3)} million km, ${late.toFixed(2)} days ${late < 0 ? 'early' : 'late'}`);
+  /* The envelope measured when this check was written (2026-10-29): 157.2 m/s less kept at the Earth's sphere, and Mars passed
+     13.376 million km out, 15.87 days late; plus and minus 20 %. Patched conics end the Earth's pull at its sphere: the craft keeps
+     2μ/r_soi less of its square of speed than they say, and a transfer aimed by them misses its planet by millions of km. A real
+     mission is aimed in a model with every body's pull, and corrected on the way. */
+  const MARS_ENVELOPE = { keptMs: [157.2 / 1.2, 157.2 * 1.2], missKm: [13.376e6 / 1.2, 13.376e6 * 1.2], lateDays: [15.87 / 1.2, 15.87 * 1.2] };
+  chk('the departure keeps less beyond the Earth\'s pull than patched conics say, by the sphere\'s edge\'s potential, within the measured envelope',
+    kept > MARS_ENVELOPE.keptMs[0] && kept < MARS_ENVELOPE.keptMs[1] && Math.abs(dep.flown - Math.sqrt(dep.planned ** 2 - 2 * GM_EARTH / M.bodies.EARTH.soi)) < 0.02,
+    f1(kept) + ' m/s');
+  chk('and the cruise passes Mars outside its sphere, as far and as late as measured',
+    visit.flown && !visit.flown.inside && miss > MARS_ENVELOPE.missKm[0] && miss < MARS_ENVELOPE.missKm[1] && late > MARS_ENVELOPE.lateDays[0] && late < MARS_ENVELOPE.lateDays[1],
+    `${(miss / 1e6).toFixed(3)} million km, ${late.toFixed(2)} days`);
+}
+
+console.log('\n7. purity');
 const dir = path.join(H.ROOT, 'src', 'lib', 'mission');
 for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.ts'))) {
   const src = fs.readFileSync(path.join(dir, f), 'utf8');

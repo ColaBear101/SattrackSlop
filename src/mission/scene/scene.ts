@@ -15,8 +15,13 @@ import { elements, sample, timeFromPeri, type Elements } from '../../lib/mission
 import { lunar, moonAt, moonPos, moonBody } from '../../lib/mission/ephem';
 import { bodyFixedToModMatrix } from '../../lib/mission/frames';
 import { Labels } from './labels';
-import { SolarLayer } from './solar';
-import type { Sky } from '../../lib/mission/sky';
+import { chunked, dropChunks, SolarLayer, type Chunk } from './solar';
+import { earthMoonSky, type Sky } from '../../lib/mission/sky';
+import { craftIn, type Trajectory as AnyTrajectory } from '../../lib/mission/patched';
+import { placeOf } from '../../lib/mission/drawn';
+import { lagrangeOf, pairKey, pairState, turningPath, L_NAMES, type LName, type LPoints, type Pair } from '../../lib/mission/lpoints';
+import { j2000ToModMatrix, type M3 } from '../../lib/mission/frames';
+import { LPointsLayer, type LPointsAt } from './lpoints';
 import { NodeGizmo, type NodeEvents, type NodeMark } from './gizmo';
 import { mark, TargetGizmo, type TargetEvents, type TargetShow } from './targetgizmo';
 import { gstime } from 'satellite.js';
@@ -86,11 +91,25 @@ export class MissionScene {
   #picks: PathPick[] = [];
   /** the Moon drawn again, faint, where it will be as the craft gets there: one for each visit to come (#placeGhosts), with a ring
    *  that keeps its size on screen, shown while the Moon drawn there is too small to see */
-  #ghosts: { mesh: T.Mesh; ring: T.Points; t: number; impact: boolean; text: string }[] = [];
+  #ghosts: { mesh: T.Mesh; ring: T.Points; t: number; impact: boolean; text: string; base: T.Matrix4; spin: M3 | null }[] = [];
   #ghostPool: { mesh: T.Mesh; ring: T.Points }[] = [];
   #ghostMat: T.MeshPhongMaterial;
   #ghostRingMat = new T.PointsMaterial({ map: mark('ring'), color: new T.Color(GHOST_INK), size: 13, sizeAttenuation: false, transparent: true, alphaTest: 0.2, depthTest: false });
   #ghostWords: (t: number, impact: boolean) => string = t => new Date(t).toISOString().slice(0, 16).replace('T', ' ');
+  /** the pair whose Lagrange points are drawn (show) and whose turning frame the view may be in (turn) (setPair) */
+  #pair: { pair: Pair; show: boolean; turn: boolean } | null = null;
+  #lp: LPointsLayer;
+  /** the Earth and Moon's own sky, where the pair's places come from in the Earth's own view */
+  #emSky = earthMoonSky(moonAt) as unknown as Sky<string>;
+  /** the frame turning with the pair at the instant drawn, in the primary's axes (null: the view is in the fixed frame) */
+  #spin: M3 | null = null;
+  /** the plan as that frame sees it (lpoints.ts, turningPath), drawn in place of its arcs: its points (km, the frame's axes, about
+   *  the primary) and the chunks of line that draw them */
+  #turnLine: { chunks: Chunk[]; pts: { t: number; r: Vec3; arc: number }[] } | null = null;
+  /** where the Moon and the craft are drawn this frame, in the scene (the Moon's place about the Earth is #moonScene, inside the
+   *  Earth's group, which turns with a pair) */
+  #moonWorld = new T.Vector3();
+  #craftWorld: T.Vector3 | null = null;
 
   constructor(canvas: HTMLCanvasElement, overlay: HTMLElement, getTime: () => number, colors: SceneColors) {
     this.#getTime = getTime;
@@ -140,6 +159,7 @@ export class MissionScene {
     this.#earthGroup.add(this.#paths);
 
     this.labels = new Labels(overlay);
+    this.#lp = new LPointsLayer(this.scene, this.labels);
     /* the orbit wanted's handles first: its press listener must run before the nodes' gizmo's, which it can then stop */
     this.#target = new TargetGizmo({
       camera: this.camera, canvas, controls: this.controls, scene: this.scene, labels: this.labels,
@@ -198,9 +218,106 @@ export class MissionScene {
     this.#soi.visible = shown;
     if (this.#moonOrbit) this.#moonOrbit.visible = shown;
     if (!shown) this.labels.drop('moon');
+    this.#rebuildPaths();
+    this.#buildTurning();
     this.request();
   }
   #moonShown = true;
+
+  /** The pair whose Lagrange points are drawn (show), and whether the view turns with it (turn): the frame those points stand still
+   *  in, the Moon's L1 on a line from the Earth through the Moon. Turning, the plan is drawn as that frame sees it (lpoints.ts,
+   *  turningPath: each point turned at its own instant), and what belongs to the fixed frame is not: the plan's arcs, the orbits of
+   *  the bodies, the nodes and the orbit wanted. bary: the barycentre's name. null: neither. */
+  setPair(pair: Pair | null, show: boolean, turn: boolean, bary: string): void {
+    const key = (x: { pair: Pair; turn: boolean } | null) => x ? pairKey(x.pair) + (x.turn ? ' turning' : '') : '';
+    const was = key(this.#pair), shown = this.#pair?.show ? pairKey(this.#pair.pair) : '';
+    this.#pair = pair ? { pair, show, turn } : null;
+    this.#lp.setWords(bary);
+    /* the points shown afresh (or another pair's): the view pulls back until all five are in sight, once they are placed */
+    if (pair && show && shown !== pairKey(pair)) this.#frameLp = true;
+    if (was !== key(this.#pair)) {
+      if (!this.#turning()) { this.#solar?.setSpin(null); this.#spin = null; }
+      this.#rebuildPaths();
+      this.#buildTurning();
+    }
+    this.request();
+  }
+
+  /** the sky the pair's places come from, while it holds both of the pair's bodies */
+  #pairSky(): Sky<string> | null {
+    const p = this.#pair?.pair, sky = this.#solar ? this.#solar.sky : this.#moonShown ? this.#emSky : null;
+    return p && sky && p.primary in sky.bodies && p.secondary in sky.bodies ? sky : null;
+  }
+  #turning(): boolean { return !!this.#pair?.turn && this.#pairSky() !== null; }
+  #frameLp = false;
+
+  /** Pull the camera back along its own direction until every point drawn is in sight about the focus, with a margin; never in. */
+  #frameLagrange(): void {
+    const ms = this.#lp.markers();
+    if (!ms.length) return;
+    const r = Math.max(...ms.map(m => m.at.distanceTo(this.controls.target)));
+    const half = Math.tan(this.camera.fov * Math.PI / 360) * Math.min(1, this.camera.aspect);
+    const need = Math.min(this.controls.maxDistance, r * 1.15 / half);
+    const d = this.camera.position.clone().sub(this.controls.target);
+    if (d.length() >= need) return;
+    this.camera.position.copy(this.controls.target).add(d.setLength(need));
+  }
+
+  /** the pair at an instant: its points, and its frame's axes as rows, in the primary's axes and in ICRF */
+  #pairAt(t: number): { lp: LPoints; frame: M3; icrf: M3 } | null {
+    const sky = this.#pairSky(), p = this.#pair?.pair;
+    if (!sky || !p) return null;
+    if (sky.span) t = Math.min(Math.max(t, sky.span.from), sky.span.to);
+    const ps = pairState(sky, p, t), lp = lagrangeOf(ps.s, ps.gm1, ps.gm2);
+    const frame: M3 = [lp.er.x, lp.er.y, lp.er.z, lp.et.x, lp.et.y, lp.et.z, lp.h.x, lp.h.y, lp.h.z];
+    /* a primary reckoned in the mean equator of date (the Earth): its axes out of it into ICRF */
+    return { lp, frame, icrf: sky.bodies[p.primary]!.frame === 'mod' ? mul3(frame, j2000ToModMatrix(t)) : frame };
+  }
+
+  /** The plan as the frame turning with the pair sees it: a line for each arc's run of points, in its colour, each chunk placed at its
+   *  first point (about the primary, scene units) and moved each frame to keep the view's own origin where it is (#placeTurning). */
+  #buildTurning(): void {
+    if (this.#turnLine) { dropChunks(this.scene, this.#turnLine.chunks); this.#turnLine = null; }
+    const tr = this.#trajectory as unknown as AnyTrajectory<string> | null, p = this.#pair?.pair;
+    if (!tr || !p || !this.#turning()) return;
+    const pts = turningPath(tr, p), chunks: Chunk[] = [];
+    for (let k = 0; k < pts.length;) {
+      let j = k;
+      while (j + 1 < pts.length && pts[j + 1]!.arc === pts[k]!.arc) j++;
+      /* each run starts where the one before ends, so the line is unbroken */
+      const run = pts.slice(k > 0 ? k - 1 : k, j + 1).map(q => toScene(q.r));
+      if (run.length >= 2) chunks.push(...chunked(this.scene, run, this.#arcColor(tr, pts[k]!.arc)));
+      k = j + 1;
+    }
+    for (const c of chunks) c.group.userData.off = c.group.position.clone();
+    this.#turnLine = { chunks, pts };
+  }
+  #arcColor(tr: AnyTrajectory<string>, i: number): string {
+    const g = tr.segments[i]!, firstBurn = tr.segments.findIndex(x => x.end === 'node');
+    return g.body === 'earth' ? (firstBurn >= 0 && i > firstBurn ? this.#colors.planned : this.#colors.earthArc)
+      : g.body === 'moon' ? this.#colors.moonArc : g.body === 'sun' ? this.#colors.planned : this.#colors.marker;
+  }
+
+  /** The turning frame's line where it is drawn now: about the view's origin, which is the primary in the Earth's own view and the
+   *  view's root among the planets (rho: the root's place about the primary, in the frame's axes, km); and the craft on it. */
+  #placeTurning(t: number, P: { frame: M3 }, rho: Vec3): void {
+    const off = toScene(rho);
+    for (const c of this.#turnLine?.chunks ?? []) c.group.position.copy(c.group.userData.off as T.Vector3).sub(off);
+    const tr = this.#trajectory as unknown as AnyTrajectory<string> | null, p = this.#pair!.pair;
+    const c = tr ? craftIn(tr, t, tr.sky, p.primary) : null;
+    this.#craftWorld = c ? toScene(sub(mul(P.frame, c.at.r), rho)) : null;
+  }
+
+  /** the pair's points where the view draws them: `at` takes a place about the primary (km, the primary's axes) into the scene */
+  #placePoints(lp: LPoints, at: (v: Vec3) => T.Vector3): void {
+    if (!this.#pair?.show) { this.#lp.place(null); return; }
+    const points = {} as Record<LName, T.Vector3>;
+    for (const k of L_NAMES) points[k] = at(lp.at[k]);
+    const place: LPointsAt = { points, primary: at(ZERO), secondary: at(lp.second), bary: at(lp.bary) };
+    const c = this.renderer.domElement, R = this.#pairSky()!.bodies[this.#pair.pair.primary]!.R;
+    this.camera.updateMatrixWorld();
+    this.#lp.place(place, this.camera, c.clientWidth || 1, c.clientHeight || 1, Math.hypot(lp.bary.x, lp.bary.y, lp.bary.z) < R);
+  }
 
   /** Fly the view among the planets (a sky about the Sun: its layer draws them, and places the Earth's own group), or, with null,
    *  about the Earth and its Moon alone, as it always has. */
@@ -238,8 +355,24 @@ export class MissionScene {
     ghosts: { t: number; at: number[]; x: number; y: number; shown: boolean; ring: boolean; body?: string }[];
     /** among the planets: the view's root, each body's place on screen and whether it is drawn as a ring, and the craft's */
     root?: string; bodies?: { id: string; x: number; y: number; front: boolean; ring: boolean }[]; craft?: { x: number; y: number; front: boolean } | null;
+    /** the Lagrange points drawn (each L and the barycentre, on screen), and, turning with their pair, the plan as that frame sees
+     *  it (its points, and each on screen), the Moon and the craft on screen */
+    lp: { id: string; x: number; y: number; front: boolean }[];
+    turning: { points: number; path: { x: number; y: number }[]; moon: { x: number; y: number; front: boolean }; craft: { x: number; y: number; front: boolean } | null } | null;
   } {
     const c = this.renderer.domElement, w = c.clientWidth, h = c.clientHeight, v = new T.Vector3(), path: { x: number; y: number }[] = [];
+    const seen = (at: T.Vector3) => { const q = at.clone().project(this.camera); return { x: (q.x + 1) / 2 * w, y: (1 - q.y) / 2 * h, front: q.z <= 1 }; };
+    const lp = this.#lp.markers().map(m => ({ id: m.id, ...seen(m.at) }));
+    let turning = null as ReturnType<MissionScene['testPoints']>['turning'];
+    if (this.#turning()) {
+      const tp: { x: number; y: number }[] = [];
+      for (const ch of this.#turnLine?.chunks ?? []) {
+        const pos = ch.line.geometry.getAttribute('position') as T.BufferAttribute;
+        for (let k = ch.k0 === 0 ? 0 : 1; k < pos.count; k++) { const q = seen(new T.Vector3(pos.getX(k), pos.getY(k), pos.getZ(k)).add(ch.group.position)); if (q.front) tp.push({ x: q.x, y: q.y }); }
+      }
+      const moon = this.#solar ? this.#moonScene.clone().applyMatrix4(this.#earthGroup.matrix) : this.#moonWorld;
+      turning = { points: this.#turnLine?.pts.length ?? 0, path: tp, moon: seen(moon), craft: this.#craftWorld ? seen(this.#craftWorld) : null };
+    }
     for (const p of this.#picks) for (let k = 0; k < p.nus.length; k += 10) {
       if (p.pts) v.copy(p.pts[k]!); else v.set(p.rel![3 * k]!, p.rel![3 * k + 1]!, p.rel![3 * k + 2]!).add(this.#anchorScene(p.g));
       v.project(this.camera);
@@ -253,15 +386,16 @@ export class MissionScene {
         ...this.#gizmo.screenPoints(), target: this.#target.screenPoints(),
         path: this.#solar.pathPoints().map(p => ({ arc: p.arc, at: p.at.toArray(), ...onScreen(p.at) })),
         ghosts: this.#solar.ghosts().map(g => ({ t: g.t, at: g.at.toArray(), ...onScreen(g.at), shown: g.shown, ring: g.ring, body: g.id })),
-        root: this.#solar.root, bodies: this.#solar.bodies().map(b => ({ id: b.id, ...onScreen(b.at), ring: b.ring })), craft: craft ? onScreen(craft) : null
+        root: this.#solar.root, bodies: this.#solar.bodies().map(b => ({ id: b.id, ...onScreen(b.at), ring: b.ring })), craft: craft ? onScreen(craft) : null,
+        lp, turning
       };
     }
     const ghosts = this.#ghosts.map(g => {
-      const at = new T.Vector3().setFromMatrixPosition(g.mesh.matrix);
+      const at = new T.Vector3().setFromMatrixPosition(g.mesh.matrix).applyMatrix4(this.#earthGroup.matrix);
       v.copy(at).project(this.camera);
       return { t: g.t, at: at.toArray(), x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, shown: g.mesh.visible, ring: g.ring.visible };
     });
-    return { ...this.#gizmo.screenPoints(), path, target: this.#target.screenPoints(), ghosts };
+    return { ...this.#gizmo.screenPoints(), path, target: this.#target.screenPoints(), ghosts, lp, turning };
   }
 
   setColors(c: SceneColors): void {
@@ -304,6 +438,7 @@ export class MissionScene {
     this.#trajectory = tr && (sky ? (tr.sky as unknown) === sky : tr.sky.root === 'earth') ? tr : null;
     this.#solar?.setTrajectory(this.#trajectory as unknown as Trajectory<string> | null);
     this.#rebuildPaths();
+    this.#buildTurning();
     this.request();
   }
 
@@ -311,6 +446,8 @@ export class MissionScene {
     cancelAnimationFrame(this.#raf);
     this.#ro.disconnect();
     this.#solar?.dispose();
+    if (this.#turnLine) dropChunks(this.scene, this.#turnLine.chunks);
+    this.#lp.dispose();
     this.#gizmo.dispose();
     this.#target.dispose();
     this.controls.dispose();
@@ -339,11 +476,13 @@ export class MissionScene {
     if (this.#dirty || damping || holding) {
       this.#dirty = false;
       this.#place(t);
+      /* pulled back for the points: everything that hangs on the camera (the points beside a body, the rings, the names) placed again */
+      if (this.#frameLp) { this.#frameLp = false; this.#frameLagrange(); this.camera.updateMatrixWorld(); this.#place(t); }
       this.renderer.render(this.scene, this.camera);
       if (this.#solar) {
         const m = this.#earthGroup.matrix;
         this.labels.place(this.camera, this.renderer.domElement, this.#moonScene.clone().applyMatrix4(m), R_MOON * U, new T.Vector3().setFromMatrixPosition(m));
-      } else this.labels.place(this.camera, this.renderer.domElement, this.#moonScene, R_MOON * U);
+      } else this.labels.place(this.camera, this.renderer.domElement, this.#moonWorld, R_MOON * U);
       this.#onFrame?.();
     }
     if (damping || moved || holding) this.#raf = requestAnimationFrame(this.#loop);
@@ -358,8 +497,10 @@ export class MissionScene {
   }
 
   #focusPoint(): T.Vector3 {
+    const turning = this.#turning();
+    if (this.#focus === 'craft' && turning) return this.#craftWorld?.clone() ?? new T.Vector3();
     if (this.#solar) return this.#focus === 'craft' ? (this.#solar.craftScene()?.clone() ?? new T.Vector3()) : this.#solar.bodyScene(this.#focus);
-    if (this.#focus === 'moon') return toScene(moonPos(this.#time || this.#getTime()));
+    if (this.#focus === 'moon') return turning ? this.#moonWorld.clone() : toScene(moonPos(this.#time || this.#getTime()));
     if (this.#focus === 'craft' && this.#trajectory) {
       const c = craftAt(this.#trajectory, this.#time || this.#getTime(), moonAt);
       if (c) return toScene(c.geo.r);
@@ -379,7 +520,18 @@ export class MissionScene {
     this.#placeMoon(t, ms);
     this.#soi.position.copy(ms);
     if (!(Math.abs(t - this.#moonOrbitFor) < 6 * 3600e3)) this.#buildMoonOrbit(t);
-    if (this.#solar) { this.#placeSolar(t); return; }
+    const P = this.#pair ? this.#pairAt(t) : null;
+    this.#spin = P && this.#turning() ? P.frame : null;
+    if (this.#solar) { this.#placeSolar(t, P); return; }
+    /* turning with the pair, the Earth's group (the Earth, the Moon, its sphere) is turned into the pair's frame now, about the Earth */
+    const spin = this.#spin;
+    if (spin) setTurn(this.#earthGroup.matrix, spin);
+    else this.#earthGroup.matrix.identity();
+    this.#earthGroup.matrixWorldNeedsUpdate = true;
+    const world = (v: Vec3) => toScene(spin ? mul(spin, v) : v);
+    this.#moonWorld.copy(spin ? world(m) : ms);
+    if (P) this.#placePoints(P.lp, world);
+    else this.#lp.place(null);
     /* the craft */
     const pos = this.#craft.geometry.getAttribute('position') as T.BufferAttribute;
     const c = this.#trajectory ? craftAt(this.#trajectory, t, moonAt) : null;
@@ -387,7 +539,8 @@ export class MissionScene {
     const seg = this.#trajectory ? this.#trajectory.segments.findIndex(g => t >= g.t0 && t <= g.t1) : -1;
     if (seg !== this.#seg) { this.#seg = seg; this.#rebuildPaths(); }
     this.#craft.visible = !!c;
-    if (c) { const p = toScene(c.geo.r); pos.setXYZ(0, p.x, p.y, p.z); pos.needsUpdate = true; this.#craft.geometry.computeBoundingSphere(); }
+    this.#craftWorld = c ? world(c.geo.r) : null;
+    if (c) { const p = this.#craftWorld!; pos.setXYZ(0, p.x, p.y, p.z); pos.needsUpdate = true; this.#craft.geometry.computeBoundingSphere(); }
     /* a moving focus carries the camera with it */
     if (this.#focus !== 'earth') {
       const at = this.#focusPoint();
@@ -396,12 +549,20 @@ export class MissionScene {
     }
     /* lunar orbits are drawn about the Moon (#anchor), so they stay round */
     this.#placeMoonRelative();
-    if (this.#moonShown) this.labels.set('moon', 'Moon', ms, 'body');
-    /* the Moon on arrival, until the clock reaches its instant, when the Moon itself is there; its ring while it is a dot */
+    if (this.#moonShown) this.labels.set('moon', 'Moon', this.#moonWorld, 'body');
+    /* the Moon on arrival, until the clock reaches its instant, when the Moon itself is there; its ring while it is a dot. Turning
+       with the pair, it is where that frame has it then: turned by the frame at its own instant, not now's */
     const h = this.renderer.domElement.clientHeight || 1, tanHalf = Math.tan(this.camera.fov * Math.PI / 360);
     this.#ghosts.forEach((g, k) => {
       g.mesh.visible = t < g.t;
-      const at = this.#tmp.setFromMatrixPosition(g.mesh.matrix);
+      if (spin && g.spin) {
+        const K = setTurn(new T.Matrix4(), mul3T(spin, g.spin));
+        g.mesh.matrix.multiplyMatrices(K, g.base);
+        g.ring.matrix.copy(K);
+      } else { g.mesh.matrix.copy(g.base); g.ring.matrix.identity(); }
+      g.mesh.matrixWorldNeedsUpdate = true;
+      g.ring.matrixWorldNeedsUpdate = true;
+      const at = this.#tmp.setFromMatrixPosition(g.mesh.matrix).applyMatrix4(this.#earthGroup.matrix);
       g.ring.visible = g.mesh.visible && 2 * R_MOON * U / (at.distanceTo(this.camera.position) * tanHalf) * h / 2 < GHOST_RING_BELOW;
       if (g.mesh.visible) this.labels.set('ghost-' + k, g.text, at, 'ghost');
       else this.labels.drop('ghost-' + k);
@@ -414,13 +575,24 @@ export class MissionScene {
   /** The frame among the planets: the layer places the bodies, their orbits and the plan's arcs about the root (the focus's
    *  planet-level body), and the Earth's own group with them; the craft is where its arc is drawn; a focus that moves (or a root
    *  that changes, which moves everything) carries the camera with it. */
-  #placeSolar(t: number): void {
+  #placeSolar(t: number, P: { lp: LPoints; frame: M3; icrf: M3 } | null): void {
     const solar = this.#solar!;
+    solar.setSpin(this.#spin && P ? P.icrf : null);
     solar.place(t, solar.rootOf(this.#focus, t));
     solar.earthMatrix(this.#earthGroup.matrix);
     this.#earthGroup.matrixWorldNeedsUpdate = true;
+    if (P) {
+      /* the points about the primary: through the Earth's group about the Earth (the mean equator of date), else about the body */
+      const p = this.#pair!.pair, mod = solar.sky.bodies[p.primary]!.frame === 'mod';
+      this.#placePoints(P.lp, v => mod ? toScene(v).applyMatrix4(this.#earthGroup.matrix) : solar.offsetScene(p.primary, v));
+      if (this.#spin) {
+        /* the view's root about the primary, turned into the pair's frame: the turning line is drawn about it */
+        const root = solar.root, rho = root === p.primary ? ZERO : mul(P.icrf, placeOf(solar.sky, root, p.primary, t, t));
+        this.#placeTurning(t, P, rho);
+      }
+    } else this.#lp.place(null);
     /* the craft placed in double precision, its one point at its origin: it can be an AU from the root */
-    const c = solar.craftScene(), pos = this.#craft.geometry.getAttribute('position') as T.BufferAttribute;
+    const c = this.#spin ? this.#craftWorld : solar.craftScene(), pos = this.#craft.geometry.getAttribute('position') as T.BufferAttribute;
     this.#craft.visible = !!c;
     if (c) {
       this.#craft.position.copy(c);
@@ -535,6 +707,7 @@ export class MissionScene {
         const ring = new T.Points(rg, this.#ghostRingMat);
         ring.renderOrder = 9;
         ring.frustumCulled = false;
+        ring.matrixAutoUpdate = false;
         p = { mesh, ring };
         this.#ghostPool.push(p);
         this.#earthGroup.add(mesh, ring);
@@ -542,7 +715,8 @@ export class MissionScene {
       const at = toScene(moonPos(x.t));
       this.#orientMoon(p.mesh, x.t, at);
       (p.ring.geometry.getAttribute('position') as T.BufferAttribute).setXYZ(0, at.x, at.y, at.z).needsUpdate = true;
-      return { ...p, t: x.t, impact: x.impact, text: this.#ghostWords(x.t, x.impact) };
+      const spin = this.#turning() ? this.#pairAt(x.t)?.frame ?? null : null;
+      return { ...p, t: x.t, impact: x.impact, text: this.#ghostWords(x.t, x.impact), base: p.mesh.matrix.clone(), spin };
     });
     for (let k = list.length; k < this.#ghostPool.length; k++) { this.#ghostPool[k]!.mesh.visible = false; this.#ghostPool[k]!.ring.visible = false; }
   }
@@ -554,7 +728,7 @@ export class MissionScene {
     for (let k = 0; k <= 240; k++) pts.push(toScene(moonPos(t + (k - 120) * 3 * 3600e3)));
     const g = new T.BufferGeometry().setFromPoints(pts);
     this.#moonOrbit = new T.Line(g, new T.LineBasicMaterial({ color: new T.Color(this.#colors.moonOrbit), transparent: true, opacity: 0.45 }));
-    this.#moonOrbit.visible = this.#moonShown;
+    this.#moonOrbit.visible = this.#moonShown && !this.#turning();
     this.#earthGroup.add(this.#moonOrbit);
   }
 
@@ -579,7 +753,11 @@ export class MissionScene {
     this.#buildRuns();
     const tr = this.#solar ? null : this.#trajectory;
     this.#placeGhosts(tr);
-    if (!tr) return;
+    /* turning with the pair, the plan is drawn as that frame sees it (#buildTurning), and so is the Moon's own orbit: not at all */
+    const turning = this.#turning();
+    this.#paths.visible = !turning;
+    if (this.#moonOrbit) this.#moonOrbit.visible = this.#moonShown && !turning;
+    if (!tr || turning) return;
     /* what comes after the first burn is the plan, not the orbit the craft is on: about the Earth it takes the planned colour,
        as KSP draws a manoeuvre's result apart from the current orbit */
     const firstBurn = tr.segments.findIndex(g => g.end === 'node');
@@ -654,6 +832,18 @@ export class MissionScene {
 }
 
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+const sub = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const ZERO: Vec3 = Object.freeze({ x: 0, y: 0, z: 0 });
+const mul = (m: M3, v: Vec3): Vec3 => ({ x: m[0] * v.x + m[1] * v.y + m[2] * v.z, y: m[3] * v.x + m[4] * v.y + m[5] * v.z, z: m[6] * v.x + m[7] * v.y + m[8] * v.z });
+const mul3 = (a: M3, b: M3): M3 => [0, 1, 2].flatMap(i => [0, 1, 2].map(j => a[3 * i]! * b[j]! + a[3 * i + 1]! * b[3 + j]! + a[3 * i + 2]! * b[6 + j]!)) as unknown as M3;
+/** aᵀ·b */
+const mul3T = (a: M3, b: M3): M3 => [0, 1, 2].flatMap(i => [0, 1, 2].map(j => a[i]! * b[j]! + a[3 + i]! * b[3 + j]! + a[6 + i]! * b[6 + j]!)) as unknown as M3;
+/** a turn of the planner's axes (rows of m) as the scene draws them, (x, z, −y): S·m·Sᵀ, into `out` */
+function setTurn(out: T.Matrix4, m: M3): T.Matrix4 {
+  const M = new T.Matrix4().set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
+  const S = new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1), St = S.clone().transpose();
+  return out.copy(S.multiply(M).multiply(St));
+}
 
 /** seconds from true anomaly nu0 forward to nu on the conic, or null if it is not reached */
 function timeAlong(el: Elements, nu0: number, nu: number): number | null {

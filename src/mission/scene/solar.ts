@@ -42,6 +42,7 @@ const CLOSE = 12;
 /** km in ICRF (or the view's axes) into the scene's axes */
 const scene = (v: Vec3, out = new T.Vector3()): T.Vector3 => out.set(v.x * U, v.z * U, -v.y * U);
 const mul = (m: M3, v: Vec3): Vec3 => ({ x: m[0] * v.x + m[1] * v.y + m[2] * v.z, y: m[3] * v.x + m[4] * v.y + m[5] * v.z, z: m[6] * v.x + m[7] * v.y + m[8] * v.z });
+const mul3 = (a: M3, b: M3): M3 => [0, 1, 2].flatMap(i => [0, 1, 2].map(j => a[3 * i]! * b[j]! + a[3 * i + 1]! * b[3 + j]! + a[3 * i + 2]! * b[6 + j]!)) as unknown as M3;
 
 export interface SolarHost {
   root: T.Object3D;
@@ -53,7 +54,7 @@ export interface SolarHost {
   then(name: string, t: number, impact: boolean): string;
 }
 
-interface Chunk { group: T.Group; line: T.Line; k0: number }
+export interface Chunk { group: T.Group; line: T.Line; k0: number }
 interface ArcDraw {
   g: Segment<string>;
   i: number;
@@ -101,7 +102,7 @@ function arcSamples(g: Segment<string>, around?: number): { rel: Vec3[]; nus: nu
 }
 
 /** a line of points (scene units, about `base`), cut into chunks placed in double precision */
-function chunked(parent: T.Object3D, pts: T.Vector3[], color: string, opacity = 1): Chunk[] {
+export function chunked(parent: T.Object3D, pts: T.Vector3[], color: string, opacity = 1): Chunk[] {
   const out: Chunk[] = [];
   for (let k0 = 0; k0 < pts.length - 1; k0 += CHUNK) {
     const part = pts.slice(k0, Math.min(pts.length, k0 + CHUNK + 1));
@@ -117,7 +118,7 @@ function chunked(parent: T.Object3D, pts: T.Vector3[], color: string, opacity = 
   }
   return out;
 }
-function dropChunks(parent: T.Object3D, cs: Chunk[]): void {
+export function dropChunks(parent: T.Object3D, cs: Chunk[]): void {
   for (const c of cs) { parent.remove(c.group); c.line.geometry.dispose(); (c.line.material as T.Material).dispose(); }
 }
 
@@ -138,6 +139,9 @@ export class SolarLayer {
   #epoch = 0;
   /** ICRF into the view's axes (null: the view is in ICRF) */
   #turn: M3 | null = null;
+  /** ICRF into the frame turning with a pair, at the instant drawn, while the view turns with it (MissionScene.setPair): the bodies
+   *  are drawn in it, and what is drawn in the fixed frame (the orbits, the plan's arcs, the bodies met on the way) is not */
+  #spin: M3 | null = null;
   #colors: { earthArc: string; moonArc: string; planned: string; other: string };
   #craftAt: T.Vector3 | null = null;
   readonly light = new T.PointLight(0xffffff, 1.15, 0, 0);
@@ -209,17 +213,40 @@ export class SolarLayer {
     if (!(id in this.#sky.bodies)) return out.set(0, 0, 0);
     return scene(this.#view(placeOf(this.#sky, id, this.#root, this.#now, this.#epoch)), out);
   }
-  #view(v: Vec3): Vec3 { return this.#turn ? mul(this.#turn, v) : v; }
+  #view(v: Vec3): Vec3 { return this.#spin ? mul(this.#spin, v) : this.#turn ? mul(this.#turn, v) : v; }
+
+  /** A point about a body (km, ICRF) as the view draws it now: the body's place, and the point turned as the view's axes are. */
+  offsetScene(about: string, v: Vec3, out = new T.Vector3()): T.Vector3 {
+    const p = this.bodyScene(about, out), q = scene(this.#view(v));
+    return p.add(q);
+  }
+
+  /** The view turned with a pair (m: ICRF into its frame now), or back in its own axes (null). Turned, the orbits, the plan's arcs
+   *  and the bodies met on the way are not drawn: they belong to the fixed frame (MissionScene draws the plan as the turning frame
+   *  sees it). Turned back, they are drawn afresh. */
+  setSpin(m: M3 | null): void {
+    const was = this.#spin !== null;
+    this.#spin = m;
+    if (was === (m !== null)) return;
+    for (const o of [...this.#orbits, ...this.#moonOrbits]) dropChunks(this.#group, o.chunks);
+    this.#orbits = [];
+    this.#moonOrbits = [];
+    this.#rebuildArcs();
+    if (m) { this.#placeGhosts(); this.#craftAt = null; }
+  }
+  get spinning(): boolean { return this.#spin !== null; }
 
   /** the matrix that places the Earth's own group (the Earth, the Moon, its sphere and orbit, all about the Earth in its mean equator
    *  at the plan's epoch) about the root, in the view's axes */
   earthMatrix(out: T.Matrix4): T.Matrix4 {
     const p = this.bodyScene('earth');
-    /* the Earth's axes into the view's: none when the view is in them, else the precession at the epoch, mean of date into ICRF */
-    if (this.#turn) return out.makeTranslation(p.x, p.y, p.z);
-    const m = j2000ToModMatrix(this.#epoch);
-    /* Pᵀ in the scene's axes (x, z, −y): S·Pᵀ·Sᵀ */
-    const R = new T.Matrix4().set(m[0], m[3], m[6], 0, m[1], m[4], m[7], 0, m[2], m[5], m[8], 0, 0, 0, 0, 1);
+    /* the Earth's axes into the view's: none when the view is in them, else the precession at the epoch, mean of date into ICRF;
+       turning with a pair, that and then ICRF into the pair's frame */
+    if (this.#turn && !this.#spin) return out.makeTranslation(p.x, p.y, p.z);
+    const P = j2000ToModMatrix(this.#epoch), Pt: M3 = [P[0], P[3], P[6], P[1], P[4], P[7], P[2], P[5], P[8]];
+    const m = this.#spin ? mul3(this.#spin, Pt) : Pt;
+    /* m in the scene's axes (x, z, −y): S·m·Sᵀ */
+    const R = new T.Matrix4().set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
     const S = new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1), St = S.clone().transpose();
     return out.copy(S.multiply(R).multiply(St)).setPosition(p);
   }
@@ -287,6 +314,7 @@ export class SolarLayer {
     }
     const sun = this.#bodies.get('sun')!;
     this.light.position.copy(sun.group.position);
+    if (this.#spin) return;
     this.#placeOrbits(t);
     this.#placeArcs();
     this.#placeGhosts();
@@ -350,7 +378,7 @@ export class SolarLayer {
     this.#apses = [];
     this.#host.labels.clear('apsis');
     const tr = this.#tr;
-    if (!tr) { this.#ghostAt = []; return; }
+    if (!tr || this.#spin) { this.#ghostAt = []; return; }
     this.#placings = placings(tr, this.#root, this.#now);
     this.#close = null;
     tr.segments.forEach((g, i) => {

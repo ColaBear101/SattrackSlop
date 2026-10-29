@@ -41,13 +41,15 @@ const back = (v: T.Vector3): Vec3 => ({ x: v.x / U, y: -v.z / U, z: v.y / U });
 const HANDLES: readonly TargetHandle[] = ['pe', 'ap', 'an', 'tilt'];
 const PICK_PX = 16, PICK_PX_TOUCH = 26;
 
-/** a white mark with a dark rim, for a Points marker the material's colour tints: a disc, a ring or a square */
-export function mark(kind: 'disc' | 'ring' | 'square'): T.CanvasTexture {
+/** a white mark with a dark rim, for a Points marker the material's colour tints: a disc, a ring, a square or a diamond */
+export function mark(kind: 'disc' | 'ring' | 'square' | 'diamond'): T.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d')!;
   g.fillStyle = 'rgba(0,0,0,0.75)';
+  const diamond = (d: number) => { g.beginPath(); g.moveTo(32, d); g.lineTo(64 - d, 32); g.lineTo(32, 64 - d); g.lineTo(d, 32); g.closePath(); g.fill(); };
   if (kind === 'square') { g.fillRect(6, 6, 52, 52); g.fillStyle = '#fff'; g.fillRect(13, 13, 38, 38); }
+  else if (kind === 'diamond') { diamond(2); g.fillStyle = '#fff'; diamond(12); }
   else {
     g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.arc(32, 32, kind === 'disc' ? 22 : 19, 0, Math.PI * 2);

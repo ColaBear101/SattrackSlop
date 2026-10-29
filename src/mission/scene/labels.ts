@@ -3,7 +3,7 @@
    written with textContent, as the console's globe labels are. */
 import * as T from './three';
 
-export type LabelKind = 'body' | 'apsis' | 'event' | 'node' | 'target' | 'ghost';
+export type LabelKind = 'body' | 'apsis' | 'event' | 'node' | 'target' | 'ghost' | 'lpoint';
 
 interface Item { el: HTMLSpanElement; at: T.Vector3; kind: LabelKind }
 

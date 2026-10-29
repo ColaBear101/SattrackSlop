@@ -6,7 +6,8 @@
  * tank's warnings, the keyboard's way through, the view among the planets (any body the focus, a departure drawn unbroken, the craft
  * drawn where it is an AU out, ×10M), a trip to another body, the one search box (a moon, a comet and an asteroid found and picked,
  * and a trip to the asteroid), a probe from JPL Horizons (absent without the page's own server; with it, Juno's state as Horizons
- * gave it, flown about Jupiter), and nothing fetched from anyone. The figures it reads off the page are worked
+ * gave it, flown about Jupiter), the Lagrange points of a pair and the view turning with it (the Earth and Moon's, and the Sun and
+ * Earth's among the planets), and nothing fetched from anyone. The figures it reads off the page are worked
  * out here apart from the planner (vis-viva, the rocket equation, Hohmann's two burns).
  *
  * The handles are held for real, with the mouse. How much a held handle adds depends on how many frames it is held for, so what is
@@ -894,7 +895,100 @@ function flyby(start, horizonMs) {
       /among the planets/.test(em) && await page.evaluate(() => window.__mission.plan.trajectory === null), em);
   }
 
-  console.log('\n14. the page');
+  console.log('\n14. the Lagrange points, and the view turning with their pair');
+  {
+    /* the Earth–Moon page's own address: its stub sends the reader to the planner's Lagrange points */
+    await page.goto(srv.url('moon.html'), { waitUntil: 'load' });
+    await page.waitForURL(/mission\.html#lagrange$/, { timeout: 15000 });
+    await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+    await page.waitForTimeout(800);
+    const came = await page.evaluate(() => ({ url: location.pathname + location.hash, on: window.__mission.view.lpoints, drawn: window.__mission.scene.testPoints().lp.map(x => x.id).sort().join() }));
+    chk('the Earth–Moon page\'s own address sends the reader on to the planner\'s Lagrange points, drawn in the view', came.url === '/mission.html#lagrange' && came.on && came.drawn === 'L1,L2,L3,L4,L5', JSON.stringify(came));
+    /* afresh, in the Earth and Moon's sky, with the flyby section 7 flies: the points at the plan's start, against the planner's maths */
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+    await page.waitForTimeout(600);
+    await page.evaluate(t => window.__mission.clock.setStart(t), T_FLY);
+    await page.waitForTimeout(300);
+    const LP = M.lpoints, RE = M.bodies.R_EARTH;
+    const want = LP.lagrangeOf(M.ephem.moonAt(T_FLY), M.bodies.GM_EARTH, M.bodies.GM_MOON);
+    const rows = await page.locator('#mvlp-table tbody tr').evaluateAll(rs => rs.map(r => [...r.children].map(c => c.textContent)));
+    const listed = () => page.locator('#mvlp-pair option').evaluateAll(os => os.map(o => o.value));
+    chk('the Earth and Moon\'s sky holds one pair: its five points at the clock\'s instant, km from each body as the planner\'s maths has them, and how each holds a craft',
+      (await listed()).join() === 'earth/moon' && rows.length === 5 && rows.every((r, k) => { const n = LP.L_NAMES[k]; return r[0] === n && Math.abs(num(r[1]) - want.d[n]) <= 1 && Math.abs(num(r[2]) - want.fromSecond[n]) <= 1; }) &&
+      /^no: a saddle, e-folds in 1\.\d\d d$/.test(rows[0][3]) && rows[3][3] === 'yes, for the pair alone', rows.map(r => r.join(' ')).join(' | '));
+    const fl = await page.evaluate(() => { const p = window.__mission.plan, g = p.trajectory.segments[0]; return { start: { body: g.body, t: g.t0, s: g.s0 }, horizonMs: p.horizonDays * 86400e3 }; });
+    const fb = flyby(fl.start, fl.horizonMs);
+    await page.evaluate(n => { window.__mission.plan.add(n.t, n.dv); }, fb.node);
+    await page.waitForTimeout(300);
+    await page.check('#mvlp-show');
+    await page.waitForTimeout(500);
+    let P = await pts();
+    const names = async () => (await page.locator('.mlabel-lpoint').evaluateAll(es => es.filter(e => !e.hidden).map(e => e.textContent))).sort().join();
+    const onScreen = q => q.front && q.x >= 0 && q.x <= box.width && q.y >= 0 && q.y <= box.height;
+    chk('shown: the five drawn and named, the view pulled back until all are in sight; the barycentre, inside the Earth, not drawn',
+      P.lp.map(x => x.id).sort().join() === 'L1,L2,L3,L4,L5' && P.lp.every(onScreen) && await names() === 'L1,L2,L3,L4,L5', JSON.stringify(P.lp.map(x => [x.id, Math.round(x.x), Math.round(x.y)])));
+    /* the Moon's name on screen, where its label is put */
+    const moonAt = () => page.evaluate(() => { const e = [...document.querySelectorAll('.mlabel-body')].find(x => x.textContent === 'Moon'); const m = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(e.style.transform); return { x: +m[1], y: +m[2] }; });
+    const day = async k => { await page.evaluate(t => window.__mission.clock.seek(t), T_FLY + k * 86400e3); await page.waitForTimeout(300); };
+    const m0 = await moonAt(); await day(1); const m1 = await moonAt(); await day(0);
+    await page.check('#mvlp-turn');
+    await page.waitForTimeout(500);
+    P = await pts();
+    const chip = await text('#mvturning');
+    chk('turned with the pair: the view says so; the nodes, the plan\'s arcs drawn in the fixed frame and their Pe and Ap are not drawn, the plan as the turning frame sees it is',
+      /^Turning with the Earth–Moon pair/.test(chip) && P.nodes.length === 0 && P.path.length === 0 && (await page.locator('.mlabel-apsis').count()) === 0 && P.turning &&
+      Math.abs(P.turning.points - LP.turningPath(fb.tr, { primary: 'earth', secondary: 'moon' }).length) <= 2 && P.turning.path.length > 50,
+      `${chip}; nodes ${P.nodes.length}, fixed path ${P.path.length}, turning ${P.turning && P.turning.points} (${LP.turningPath(fb.tr, { primary: 'earth', secondary: 'moon' }).length} here)`);
+    const t0 = await moonAt(); await day(1); const t1 = await moonAt();
+    chk('in the turning frame the Moon holds still on screen as a day goes by, where in the fixed frame it moves on round the Earth',
+      Math.hypot(t1.x - t0.x, t1.y - t0.y) < 8 && Math.hypot(m1.x - m0.x, m1.y - m0.y) > 40, `turning ${Math.hypot(t1.x - t0.x, t1.y - t0.y).toFixed(1)} px, fixed ${Math.hypot(m1.x - m0.x, m1.y - m0.y).toFixed(1)} px`);
+    P = await pts();
+    const c = P.turning.craft, path = P.turning.path;
+    let near = Infinity;
+    for (let k = 1; k < path.length; k++) {
+      const a = path[k - 1], b = path[k], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / L2)) : 0;
+      near = Math.min(near, Math.hypot(a.x + u * dx - c.x, a.y + u * dy - c.y));
+    }
+    const e = M.patched.encounters(fb.tr)[0], G = P.ghosts, dm = Math.hypot(M.ephem.moonAt(e.t).r.x, M.ephem.moonAt(e.t).r.y, M.ephem.moonAt(e.t).r.z) / RE;
+    chk('a day into the flight the craft is on the line drawn; the Moon on arrival is where the turning frame has it then, on the line from the Earth at its distance',
+      c && c.front && near < 3 && G.length === 1 && Math.abs(G[0].at[0] - dm) < 1e-6 && Math.abs(G[0].at[1]) < 1e-6 && Math.abs(G[0].at[2]) < 1e-6,
+      `craft ${near.toFixed(2)} px off; ghost at ${G.length && G[0].at.map(v => +v.toFixed(6))} for ${dm.toFixed(6)}`);
+    await day(0);
+    await page.uncheck('#mvlp-turn');
+    await page.waitForTimeout(500);
+    P = await pts();
+    chk('turned back: the nodes and the plan\'s arcs drawn again, and the view says nothing', P.nodes.length === 1 && P.path.length > 0 && P.turning === null && (await page.locator('#mvturning').count()) === 0,
+      `nodes ${P.nodes.length}, path ${P.path.length}`);
+
+    /* among the planets: every pair of the sky, each body's moons after it; the Sun and Earth's */
+    await mark('sun', true);
+    await page.waitForFunction(() => { const m = window.__mission; return m.solar.sky && m.plan.trajectory && m.plan.trajectory.sky === m.solar.sky; }, null, { timeout: 30000 });
+    await page.waitForTimeout(400);
+    const all = await listed();
+    chk('among the planets, every pair the sky holds, each planet\'s moons after it: the Sun and Earth, then the Earth and Moon',
+      all.length > 20 && all.indexOf('earth/moon') === all.indexOf('sun/earth') + 1 && all.indexOf('mars/phobos') === all.indexOf('sun/mars') + 1 && all.includes('pluto/charon'), all.join(' '));
+    await page.selectOption('#mvlp-pair', 'sun/earth');
+    await page.waitForTimeout(600);
+    const se = await page.locator('#mvlp-table tbody tr').evaluateAll(rs => rs.map(r => [...r.children].map(c => c.textContent)));
+    P = await pts();
+    chk('the Sun and Earth\'s: L1 and L2 about 1.5 million km from the Earth, e-folding in about 23 days; seen from AU off, L1 and L2 drawn as the Earth\'s dot, the barycentre inside the Sun not drawn',
+      /^1,4\d\d,\d\d\d km$/.test(se[0][2]) && /^1,[45]\d\d,\d\d\d km$/.test(se[1][2]) && /e-folds in 2[2-4]\.\d d$/.test(se[0][3]) && /e-folds in 2[2-4]\.\d d$/.test(se[1][3]) &&
+      P.lp.map(x => x.id).sort().join() === 'L3,L4,L5' && P.lp.every(onScreen), `${se.map(r => r.join(' ')).join(' | ')}; drawn ${P.lp.map(x => x.id).join(' ')}`);
+    const l4 = async () => (await pts()).lp.find(x => x.id === 'L4');
+    const daysOn = async k => { await page.evaluate(t => window.__mission.clock.seek(t), T_FLY + k * 86400e3); await page.waitForTimeout(400); };
+    const f0 = await l4(); await daysOn(30); const f1 = await l4(); await daysOn(0);
+    await page.check('#mvlp-turn');
+    await page.waitForTimeout(500);
+    const s0 = await l4(); await daysOn(30); const s1 = await l4(); await daysOn(0);
+    chk('turned with the Sun and Earth: their L4 holds still on screen over a month, where in the fixed frame it goes on round the Sun with the Earth',
+      /^Turning with the Sun–Earth pair/.test(await text('#mvturning')) && Math.hypot(s1.x - s0.x, s1.y - s0.y) < 6 && Math.hypot(f1.x - f0.x, f1.y - f0.y) > 20,
+      `turning ${Math.hypot(s1.x - s0.x, s1.y - s0.y).toFixed(1)} px, fixed ${Math.hypot(f1.x - f0.x, f1.y - f0.y).toFixed(1)} px`);
+    await page.uncheck('#mvlp-turn');
+    await mark('sun', false);
+  }
+
+  console.log('\n15. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

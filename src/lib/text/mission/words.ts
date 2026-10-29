@@ -449,8 +449,50 @@ export const BODIES_EARTH = 'the craft’s home: always in';
 export const BODIES_SUN = 'Sun and planets';
 export const BODIES_SUN_NOTE = 'JPL DE440, fetched when first checked';
 export const PLANETS_LOADING = 'Fetching the planets (JPL DE440)…';
-export const PLANETS_FAILED = 'The planets could not be fetched. Choose Earth and Moon, or reload the page to try again.';
-export const PLANETS_OUTSIDE = 'The planets’ ephemeris runs from 2000 to 2100: start the plan inside it, or choose Earth and Moon.';
+export const PLANETS_FAILED = 'The planets could not be fetched. Clear the Sun under Bodies, or reload the page to try again.';
+export const PLANETS_OUTSIDE = 'The planets’ ephemeris runs from 2000 to 2100: start the plan inside it, or clear the Sun under Bodies.';
+/** the Lagrange points of a pair of the sky (LagrangePanel.svelte, src/lib/mission/lpoints.ts), and the view turning with the pair */
+export const LP = 'Lagrange points';
+export const LP_HINT = 'In the frame turning with a pair of bodies, five points where the two pulls and the frame’s own turning cancel: ' +
+  'the circular restricted three-body problem’s, set at the pair’s separation now. A real orbit is not a circle, so they move in and out ' +
+  'with it, and a real pair is not alone: the Sun spoils the Moon’s L4 and L5.';
+export const LP_PAIR = 'Pair';
+export const pairName = (a: string, b: string): string => `${a}–${b}`;
+export const LP_SHOW = 'Show them in the view';
+export const LP_TURN = 'Turn the view with the pair';
+export const LP_TURN_NOTE = 'The frame the points stand still in. The plan is drawn as that frame sees it, each point where the craft is then; ' +
+  'nodes and the orbit wanted are edited with the view still.';
+export const LP_NONE = 'No pair to show: check the Moon, or the Sun, under Bodies.';
+export const lpTable = (pair: string): string => `The five points of the ${pair} pair at the clock’s instant`;
+export const LP_HEAD = { point: 'Point', from: (name: string): string => 'From ' + theBody(name), holds: 'Holds a craft?' } as const;
+export const LP_HOLDS = {
+  saddle: (t: string): string => `no: a saddle, e-folds in ${t}`,
+  stable: 'yes, for the pair alone',
+  unstable: (t: string): string => `no: past Routh’s limit, e-folds in ${t}`
+} as const;
+/** a growth time: minutes, hours, days or years */
+export function lpTime(s: number): string {
+  if (s < 2 * 3600) return `${Math.round(s / 60)} min`;
+  if (s < 86400) return `${(s / 3600).toFixed(1)} h`;
+  const d = s / 86400;
+  if (d < 1000) return `${d < 10 ? d.toFixed(2) : d < 100 ? d.toFixed(1) : d.toFixed(0)} d`;
+  return `${(d / 365.25).toFixed(1)} yr`;
+}
+export const lpMu = (mu: string, sep: string, bary: string, primary: string, inside: boolean): string =>
+  `μ = ${mu}; ${sep} apart now; the barycentre ${bary} from ${theBody(primary)}’s centre${inside ? ', inside it' : ''}.`;
+export const lpRange = (near: string, far: string): string => `On the pair’s orbit now the separation runs from ${near} to ${far}, and the points with it.`;
+export const lpRouth = (mu: string, held: boolean): string =>
+  `L4 and L5 hold a craft while μ is under Routh’s limit, 0.0385: ${held ? 'here it is' : 'here it is not, at'} ${mu}.`;
+export const LP_BARY = 'barycentre';
+export const lpTurning = (pair: string): string => `Turning with the ${pair} pair: nodes are edited with the view still`;
+/** who has used a pair's points, for the pairs whose points are well known (the Moon page's own list, and two more) */
+export const LP_USED: Readonly<Record<string, string>> = {
+  'earth/moon': 'L1: ARTEMIS P1 and P2, 2010–11. L2: ARTEMIS P1, and Queqiao-1’s halo from 2018. L3: nothing; the hardest to reach. ' +
+    'L4 and L5: nothing; the dust clouds reported there since 1961 are unconfirmed.',
+  'sun/earth': 'SOHO watches the Sun from L1; JWST looks out from L2.',
+  'sun/jupiter': 'The Trojan asteroids gather about L4 and L5; Lucy is on its way to them.'
+};
+
 /** the one box that finds any body: the Sun's sky's own by name, and JPL's asteroids and comets (fetched the first time it is used) */
 export const FIND_BODY = 'Find a body';
 export const FIND_PLACEHOLDER = 'Find a planet, moon, asteroid…';

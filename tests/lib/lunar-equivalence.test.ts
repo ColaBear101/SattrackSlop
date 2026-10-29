@@ -8,14 +8,15 @@ import { keplerTrack, anchoredTrack, stateFrom, solveKepler } from '../../src/li
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 
-/* The mission planner runs TypeScript ports of three classic scripts the Moon pages load: the lunar ephemeris
-   (public/moon/lunar.js), the Moon half of public/core/body.js and the two-body half of public/core/propagator.js.
+/* The mission planner runs TypeScript ports of three classic scripts the Moon pages loaded: the lunar ephemeris (the
+   Earth–Moon page's, kept as it was in verification/reference/lunar.js since that page was folded into the planner), the
+   Moon half of public/core/body.js and the two-body half of public/core/propagator.js.
    Two copies of one idea drift, so this test is permanent, as core-equivalence.test.ts is for the Earth halves: it
    runs the classic scripts in a bare vm context, as a browser would load them, beside the ports, and demands the
    same bits on every member, over grids that reach every branch (each piece of the dT model, every Kepler start,
    the anchored track's ends). */
 const CLASSIC = {
-  lunar: path.join(ROOT, 'public', 'moon', 'lunar.js'),
+  lunar: path.join(ROOT, 'verification', 'reference', 'lunar.js'),
   body: path.join(ROOT, 'public', 'core', 'body.js'),
   propagator: path.join(ROOT, 'public', 'core', 'propagator.js'),
   moondata: path.join(ROOT, 'public', 'moon', 'moondata.js')
@@ -49,7 +50,7 @@ for (let k = 0; k < 1500; k++) INSTANTS.push(Date.UTC(1650, 0, 1) + k * 8_310_13
 const RECENT: number[] = [];
 for (let k = 0; k < 800; k++) RECENT.push(Date.UTC(2026, 0, 1) + k * 4_321_000_00 + (k % 11) * 61_000);
 
-describe('lunar ephemeris: classic public/moon/lunar.js vs src/lib/core/lunar.ts', () => {
+describe('lunar ephemeris: classic verification/reference/lunar.js vs src/lib/core/lunar.ts', () => {
   it('exports the same members and the same constants', () => {
     expect(Object.keys(T)).toEqual(Object.keys(C));
     for (const k of Object.keys(C)) if (typeof C[k] !== 'function') expect(Object.is(T[k], C[k]), k).toBe(true);

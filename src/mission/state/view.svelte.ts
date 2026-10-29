@@ -14,8 +14,11 @@ class ViewStore {
   /** the Moon in the plan */
   moon = $derived(!this.off.has('moon'));
   focus = $state<Focus>('earth');
-  /** the Earth–Moon layer: the Moon's orbit, the Lagrange points (M6) */
-  earthMoon = $state(true);
+  /** the Lagrange points (LagrangePanel.svelte): the pair chosen, by its key ('earth/moon'; null: the first the sky holds, pairs.pair),
+   *  whether they are drawn, and whether the view turns with that pair */
+  pair = $state<string | null>(null);
+  lpoints = $state(false);
+  turning = $state(false);
   /** whether WebGL could be started */
   webgl = $state(true);
 

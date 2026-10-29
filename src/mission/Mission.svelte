@@ -10,6 +10,7 @@
   import TargetPanel from './components/TargetPanel.svelte';
   import TripPanel from './components/TripPanel.svelte';
   import FullPullPanel from './components/FullPullPanel.svelte';
+  import LagrangePanel from './components/LagrangePanel.svelte';
   import * as W from '../lib/text/mission/words';
 </script>
 
@@ -34,6 +35,7 @@
       <NodePanel />
       <TripPanel />
       <FullPullPanel />
+      <LagrangePanel />
       <TargetPanel />
       <CraftPanel />
       <p class="model">{W.MODEL_NOTE}</p>

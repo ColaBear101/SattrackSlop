@@ -28,6 +28,7 @@ import * as small from '../mission/small';
 import * as dopri from '../mission/dopri';
 import * as fullpull from '../mission/fullpull';
 import * as drawn from '../mission/drawn';
+import * as lpoints from '../mission/lpoints';
 
 const g = globalThis as unknown as Record<string, unknown>;
-g.Mission = { vec, bodies, uv, conic, lambert, node, rocket, frames, ephem, patched, target, transfer, porkchop, sources, known, nodes, wanted, de440, sky, solar, trip, drawn, moons, small, dopri, fullpull };
+g.Mission = { vec, bodies, uv, conic, lambert, node, rocket, frames, ephem, patched, target, transfer, porkchop, sources, known, nodes, wanted, de440, sky, solar, trip, drawn, moons, small, dopri, fullpull, lpoints };

@@ -417,10 +417,12 @@ function main() {
 
   // 5b: the Moon pages are not rebuilt and still load three.js r128 from cdnjs, pinned by hash. The hash they
   // carry must be the hash of the bytes npm's three@0.128.0 ships (the same file), and the tag must be CORS-clean.
+  // The lunar track console alone now: moon.html is a stub with no script, which sends the reader to the mission
+  // planner the Earth-Moon page was folded into (CHANGES-FROM-LEGACY.md, L70).
   {
     const three = path.join(DIR, '..', 'node_modules', 'three', 'build', 'three.min.js');
     const mineThree = fs.existsSync(three) ? sriOf(three) : null;
-    for (const page of ['moon.html', 'moon-track.html']) {
+    for (const page of ['moon-track.html']) {
       const html = fs.readFileSync(path.join(DIR, '..', 'public', page), 'utf8');
       const tag = (html.match(/<script[^>]*cdnjs[^>]*three\.js[^>]*>/) || [''])[0];
       const ok = mineThree !== null && attr(tag, 'integrity') === mineThree && attr(tag, 'crossorigin') === 'anonymous';

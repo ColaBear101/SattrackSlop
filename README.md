@@ -6,7 +6,6 @@
 
 [**Open the console →**](https://sattrackslop.vercel.app)
 &nbsp;·&nbsp; [Lunar track console](https://sattrackslop.vercel.app/moon-track.html) *(testing)*
-&nbsp;·&nbsp; [Earth–Moon system](https://sattrackslop.vercel.app/moon.html) *(testing)*
 &nbsp;·&nbsp; [Mission planner](https://sattrackslop.vercel.app/mission.html) *(testing)*
 
 <img src="docs/img/console-light.jpg" alt="The console: a globe with the satellite KNACKSAT-2 and its trail, and on the right '19.2 min visible from Bangkok' with the next passes" width="900">
@@ -73,7 +72,7 @@ This is a rebuild of the project's original single-file page, and the numbers di
 
 ## Data and privacy
 
-The console loads nothing from anyone else: its fonts, its maths library, the Blue Marble picture and the night-lights map are all files of the page itself. (The two Moon pages are older and still use cdnjs and Google Fonts, and the lunar one NASA Moon Trek.) CelesTrak and the other services below do see your IP address and what you ask them for.
+The console loads nothing from anyone else: its fonts, its maths library, the Blue Marble picture and the night-lights map are all files of the page itself. (The lunar track console is older and still uses cdnjs, Google Fonts and NASA Moon Trek; the Earth–Moon page's address, `moon.html`, is a stub now that loads nothing.) CelesTrak and the other services below do see your IP address and what you ask them for.
 
 | When | Who is asked | What for |
 |---|---|---|
@@ -98,7 +97,7 @@ The camera, motion sensors and your location are used only when you tap the butt
 | `mission.html`, `src/mission/`, `src/lib/mission/` | the mission planner: a page of its own with a build of its own (`vite.mission.config.ts`), and its maths; its Moon in `src/assets/mission/`, baked by `npm run moon:map` |
 | `server/`, `shared/` | the optional cache API |
 | `data/` | the catalogue, the coastlines, the radio table, the magnetic model |
-| `public/` | the two Moon pages, as they always were |
+| `public/` | the lunar track console, as it always was, and the Earth–Moon page's address, a stub to the planner now |
 | `verification/`, `tests/` | the checks |
 | [`CHANGES-FROM-LEGACY.md`](CHANGES-FROM-LEGACY.md) | every difference from the original page, with its reason |
 | [`CLAUDE.md`](CLAUDE.md) | the working rules for anyone changing the code |
@@ -115,15 +114,15 @@ The long account of the project (the orbit maths worked through for the assignme
 Read a Two-Line Element set, report the Keplerian elements, propagate and plot a day of ground
 track, and total the time a spacecraft is visible from Bangkok above a 5° elevation mask.
 
-That was the assignment. The program outgrew it: the same engine now runs a Moon-centred console
-and an Earth–Moon libration-point view, because the central body turned out to be the only thing
-that was ever really Earth-specific.
+That was the assignment. The program outgrew it: the same engine now runs a Moon-centred console,
+because the central body turned out to be the only thing that was ever really Earth-specific, and
+a mission planner has taken in the Earth–Moon libration-point view, for any pair of bodies.
 
 | | |
 |---|---|
 | **Ground track console** | https://sattrackslop.vercel.app |
 | **Lunar track console** *(testing)* | https://sattrackslop.vercel.app/moon-track.html |
-| **Earth–Moon system** *(testing)* | https://sattrackslop.vercel.app/moon.html |
+| **Mission planner** *(testing)*, with the Earth–Moon system's Lagrange points | https://sattrackslop.vercel.app/mission.html |
 
 The Earth console is a Svelte 5 and TypeScript app built with Vite 8, so, unlike the page it
 replaced, it has a build step and cannot be opened from disk: ES modules and the data files it
@@ -131,17 +130,18 @@ fetches need an origin. `npm ci`, then `npm run dev` (Vite on port 5173, with th
 3001 beside it), or `npm run build` and `npm run preview` (port 4173); **Running it** has the
 rest. It needs no server of its own, though: `dist/` is static files, and the cache API in
 `server/` is optional. Every difference from the old page is listed, with its reason, in
-`CHANGES-FROM-LEGACY.md`. The Moon pages are the plain scripts they always were, in `public/`,
-copied to `dist/` as they are, and they still open from disk. The satellite catalogue, the
+`CHANGES-FROM-LEGACY.md`. The lunar track console is the plain scripts it always was, in
+`public/`, copied to `dist/` as it is, and it still opens from disk; beside it, the Earth–Moon
+page's address is a stub to the planner now. The satellite catalogue, the
 coastlines, the Blue Marble imagery and the city lights, the mission planner's Moon and the lunar
 ephemerides ship with the pages. What they fetch, and what happens without it:
 
-- **On load, from cdnjs, on the Moon pages only:** `three.js` r128 for their 3D views, which fall
-  back to the flat map or the tables without it. They pin it by a Subresource Integrity hash as
-  well as by version, so a changed file is refused rather than run. The Earth page loads no script
+- **On load, from cdnjs, on the lunar track console only:** `three.js` r128 for its 3D view, which
+  falls back to the flat map without it. It pins it by a Subresource Integrity hash as well as by
+  version, so a changed file is refused rather than run. The Earth page loads no script
   from anyone else: `satellite.js` 6.0.1, the SGP4 it cannot work without, and `three.js` r128 are
   bundled from npm at exactly those versions, and the lockfile pins their tarballs by hash.
-- **On load, optional:** on the Moon pages, the webfonts from Google Fonts (system fonts
+- **On load, optional:** on the lunar track console, the webfonts from Google Fonts (system fonts
   otherwise); the Earth page's fonts are files of its own. On the Earth page, the current element
   set for the spacecraft on screen (never for an orbit you designed yourself), from the page's own
   cache API, `/api/tle/<n>`, if one answers as itself (see **Staying current**), and otherwise
@@ -151,7 +151,7 @@ ephemerides ship with the pages. What they fetch, and what happens without it:
   under `?tle=embedded`, which asks no one for an element set, the page's own API included). On
   the lunar track page, the LRO surface mosaic from NASA Moon Trek (a surface painted from the
   feature list otherwise). The mission planner draws the same mosaic from a copy of its own, baked
-  once (`npm run moon:map`), and asks Moon Trek nothing. The Earth–Moon page fetches nothing past the fonts and `three.js`.
+  once (`npm run moon:map`), and asks Moon Trek nothing. The Earth–Moon page's stub fetches nothing.
 - **Only when asked:** an object's element-set history for the decay forecast, from the page's own
   cache API, `/api/history/<n>`, if one answers as itself (see **Staying current**), and
   otherwise from CelesTrak's `graph-orbit-data.php`; a place-name search from Open-Meteo's
@@ -183,7 +183,7 @@ index.html          Earth ground track, elements, Bangkok visibility, decay fore
                     does not open from disk
 public/moon-track.html
                     Moon-centred: lunar orbiters and landing sites
-public/moon.html    Earth–Moon system and the five libration points
+public/moon.html    the Earth–Moon page's address: a stub to the planner's Lagrange points
 
 src/                the Earth console's source: Svelte 5 + TypeScript
   main.ts             mounts App.svelte; the test surface (testing/surface.ts, which the
@@ -262,14 +262,13 @@ src/                the Earth console's source: Svelte 5 + TypeScript
                         lights from src/assets/globe/, the dated layers from GIBS
   assets/globe/       the Blue Marble (2048, 4096 and 8192 px) and the city lights
 
-public/             what the build copies to dist/ as it is: the Moon pages above, the
-                    scripts they load, and favicon.svg
+public/             what the build copies to dist/ as it is: the lunar track console and
+                    the Earth–Moon page's stub above, the scripts the console loads, and
+                    favicon.svg
   core/               the body-agnostic half, whole: the Earth's and the Moon's
     body.js             the central body, Earth and Moon (the Earth's half is body.ts)
     propagator.js       SGP4 for Earth TLEs, Kepler and daily-anchored for everything else
   moon/
-    lunar.js            ELP-2000 lunar ephemeris + CR3BP libration points
-    moonviz.js          the Earth–Moon 3D scene
     moondata.js         baked lunar orbiter ephemerides, landing sites, features
     moon3d.js           the lunar track console's 3D scene
 
@@ -288,16 +287,18 @@ scripts/            extract-data (the data files, from what the old page carried
                     hash in vercel.json), legacy-manifest (pins the old page's files),
                     compare-planner-markup (the planner's markup against the old page's)
 tests/              Vitest, a folder to a layer: lib, state, components, scene, net, shared,
-                    server; and data, build (what the bundle holds) and moon (the Moon
-                    pages are unchanged)
+                    server; and data, build (what the bundle holds) and moon (the lunar
+                    track console unchanged, the Earth–Moon page's stub)
 verification/       run.js, which runs every stage and prints one table, and:
   gate/             the regression gate (regress.js against baseline.json, measured by
                     snapshot.js) and, made from the old page, what the rebuilt one is held
                     to: golden.json (its prose) and ab3d/ (its 3D scene)
   suites/           verify.js and the browser suites (verify-*.js, axe, perf, screens),
                     which serve the build over http through lib/harness.js
-  reference/        the independent second implementation (core.js, propagate.js) and the
-                    pinned satellite.min.js the old page loaded
+  reference/        the independent second implementation (core.js, propagate.js), the
+                    pinned satellite.min.js the old page loaded, and the Earth–Moon page's
+                    lunar.js (ELP-2000 and the libration points), which the planner's port is
+                    held to
   fixtures/         the inputs the suites read: catalog.txt, WMM.COF and NOAA's test values,
                     resource.txt, the behaviour and mutant lists
   tools/            not stages: the data fetchers, the mutation runners, check-behaviours
@@ -318,7 +319,7 @@ legacy/             deleted at the cutover. The old page lives in git at the tag
 The dependency graph is one-way, and `npm run check:deps` holds it: the components import the
 stores, the stores import `lib/`, `lib/` imports only `shared/` (the one thing it takes from
 `server/` is a type), the scene imports `lib/`, and the server imports `shared/` only. Pages
-depend on `core/`, `core/` depends on nothing. No file in `src/` is loaded by the Moon pages, and
+depend on `core/`, `core/` depends on nothing. No file in `src/` is loaded by the lunar track console, and
 no file in `public/moon/` is loaded by the Earth page.
 
 ##### Status
@@ -326,12 +327,13 @@ no file in `public/moon/` is loaded by the Earth page.
 The Earth console is the finished piece: it answers the assignment and is held to a
 bit-identical regression gate on every change.
 
-**Both Moon pages are marked *testing* in their own mastheads**, and the badge names the actual
-reasons rather than hedging. They are not covered by that gate; the lunar ephemerides are baked
+**The lunar track console is marked *testing* in its own masthead**, as the Earth–Moon page was,
+and the badge names the actual reasons rather than hedging. It is not covered by that gate; the
+lunar ephemerides are baked
 at build time and frozen, because Horizons sends no CORS header and a browser cannot re-fetch
 them; positions agree with Horizons to about a kilometre and a half near a daily anchor and tens
 of kilometres between them, and Horizons is itself predicting past each record's last tracking
-data; and two of the five spacecraft have no published ephemeris at all. Each page computes and
+data; and two of the five spacecraft have no published ephemeris at all. The page computes and
 shows its own staleness — how long ago the data was baked, and which craft runs out of coverage
 first — so the warning cannot quietly go out of date.
 
@@ -690,8 +692,8 @@ this one:
   build that gave other bits would fail the parity test, so the second implementation cannot drift
   onto a different build from the page it is checking. The gate, which loads the built page, would
   already notice a build that moved the numbers; the pin also refuses one that leaves them alone
-  and does something else. The Moon pages, which still load three.js r128 from cdnjs, are held to
-  the hash of the bytes npm ships for it (check 5b).
+  and does something else. The lunar track console, which still loads three.js r128 from cdnjs, is
+  held to the hash of the bytes npm ships for it (check 5b).
 
 Run it yourself, on the rebuilt page: `npm run build:shims` once, then
 `GT_TARGET=new node verification/suites/verify.js`.
@@ -804,8 +806,8 @@ there.
 
 The rebuilt page says it where the eye already is. The stage's row of tabs carries a **Report ↓**
 link at its right, and the report opens with a sticky line of links to each section — Elements,
-Ground track, Passes, Decay, Method, Terms — with both Moon pages at its right end and again in the
-footer. Two skip links come before everything else, "Skip to the page" and "Skip to the written
+Ground track, Passes, Decay, Method, Terms — with the lunar track console and the mission planner
+(once the Earth–Moon page) at its right end and again in the footer. Two skip links come before everything else, "Skip to the page" and "Skip to the written
 analysis", and a link into the report lands 56 px under the top of the screen, to make room for
 the sticky line.
 
@@ -2434,7 +2436,9 @@ console (its daily element sets from JPL Horizons), an orbit designed in the con
 of the reader's own, dragged into shape with sliders; it is given a dry mass, propellant, an engine's specific impulse and
 thrust (a real spacecraft's own, where GCAT has them), and the page draws its path and says what Δv the tank holds. Manoeuvre nodes are placed on the path and shaped with KSP's
 handles or typed, and each says what its burn costs; or the orbit wanted is dragged into shape, and the page finds the burns that
-reach it. Trips to the Moon are being added (`CHANGES-FROM-LEGACY.md`, L69).
+reach it. A trip to the Moon, a planet or one of their moons is planned from a porkchop of its windows, and the plan can be flown
+again with every body's pull. The Earth–Moon page is folded in: the Lagrange points of any pair of bodies, and the frame turning
+with the pair (`CHANGES-FROM-LEGACY.md`, L69 and L70).
 
 ##### A page beside the console, not in it
 
@@ -2900,6 +2904,45 @@ now, and after a node on a cruise about the Sun the panel says so.
 - a start moved to another decade asked the sky for places it does not have before that decade came: the planets now wait at the
   span's edge.
 
+##### The Lagrange points, and the frame turning with a pair
+
+The Earth–Moon page's libration points, for any pair of bodies the plan is flown among (`src/lib/mission/lpoints.ts`,
+`LagrangePanel.svelte`): a body and one that goes round it, the Earth and the Moon, the Sun and any planet, a planet and any of its
+moons. The panel picks the pair (the Earth and Moon first, else the Sun and Earth), lists the five points at the clock's instant
+with their distances from both bodies and how each holds a craft, and says the pair's mass ratio, its separation now and the range
+of it on its orbit, the barycentre, and Routh's verdict on L4 and L5.
+- **The points** are the circular restricted three-body problem's, set at the pair's separation and in its orbit's plane at the
+  instant, as the Moon page set them: the three on the line through the pair are the Moon page's own roots (`Lunar.collinear`,
+  bisection to adjacent doubles and Newton's polish) on the pair's mass ratio, L4 and L5 the equilateral vertices, L4 ahead. For
+  the Earth and the Moon they are the Moon page's `lagrange()` to the bit, at 64 instants across the century.
+- **The pair** is the secondary with whatever goes round it, as one body at their barycentre with their GM: the Earth and its
+  Moon about the Sun at DE440's Earth–Moon barycentre (to 10⁻⁶ km), Jupiter with its moons at its system's. The primary is the
+  body alone. With the Moon's check mark cleared, the Earth is the Earth alone, as the plan flies it.
+- **How a point holds a craft**: the three on the line are saddles, e-folding in 1/(λn), λ from λ⁴ + (2 − c)λ² + (1 + c − 2c²) =
+  0; L4 and L5 hold it while μ is under Routh's limit, 0.03852, and lose it above, at the growing root of λ⁴ + λ² + 27μ(1 − μ)/4
+  = 0. Pluto and Charon are over it (μ = 0.1088): their L4 and L5 e-fold in 2.6 days. Each is held to the roots of the linearised
+  problem worked out afresh from the potential's own gradient, for six pairs either side of the limit.
+- **Shown**, the five are drawn as diamonds with their names, with the barycentre, the line the collinear three sit on and the two
+  triangles, the view pulled back until all five are in sight. A point within a few pixels of either body on screen is drawn as
+  that body's dot (the Sun and Earth's L1 and L2 seen from AU off), and the barycentre is not drawn while it is inside the primary
+  (the Earth and Moon's, 4,671 km from the Earth's centre at the mean separation; the Sun and Earth's, about 450 km from the Sun's).
+
+**Turning with the pair** puts the view in the frame those points stand still in. The scene is turned into the pair's axes now
+(toward the secondary, ahead of it, above the pair's plane), so the Moon holds still on the line from the Earth as the clock runs,
+and the plan is drawn as that frame sees it: each point turned by the frame at its own instant, not now's. A way out to the Moon
+is the curve the textbooks draw; the Moon on arrival is on the line, at its distance then. The orbits of the bodies, the plan's arcs
+as drawn in the fixed frame, the nodes and the orbit wanted belong to the fixed frame and are not drawn; nodes are edited with
+the view still. Among the planets the Sun and Earth's frame holds their L4 still on screen over a month.
+
+The points of the turning frame's line are spread along each arc by its true anomaly, three degrees apart, so a close pass is
+drawn as finely as its arc, and by time, two degrees of the frame's own turn apart. The first draft spread them by anomaly alone,
+and took an ellipse's end anomaly by its share of the period, as on a circle: a way out to the Moon was followed for its first
+hours, then drawn as one chord, the craft a day on 15 px off the line drawn. The browser suite found it; two tests now hold the
+spacing, by anomaly and by time, and the craft is on its line to 0.03 px.
+
+`public/moon.html` sends the reader here (`mission.html#lagrange`, the points shown), and the console's links that went to it go
+to the planner.
+
 ##### A trip to another body
 
 The panel *A trip to another body* plans the way there in four steps, each a manoeuvre node like any other once it is in the plan.
@@ -3075,7 +3118,7 @@ flight says where it stopped.
 
 ##### What is checked
 
-`tests/mission/` (182 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (196 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -3131,6 +3174,12 @@ flight says where it stopped.
   - a porkchop about Saturn priced on Saturn's GM and Titan's;
   - the bodies the check marks leave out: a planet with its moons, a moon by itself, the Moon, never the Earth; a planet with none
     of its moons its system's barycentre again; and the Earth alone flown as the Earth and Moon's sky until the Moon's sphere;
+- **The Lagrange points** (`tests/mission/lpoints.test.ts`): the Earth and Moon's the Moon page's `lagrange()` to the bit; the
+  classic numbers at the mean separation; each point where the potential's gradient vanishes, in a tilted, eccentric pair; how each
+  holds a craft against the linearised problem's roots, and Routh's limit, Pluto and Charon over it; the Sun and Earth's 1.5
+  million km and 23 days; the pairs a sky holds, each secondary's system at its barycentre (DE440's Earth–Moon barycentre,
+  Jupiter's, Saturn's and Pluto's); and the plan in the turning frame, its distances from both bodies the ones flown, its points
+  three degrees of anomaly and two of the frame's turn apart, a closed orbit followed through every turn, and its budget kept;
   - the four too small to patch drawn and never searched for;
   - a craft about Saturn, sent at Titan, entering its sphere.
 - **The small bodies** (`tests/mission/small.test.ts`):
@@ -3162,8 +3211,8 @@ flight says where it stopped.
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (109 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
-  view among the planets and a trip to another body as a reader would:
+  In a browser, `verify-mission-ui.js` (119 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  view among the planets, a trip to another body and the Lagrange points as a reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
   - nodes added, typed, held by their handles, put on the orbit by a click and slid along it;
@@ -3189,6 +3238,15 @@ flight says where it stopped.
     - the check marks: the list as it opens, Jupiter cleared taking its moons out, Europa checked bringing Jupiter back while Io
       stays out, and the Moon cleared, the plan flown about the Earth alone;
     - the nineteen moons each a focus, and Io's view about Jupiter with the four Galilean moons in it;
+  - the Lagrange points:
+    - the Moon page's address sending the reader on to them, drawn;
+    - the Earth and Moon's five in the table at the clock's instant, to the km of the planner's maths, and drawn, named and in
+      sight, the barycentre inside the Earth not;
+    - turned with the pair: the view saying so, the fixed frame's arcs, labels and nodes gone, the turning line as many points as
+      the maths gives; the Moon still on screen over a day (62 px in the fixed frame), the craft on the line to the pixel a day
+      into a flyby, the Moon on arrival on the line at its distance then; and back;
+    - among the planets: every pair, each planet's moons after it; the Sun and Earth's L1 and L2 at 1.5 million km and 23 days,
+      drawn as the Earth's dot from AU off; their L4 still on screen over a month when turned with them, 77 px off it when not;
   - a trip to another body:
     - to the Moon: the porkchop from the craft's own orbit, its cheapest cell chosen, a cell chosen by a click and moved by the
       arrow keys; the departure the cell said put in; aimed at a 100 km periselene in the worker; inserted into a 100 km circle
@@ -3236,7 +3294,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 159 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 171 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -3283,9 +3341,13 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   - the farthest points taken for the closest, and a flight ended at the surface under an atmosphere;
   - a visit's window ten times wide, half the edge's potential, and a mark taken at its step's end;
 - in the check marks: the Moon kept with its mark cleared, a planet's moons kept without it, and the outer planets kept whatever
-  their marks say.
+  their marks say;
+- in the Lagrange points: L5 put where L4 is, the collinear points reckoned from the barycentre, the barycentre on the far side,
+  the quartic's middle sign turned, Routh's limit widened, the triangular rate from the imaginary part, a secondary weighed without
+  its moons, the Moon's place added unturned; and in the turning frame, every point turned at the plan's start, an ellipse's end
+  anomaly by its share of the period, the time steps left out, and the sky's root listed as a pair.
 
-Each of the 158 is caught by a named test or suite check, in 25.5 minutes in all (on a machine shared with other work). The one
+Each of the 170 is caught by a named test or suite check, in 27.2 minutes in all (on a machine shared with other work). The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before
@@ -3303,12 +3365,17 @@ bound's curve.
 
 #### The Earth–Moon system page
 
-`public/moon.html` — a geocentric view of the Moon's orbit with the five Earth–Moon libration
-points marked and moving with it. Linked from the Earth console, at the right of the report's
-sticky sub-navigation and again in its footer. `public/moon/lunar.js` holds the physics,
-`public/moon/moonviz.js` the three.js scene. The two Moon pages and the scripts they load
-(`public/core/`, `public/moon/`) are plain files that the Vite build does not process: it copies
-them to `dist/` as they are.
+Folded into the mission planner (`CHANGES-FROM-LEGACY.md`, L70; the planner's *The Lagrange points, and the frame turning with a
+pair*). `public/moon.html` is now a stub with no script that sends the reader to `mission.html#lagrange`, where the points are
+shown; the console's links that went to it go to the planner. Its ephemeris, `lunar.js`, is kept as it was in
+`verification/reference/lunar.js`, where `tests/lib/lunar-equivalence.test.ts` holds the planner's port of it,
+`src/lib/core/lunar.ts`, to the bit; its three.js scene, `moonviz.js`, is gone. What follows is the page's record, written while
+it stood; its numbers are the planner's now.
+
+It was a geocentric view of the Moon's orbit with the five Earth–Moon libration points marked and moving with it, linked from the
+Earth console at the right of the report's sticky sub-navigation and again in its footer. The lunar track console and the scripts
+it loads (`public/core/`, `public/moon/`) are plain files that the Vite build does not process: it copies them to `dist/` as they
+are.
 
 ##### The Moon's position
 
@@ -3342,16 +3409,20 @@ At mean separation:
 
 | Point | From Earth | From Moon |
 |---|---|---|
-| L1 | 326 376 km | 58 024 km |
-| L2 | 448 921 km | 64 521 km |
+| L1 | 326 381 km | 58 019 km |
+| L2 | 448 915 km | 64 515 km |
 | L3 | 381 675 km | 766 075 km |
 | L4 / L5 | 384 400 km | 384 400 km |
 
 Two things the numbers settle:
 
-- The familiar `R(μ/3)^⅓` Hill-radius shortcut puts L1 and L2 at 61 279 km from the Moon. The
-  true roots are 58 024 and 64 521 km — **wrong by about 3 250 km in opposite directions**. A
+- The familiar `R(μ/3)^⅓` Hill-radius shortcut puts L1 and L2 at 61 275 km from the Moon. The
+  true roots are 58 019 and 64 515 km — **wrong by about 3 250 km in opposite directions**. A
   decent mnemonic, a poor answer, so it is not used.
+- This table once gave L1 and L2 at 58 024 and 64 521 km from the Moon, the roots of the μ from
+  kilogrammes below, and so did the Moon page's text: the code had moved to μ from GM, and the
+  numbers quoted had not. `tests/mission/lpoints.test.ts` now holds these, and an independent
+  solver in 40 digits agrees with them to the metre.
 - The points sit at fixed *fractions* of the instantaneous separation, which runs 356 400 –
   406 700 km. So they breathe: **L1 moves 42 600 km in and out every month**, L2 about 58 600.
   "Fixed point" is the wrong mental model before you even reach the instability.
@@ -4479,14 +4550,15 @@ The default's fallback is not in the suite: exercising it needs a doctored catal
 
 #### Running it
 
-**The Moon pages need nothing; the Earth console needs a build.** The console is a Svelte 5 and
-TypeScript app bundled by Vite 8, and a browser will not load its modules from a file, so
-`index.html` opened from disk does not run. The two Moon pages are the old plain scripts, served
-from `public/` as they were, and open from disk as they always did (their links back to the Earth
-console only find it on a server):
+**The lunar track console needs nothing; the Earth console needs a build.** The console is a
+Svelte 5 and TypeScript app bundled by Vite 8, and a browser will not load its modules from a file,
+so `index.html` opened from disk does not run. The lunar track console is the old plain scripts,
+served from `public/` as they were, and opens from disk as it always did (its links back to the
+Earth console only find it on a server, as the Earth–Moon page's stub only finds the planner on
+one):
 
 ```
-public/moon-track.html   public/moon.html
+public/moon-track.html
 ```
 
 Several of the checks drive a real browser through Playwright, which was once required with nothing
@@ -4554,7 +4626,8 @@ themselves). Individually:
 ```
 npm run verify       # independent second implementation of elements/elevation/visibility, and that
                      # what runs is what is pinned: satellite.js and three.js by exact version and
-                     # the lockfile's hash, the Moon pages' three.js tag by the hash of npm's file
+                     # the lockfile's hash, the lunar track console's three.js tag by the hash
+                     # of npm's file
 npm run evec         # element-vector geometry, across e = 0.00013 to 0.91
 npm run planner      # your own orbits, the maths: the TLE writer, the Kozai inversion, the matched
                      # B*, validation and the saved store, against satellite.js (node only, ~8 s)
@@ -4651,7 +4724,7 @@ that checkout too; `data/` is the source of truth now. `git worktree remove lega
 
 Every browser suite above except `perf` loads the page behind the same offline profile, `net()` in
 the harness: CelesTrak, its mirror, NASA's imagery service, Open-Meteo and the font hosts are
-refused, the cdnjs scripts the old page and the Moon pages ask for are answered from copies here,
+refused, the cdnjs scripts the old page and the lunar track console ask for are answered from copies here,
 and anything under `/api/` on the page's own origin answers 503, so a client that tries its cache
 API first falls back to the paths the suites mock. Two reasons: the timings some of them measure are
 wall-clock, and on the old page a megabyte of JPEG fetched ten times a run was rude to a service
@@ -4692,8 +4765,8 @@ npm run globe        # the globe's NASA imagery: orientation, terminator, city l
 **No CI runs on this repository.** The token it is pushed with has no `workflow` scope, so GitHub
 refuses any push that touches `.github/workflows/`, and `.gitignore` keeps that directory out; no
 workflow file is committed. The suite runs when someone runs `npm run test:all`. A scheduled run
-would be the useful one, since the embedded catalogue ages on its own and the Moon pages depend on
-cdnjs still serving their script, `three.js` r128; the Earth console bundles satellite.js and
+would be the useful one, since the embedded catalogue ages on its own and the lunar track console
+depends on cdnjs still serving its script, `three.js` r128; the Earth console bundles satellite.js and
 three.js and asks no CDN for anything. The integrity hashes mean a changed file is refused, not that
 a withdrawn one is replaced. Adding a scheduled run needs a token with that scope, or GitHub's own
 *Actions → New workflow* editor, which needs none.

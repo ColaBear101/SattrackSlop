@@ -38,6 +38,12 @@ const PLANETS: readonly { target: number; id: string; name: string; floor: numbe
   { target: 9, id: 'pluto', name: 'Pluto', floor: 'surface' }
 ];
 
+/** the planets in their order from the Sun, the Earth among them, as the page lists them to check */
+export const PLANET_LIST: readonly { id: string; name: string }[] = [
+  ...PLANETS.slice(0, 2).map(p => ({ id: p.id, name: p.name })), { id: 'earth', name: 'Earth' }, ...PLANETS.slice(2).map(p => ({ id: p.id, name: p.name }))
+];
+const NONE: ReadonlySet<string> = new Set();
+
 /** the Moon's share of the Earth–Moon pair, by which the Earth sits off their barycentre (the planner's own pair of GM values) */
 const SHARE = GM_MOON / (GM_EARTH + GM_MOON);
 
@@ -46,9 +52,11 @@ const MOON_AIR: Readonly<Record<string, number>> = { titan: 1270 };
 
 /** The sky about the Sun over the decades given (loaded from data/de440, one after another, earliest first), with the Moon from
  *  `moon` (geocentric, in the planner's frame), the catalogue's moons and the small bodies picked if given. Its span is the
- *  decades' ten years each. */
+ *  decades' ten years each. `off`: the bodies left out, by id (the page's check marks): a planet, its moons with it, a catalogue
+ *  moon, the Moon; never the Earth, the craft's home. A planet whose moons are all left out is its system's barycentre, with the
+ *  system's GM, as before the catalogue; the Earth's place is its own whether the Moon is in or not. */
 export function solarSky(index: De440Index, decades: readonly De440Decade[], moon: MoonEphemeris, moons: readonly MoonRecord[] = [],
-  small: readonly SmallBody[] = []): Sky<string> {
+  small: readonly SmallBody[] = [], off: ReadonlySet<string> = NONE): Sky<string> {
   if (!decades.length) throw new Error('solar sky: no decade of the ephemeris loaded');
   for (let k = 1; k < decades.length; k++) if (decades[k]!.year !== decades[k - 1]!.year + 10) throw new Error('solar sky: its decades are not one after another');
   const info = (n: number) => { const b = index.bodies.find(x => x.target === n); if (!b) throw new Error('solar sky: no body ' + n + ' in the index'); return b; };
@@ -56,10 +64,10 @@ export function solarSky(index: De440Index, decades: readonly De440Decade[], moo
   const bodies: Record<string, MissionBody<string>> = {
     sun: { id: 'sun', name: 'Sun', pole: 'ecliptic', frame: 'icrf', parent: null, mu: sun.gm, R: sun.R, soi: Infinity, floor: sun.R, floorKind: 'surface' }
   };
-  for (const p of PLANETS.slice(0, 2)) bodies[p.id] = planet(p);
+  for (const p of PLANETS.slice(0, 2)) if (!off.has(p.id)) bodies[p.id] = planet(p);
   bodies.earth = { ...EARTH, parent: 'sun', search: emb.search! };
-  bodies.moon = MOON;
-  for (const p of PLANETS.slice(2)) bodies[p.id] = planet(p);
+  if (!off.has('moon')) bodies.moon = MOON;
+  for (const p of PLANETS.slice(2)) if (!off.has(p.id)) bodies[p.id] = planet(p);
   function planet(p: typeof PLANETS[number]): MissionBody<string> {
     const b = info(p.target);
     return {
@@ -70,6 +78,7 @@ export function solarSky(index: De440Index, decades: readonly De440Decade[], moo
   }
   /* the catalogue's moons: a planet with any is its own GM, the system's less theirs */
   const moonsOf = new Map<string, MoonRecord[]>();
+  moons = moons.filter(m => !off.has(m.id) && !off.has(m.parent));
   for (const m of moons) {
     if (!bodies[m.parent] || m.parent === 'earth') throw new Error(`solar sky: ${m.name}'s planet ${m.parent} is not one of the sky's`);
     moonsOf.set(m.parent, [...(moonsOf.get(m.parent) ?? []), m]);

@@ -15,6 +15,7 @@ import type { De440Decade, De440Index } from '../../lib/mission/de440';
 import type { MoonRecord, MoonTable } from '../../lib/mission/moons';
 import type { Sky } from '../../lib/mission/sky';
 import type { SkyData } from '../workers/trip.worker';
+import { view } from './view.svelte';
 
 /** every decade's file, by its path here, as the build emits it (ten files of about 490 KB, fetched one at a time when needed) */
 const FILES = import.meta.glob('../../../data/de440/*.bin', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
@@ -74,10 +75,23 @@ class SolarStore {
   }
 
   #build(): Sky<string> {
-    const { index, decades, moons, years } = this.#last!, small = this.picked ? [this.picked] : [];
-    const sky = solarSky(index, decades, moonAt, moons, small);
-    this.#data.set(sky, { key: years.join(',') + (this.picked ? ' ' + smallId(this.picked) : ''), index, decades, moons, small });
+    const { index, decades, moons, years } = this.#last!, small = this.picked ? [this.picked] : [], off = view.off;
+    const sky = solarSky(index, decades, moonAt, moons, small, off);
+    const key = years.join(',') + (this.picked ? ' ' + smallId(this.picked) : '') + (off.size ? ' -' + [...off].sort().join(',') : '');
+    this.#data.set(sky, { key, index, decades, moons, small, off: [...off] });
     return sky;
+  }
+
+  /** The check marks changed: the sky built again on the decades it has, with the bodies they leave out. */
+  refresh(): void {
+    if (this.#last) this.sky = this.#build();
+  }
+
+  /** the catalogue's moons, for the check marks (data/moons.json, 18 KB): fetched the first time the list of bodies is opened */
+  moonList = $state.raw<MoonRecord[] | null>(null);
+  loadMoonList(): void {
+    if (this.moonList) return;
+    this.#loadMoons().then(t => { this.moonList = t.moons; }, () => { /* the list shows the planets alone */ });
   }
 
   /** The asteroids and comets, fetched once; one that did not come is asked for again at the next call. */
@@ -94,6 +108,11 @@ class SolarStore {
    *  planets are here it is kept, and the sky is built with it when they come. */
   async pick(b: SmallBody): Promise<void> {
     this.picked = b;
+    if (this.#last) this.sky = this.#build();
+  }
+  /** The small body taken out of the sky (its check mark cleared). */
+  unpick(): void {
+    this.picked = null;
     if (this.#last) this.sky = this.#build();
   }
 

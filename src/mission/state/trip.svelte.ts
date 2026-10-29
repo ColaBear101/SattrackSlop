@@ -126,7 +126,7 @@ class TripStore {
     this.busy = 'full';
     this.fullFailed = false;
     const watch = [...new Set(visits(tr).map(v => v.body))];
-    const a = await this.#ask({ id: 0, kind: 'full', sky: data, start: st as unknown as Start<string>, nodes: plan.nodes.map(n => ({ t: n.t, dv: { ...n.dv } })),
+    const a = await this.#ask({ id: 0, kind: 'full', sky: data, alone: !data && !('moon' in tr.sky.bodies), start: st as unknown as Start<string>, nodes: plan.nodes.map(n => ({ t: n.t, dv: { ...n.dv } })),
       horizonMs: (plan.options as { horizonMs: number }).horizonMs, watch, maxSteps: FULL_STEPS, marks: departures(tr) });
     this.busy = null;
     if ('full' in a) this.full = { flight: a.full, tr };

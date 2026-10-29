@@ -63,6 +63,11 @@ export function makeSky<Id extends string>(bodies: Readonly<Record<Id, MissionBo
   return span ? { bodies, root, children, stateOf, span } : { bodies, root, children, stateOf };
 }
 
+/** The Earth alone, its Moon left out (the page's check marks): two-body about the Earth, out to its sphere. */
+export function earthAloneSky(): Sky<string> {
+  return makeSky<string>({ earth: BODIES.earth as MissionBody<string> }, 'earth', id => { throw new Error(`sky: ${id} is not in the Earth's sky alone`); });
+}
+
 /** The Earth and its Moon, the Moon from `moon` (geocentric, in the planner's frame). */
 export function earthMoonSky(moon: MoonEphemeris): Sky<BodyId> {
   return makeSky(BODIES, 'earth', (id, ms) => {

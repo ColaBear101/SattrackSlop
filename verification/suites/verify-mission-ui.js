@@ -99,6 +99,14 @@ function flyby(start, horizonMs) {
   const pts = () => page.evaluate(() => window.__mission.scene.testPoints());
   const plan = () => page.evaluate(() => { const p = window.__mission.plan; return { nodes: p.nodes.map(n => ({ id: n.id, t: n.t, dv: { ...n.dv } })), selected: p.selected }; });
   const text = async sel => (await page.locator(sel).count()) ? page.locator(sel).first().innerText() : '';
+  /** a body's check mark set or cleared through the list of bodies above the view, which is then closed */
+  const mark = async (id, on) => {
+    await page.click('#mvbodies');
+    await page.waitForSelector('#mvbody-' + id);
+    if (on) await page.check('#mvbody-' + id); else await page.uncheck('#mvbody-' + id);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+  };
   const box = await page.locator('#mvcanvas').boundingBox();
   const at = p => ({ x: box.x + p.x, y: box.y + p.y });
   const camera = () => page.evaluate(() => window.__mission.scene.camera.position.toArray());
@@ -490,7 +498,7 @@ function flyby(start, horizonMs) {
       (await page.getByRole('group', { name: 'Time warp' }).getByRole('button', { name: '×10M' }).count()) === 1 && horizons.some(([v, t]) => v === '3652.5' && t === '10 years'),
       horizons.map(h => h[1]).join(', '));
 
-    await page.getByRole('group', { name: 'Bodies' }).getByRole('button', { name: 'Solar system' }).click();
+    await mark('sun', true);
     await page.waitForFunction(() => !!window.__mission.solar.sky && !!document.querySelector('#mvfocus'), null, { timeout: 20000 });
     await page.waitForTimeout(400);
     let L = await look();
@@ -601,12 +609,41 @@ function flyby(start, horizonMs) {
     await page.click('#mvnow');
     await page.waitForTimeout(400);
 
-    await page.getByRole('group', { name: 'Bodies' }).getByRole('button', { name: 'Earth and Moon' }).click();
+    /* the check marks: one body at a time in or out of the plan */
+    {
+      await page.click('#mvbodies');
+      await page.waitForSelector('#mvbody-charon');
+      const list = await page.evaluate(() => [...document.querySelectorAll('#mvbodylist input')].map(i => ({ id: i.id.slice(7), on: i.checked, fixed: i.disabled })));
+      await page.keyboard.press('Escape');
+      chk('the list of bodies: the Earth always in, the Moon, the Sun, every planet and the catalogue\'s moons under theirs, all checked with the Sun',
+        list.length === 30 && list[0].id === 'earth' && list[0].on && list[0].fixed && list.slice(1).every(x => x.on && !x.fixed) && list.findIndex(x => x.id === 'io') === list.findIndex(x => x.id === 'jupiter') + 1,
+        list.map(x => x.id).join(' '));
+      const inSky = () => page.evaluate(() => Object.keys(window.__mission.solar.sky.bodies));
+      await mark('io', false);
+      await mark('jupiter', false);
+      const without = await inSky(), foci = await page.locator('#mvfocus option').evaluateAll(os => os.map(o => o.value));
+      chk('Jupiter cleared takes its moons out of the plan with it: out of the sky and of the focus list, the plan flown without them',
+        !['jupiter', 'io', 'europa', 'ganymede', 'callisto'].some(b => without.includes(b) || foci.includes(b)) && without.includes('saturn') && !!(await page.evaluate(() => window.__mission.plan.trajectory)),
+        `${without.length} bodies`);
+      await mark('europa', true);
+      const back = await inSky();
+      chk('a moon checked brings its planet back with it; the moon cleared by itself stays out', ['jupiter', 'europa', 'ganymede', 'callisto'].every(b => back.includes(b)) && !back.includes('io'),
+        `${back.length} bodies`);
+      await mark('io', true);
+    }
+
+    await mark('sun', false);
     await page.waitForTimeout(400);
     L = await look();
     chk('back to Earth and Moon: the plan flown about the Earth and its Moon again, in their own view',
       L.root === 'earth' && L.P.root === undefined && (await page.locator('#mvfocus').count()) === 0 && (await names()).every(n => n === 'Moon'),
       `${L.root}: ${L.segs}`);
+    /* the Moon cleared too: the Earth alone */
+    await mark('moon', false);
+    const alone = await page.evaluate(() => { const tr = window.__mission.plan.trajectory; return { bodies: Object.keys(tr.sky.bodies), targets: window.__mission.trip.targets.length, button: document.querySelector('#mvbodies').textContent }; });
+    chk('the Moon cleared: the plan flown about the Earth alone, the Moon not drawn, nowhere for a trip to go',
+      alone.bodies.join() === 'earth' && !(await names()).includes('Moon') && alone.targets === 0 && /Earth alone/.test(alone.button), JSON.stringify(alone));
+    await mark('moon', true);
   }
 
   console.log('\n11. a trip to another body');
@@ -678,7 +715,7 @@ function flyby(start, horizonMs) {
 
     /* among the planets: Mars, from the same 300 km circle */
     await page.evaluate(() => { window.__mission.plan.clear(); window.__mission.trip.forget(); });
-    await page.getByRole('group', { name: 'Bodies' }).getByRole('button', { name: 'Solar system' }).click();
+    await mark('sun', true);
     await page.waitForFunction(() => !!window.__mission.solar.sky && !!window.__mission.plan.trajectory, null, { timeout: 20000 });
     await page.selectOption('#mvtrip-to', 'mars');
     await page.waitForTimeout(150);
@@ -851,8 +888,7 @@ function flyby(start, horizonMs) {
     chk('flown among the planets from that hour: handed to Jupiter at once, on its 33-day orbit out to 5.8 million km, the view following the craft',
       J.sky === 'solar' && J.focus === 'craft' && J.t0 === T && J.first === 'sun:soi-in' && J.e > 0.95 && J.e < 0.99 && J.period > 30 && J.period < 36 && J.ra > 5.5e6 && J.ra < 6.1e6,
       `${J.first}, then e ${J.e.toFixed(4)}, ${J.period.toFixed(2)} d, apojove ${(J.ra / 1e6).toFixed(2)} M km`);
-    await page.getByRole('group', { name: 'Bodies' }).getByRole('button', { name: 'Earth and Moon' }).click();
-    await page.waitForTimeout(300);
+    await mark('sun', false);
     const em = await text('#mvplanets');
     chk('in the Earth and Moon\'s sky a probe is not flown, and the view says why',
       /among the planets/.test(em) && await page.evaluate(() => window.__mission.plan.trajectory === null), em);

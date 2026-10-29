@@ -2830,10 +2830,25 @@ insertion, which the planner says.
 
 ##### The view among the planets
 
-**Two skies.** Above the view, *Earth and Moon* and *Solar system* choose the sky a plan is flown in. The first is the planner as it
-was. The second flies the same plan in the sky about the Sun, on the decades of DE440 its span needs, fetched the first time they
-are, and a list in place of the three focus buttons makes any of its bodies, or the craft, the focus. A plan started outside
-2000-2100 is not flown there, and the view says why. Time warp goes to ×10M, a year in about three seconds, and the plan's horizon
+**One sky, a check mark for each body.** Above the view, *Bodies* lists every body the planner knows, each with a check mark:
+- the Earth, always in: the craft's home;
+- the Moon;
+- the Sun, and with it the planets, JPL's DE440, fetched the first time it is checked;
+- each planet, with the catalogue's moons under it;
+- a small body picked with the search box.
+
+A body checked is in the plan: drawn, searched for by patched conics, and pulling in the check with every body's pull. Cleared, it
+is gone. Checked, a body brings in what it goes round, a moon its planet and a planet the Sun. Cleared, a planet takes its moons
+out with it.
+- With the Sun cleared the planner is the Earth and Moon it always was: the planner's gate holds it, and nothing of DE440 is
+  fetched.
+- With the Moon cleared too it is the Earth alone, two-body out to the Earth's sphere, and the Moon is not drawn.
+- A planet with none of its moons checked is its system's barycentre again, with the system's GM, as before the catalogue; with
+  some, it is that less their shares.
+
+The Sun checked, the plan is flown in the sky about the Sun, on the decades of DE440 its span needs, and a list in place of the
+three focus buttons makes any of its bodies, or the craft, the focus. A plan started outside 2000-2100 is not flown there, and the
+view says why. So is a start about a body whose check mark is cleared, a probe's about the Sun with the Sun out among them. Time warp goes to ×10M, a year in about three seconds, and the plan's horizon
 to ten years; the time bar stops at the plan's end, so the instant on screen stays inside the decades loaded.
 
 **Where an arc is drawn.** As in Kerbal Space Program, each arc is drawn about its own body, and what the view changes is where that
@@ -3060,7 +3075,7 @@ flight says where it stopped.
 
 ##### What is checked
 
-`tests/mission/` (179 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (182 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -3114,6 +3129,8 @@ flight says where it stopped.
   - in the sky about the Sun, each its planet's child, with the planet's own GM;
   - the system's centre of mass DE440's barycentre to 0.1 m, and the planet's search widened by its centre's swing;
   - a porkchop about Saturn priced on Saturn's GM and Titan's;
+  - the bodies the check marks leave out: a planet with its moons, a moon by itself, the Moon, never the Earth; a planet with none
+    of its moons its system's barycentre again; and the Earth alone flown as the Earth and Moon's sky until the Moon's sphere;
   - the four too small to patch drawn and never searched for;
   - a craft about Saturn, sent at Titan, entering its sphere.
 - **The small bodies** (`tests/mission/small.test.ts`):
@@ -3145,7 +3162,7 @@ flight says where it stopped.
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (105 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  In a browser, `verify-mission-ui.js` (109 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
   view among the planets and a trip to another body as a reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
@@ -3169,6 +3186,8 @@ flight says where it stopped.
       its vertex, it was 2.2 px off);
     - Jupiter at the centre for forty frames of ×10M; the orbit wanted not offered about the Sun; a start before 2000 not flown;
       and back to the Earth and Moon;
+    - the check marks: the list as it opens, Jupiter cleared taking its moons out, Europa checked bringing Jupiter back while Io
+      stays out, and the Moon cleared, the plan flown about the Earth alone;
     - the nineteen moons each a focus, and Io's view about Jupiter with the four Galilean moons in it;
   - a trip to another body:
     - to the Moon: the porkchop from the craft's own orbit, its cheapest cell chosen, a cell chosen by a click and moved by the
@@ -3217,7 +3236,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 156 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 159 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -3262,9 +3281,11 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   - the indirect term's sign, and a body left out;
   - a start left unturned, and a burn given about the root;
   - the farthest points taken for the closest, and a flight ended at the surface under an atmosphere;
-  - a visit's window ten times wide, half the edge's potential, and a mark taken at its step's end.
+  - a visit's window ten times wide, half the edge's potential, and a mark taken at its step's end;
+- in the check marks: the Moon kept with its mark cleared, a planet's moons kept without it, and the outer planets kept whatever
+  their marks say.
 
-Each of the 155 is caught by a named test or suite check, in 25.5 minutes in all (on a machine shared with other work). The one
+Each of the 158 is caught by a named test or suite check, in 25.5 minutes in all (on a machine shared with other work). The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

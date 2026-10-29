@@ -10,6 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { moonAtTdb, moonState, type MoonTable } from '../../src/lib/mission/moons';
 import { solarSky } from '../../src/lib/mission/solar';
+import { earthAloneSky } from '../../src/lib/mission/sky';
 import { buildTrajectory } from '../../src/lib/mission/patched';
 import type { De440Decade, De440Index } from '../../src/lib/mission/de440';
 import { moonAt } from '../../src/lib/mission/ephem';
@@ -158,5 +159,48 @@ describe('the moons in the sky about the Sun', () => {
     const sol = lambertAlong(r0, WITH.stateOf('titan', tA).r, tof, SAT.mu, cross(ti.r, ti.v))!;
     const tr = buildTrajectory<string>({ body: 'saturn', t: t0, s: { r: r0, v: sol.v1 } }, [], { horizonMs: 4 * DAY, maxSegments: 24, sky: WITH });
     expect(tr.segments.map(g => g.body)).toContain('titan');
+  });
+});
+
+describe('the bodies left out, as the page\'s check marks leave them', () => {
+  const sky = (...off: string[]) => solarSky(index, DECADES, moonAt, MOONS, [], new Set(off));
+
+  it('take a planet out with its moons, a moon by itself, the Moon; never the Earth', () => {
+    const noJupiter = sky('jupiter');
+    for (const id of ['jupiter', 'io', 'europa', 'ganymede', 'callisto']) expect(noJupiter.bodies[id], id).toBeUndefined();
+    expect(noJupiter.children.sun!.map(c => c.id)).not.toContain('jupiter');
+    expect(noJupiter.bodies.titan!.parent).toBe('saturn');
+    const noIo = sky('io');
+    expect(noIo.bodies.io).toBeUndefined();
+    expect(noIo.children.jupiter!.map(c => c.id)).toEqual(['europa', 'ganymede', 'callisto']);
+    const noMoon = sky('moon', 'earth');
+    expect(noMoon.bodies.moon).toBeUndefined();
+    expect(noMoon.children.earth).toEqual([]);
+    /* the Earth stays, where it is with the Moon in */
+    expect(noMoon.stateOf('earth', T0)).toEqual(WITH.stateOf('earth', T0));
+  });
+
+  it('make a planet with none of its moons its system\'s barycentre again, with the system\'s GM; with some, less theirs', () => {
+    const bare = sky('io', 'europa', 'ganymede', 'callisto');
+    expect(bare.bodies.jupiter!.mu).toBe(WITHOUT.bodies.jupiter!.mu);
+    expect(bare.stateOf('jupiter', T0)).toEqual(WITHOUT.stateOf('jupiter', T0));
+    const three = sky('io');
+    expect(three.bodies.jupiter!.mu).toBe(WITHOUT.bodies.jupiter!.mu - ['europa', 'ganymede', 'callisto'].reduce((x, id) => x + byId(id).gm, 0));
+  });
+
+  it('fly the Earth alone as the Earth and Moon\'s sky until the Moon\'s sphere, and on past it', () => {
+    /* a transfer from 300 km up, 170° short of where the Moon will be four days on, sent at it by Lambert */
+    const tof = 4 * 86400, m = moonAt(T0), at = moonAt(T0 + tof * 1000).r, h = unit(cross(m.r, m.v)), u = unit(at), w = cross(h, u);
+    const c = Math.cos(170 * Math.PI / 180), sn = Math.sin(170 * Math.PI / 180);
+    const r0 = scale(add(scale(u, c), scale(w, -sn)), 6678);
+    const sol = lambertAlong(r0, at, tof, 398600.435507, h)!;
+    const start = { body: 'earth' as const, t: T0, s: { r: r0, v: sol.v1 } };
+    const both = buildTrajectory(start, [], { horizonMs: 8 * DAY, moon: moonAt });
+    const alone = buildTrajectory<string>(start as never, [], { horizonMs: 8 * DAY, sky: earthAloneSky() });
+    const into = both.segments.findIndex(g => g.end === 'soi-in');
+    expect(into).toBe(0);
+    expect(alone.segments[0]!.el).toEqual(both.segments[0]!.el);
+    expect(alone.segments[0]!.t1).toBeGreaterThan(both.segments[0]!.t1);
+    expect(alone.segments.every(g => g.body === 'earth')).toBe(true);
   });
 });

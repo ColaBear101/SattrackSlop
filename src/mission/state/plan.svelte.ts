@@ -8,6 +8,10 @@ import { buildTrajectory, type PatchOptions, type PlanNode, type Segment, type T
 import { view } from './view.svelte';
 import { solar } from './sky.svelte';
 import { moonAt } from '../../lib/mission/ephem';
+import { earthAloneSky } from '../../lib/mission/sky';
+
+/** the Earth alone, its Moon's check mark cleared */
+const EARTH_ALONE = earthAloneSky();
 import type { Dv } from '../../lib/mission/node';
 import { dvAvailable } from '../../lib/mission/rocket';
 import { burnRows, patchOf, quickNode, type BurnRow, type QuickKind, type QuickRefusal } from '../../lib/mission/nodes';
@@ -33,6 +37,8 @@ class PlanStore {
   get options(): PatchOptions {
     const sky = view.sky === 'solar' ? solar.sky : null;
     if (sky) return { horizonMs: this.horizonDays * DAY, maxSegments: 24, sky } as unknown as PatchOptions;
+    /* the Moon's check mark cleared: the Earth alone */
+    if (!view.moon) return { horizonMs: this.horizonDays * DAY, sky: EARTH_ALONE } as unknown as PatchOptions;
     return { horizonMs: this.horizonDays * DAY, moon: moonAt };
   }
 
@@ -44,7 +50,7 @@ class PlanStore {
     const st = craft.info.start;
     if (!st) return false;
     const sky = view.sky === 'solar' ? solar.sky : null;
-    return sky ? st.body in sky.bodies : st.body === 'earth' || st.body === 'moon';
+    return sky ? st.body in sky.bodies : st.body === 'earth' || (st.body === 'moon' && view.moon);
   });
 
   trajectory = $derived.by((): Trajectory | null => {

@@ -191,6 +191,17 @@ export class MissionScene {
   /** the same for any body, in the Sun's sky: from its name, the instant and whether the craft hits it */
   setBodyWords(f: (name: string, t: number, impact: boolean) => string): void { this.#bodyWords = f; }
 
+  /** The Moon drawn or not: its check mark (the plan is then flown about the Earth alone, or among the planets without it). */
+  setMoonShown(shown: boolean): void {
+    this.#moonShown = shown;
+    this.#moon.visible = shown;
+    this.#soi.visible = shown;
+    if (this.#moonOrbit) this.#moonOrbit.visible = shown;
+    if (!shown) this.labels.drop('moon');
+    this.request();
+  }
+  #moonShown = true;
+
   /** Fly the view among the planets (a sky about the Sun: its layer draws them, and places the Earth's own group), or, with null,
    *  about the Earth and its Moon alone, as it always has. */
   setSky(sky: Sky<string> | null): void {
@@ -385,7 +396,7 @@ export class MissionScene {
     }
     /* lunar orbits are drawn about the Moon (#anchor), so they stay round */
     this.#placeMoonRelative();
-    this.labels.set('moon', 'Moon', ms, 'body');
+    if (this.#moonShown) this.labels.set('moon', 'Moon', ms, 'body');
     /* the Moon on arrival, until the clock reaches its instant, when the Moon itself is there; its ring while it is a dot */
     const h = this.renderer.domElement.clientHeight || 1, tanHalf = Math.tan(this.camera.fov * Math.PI / 360);
     this.#ghosts.forEach((g, k) => {
@@ -543,6 +554,7 @@ export class MissionScene {
     for (let k = 0; k <= 240; k++) pts.push(toScene(moonPos(t + (k - 120) * 3 * 3600e3)));
     const g = new T.BufferGeometry().setFromPoints(pts);
     this.#moonOrbit = new T.Line(g, new T.LineBasicMaterial({ color: new T.Color(this.#colors.moonOrbit), transparent: true, opacity: 0.45 }));
+    this.#moonOrbit.visible = this.#moonShown;
     this.#earthGroup.add(this.#moonOrbit);
   }
 

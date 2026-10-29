@@ -7,7 +7,7 @@ import { aimAt } from '../../lib/mission/target';
 import { propagate } from '../../lib/mission/uv';
 import { moonAt } from '../../lib/mission/ephem';
 import { solarSky } from '../../lib/mission/solar';
-import { earthMoonSky } from '../../lib/mission/sky';
+import { earthAloneSky, earthMoonSky } from '../../lib/mission/sky';
 import { flyFull, type FullFlight } from '../../lib/mission/fullpull';
 import type { MoonEphemeris } from '../../lib/mission/ephem';
 import type { De440Decade, De440Index } from '../../lib/mission/de440';
@@ -19,7 +19,7 @@ import type { State } from '../../lib/types';
 
 /** the planets' decades a sky is built on, the catalogue's moons, the small body picked, and a key naming them (the worker keeps the
  *  last sky it built) */
-export interface SkyData { key: string; index: De440Index; decades: De440Decade[]; moons: MoonRecord[]; small: SmallBody[] }
+export interface SkyData { key: string; index: De440Index; decades: De440Decade[]; moons: MoonRecord[]; small: SmallBody[]; off: string[] }
 interface Window { depFrom: number; depTo: number; nDep: number; tofFrom: number; tofTo: number; nTof: number }
 
 export type TripAsk =
@@ -32,8 +32,8 @@ export type TripAsk =
   | { id: number; kind: 'aim'; sky: SkyData | null; start: Start<string>; nodes: PlanNode[]; idx: number; body: string; periAlt: number;
       incl: number | null; horizonMs: number; maxSegments: number; maxFlights: number }
   /** the plan flown again with every body's pull (fullpull.ts), the bodies its visits are about watched, within a budget of steps */
-  | { id: number; kind: 'full'; sky: SkyData | null; start: Start<string>; nodes: PlanNode[]; horizonMs: number; watch: string[]; maxSteps: number;
-      marks: { t: number; about: string }[] };
+  | { id: number; kind: 'full'; sky: SkyData | null; alone: boolean; start: Start<string>; nodes: PlanNode[]; horizonMs: number; watch: string[];
+      maxSteps: number; marks: { t: number; about: string }[] };
 
 export interface TripGrid {
   deps: number[];
@@ -54,16 +54,17 @@ export type TripAnswer =
 const ctx = self as unknown as { onmessage: ((e: MessageEvent<TripAsk>) => void) | null; postMessage(m: TripAnswer, transfer?: Transferable[]): void };
 let built: { key: string; sky: Sky<string> } | null = null;
 const skyOf = (d: SkyData): Sky<string> => {
-  if (built?.key !== d.key) built = { key: d.key, sky: solarSky(d.index, d.decades, moonAt, d.moons, d.small) };
+  if (built?.key !== d.key) built = { key: d.key, sky: solarSky(d.index, d.decades, moonAt, d.moons, d.small, new Set(d.off)) };
   return built.sky;
 };
 /* the same skies for the check with every body's pull, on a Moon that keeps its last answer: the Earth's place and the Moon's ask
    for it at the same instant, at every stage of every step */
 const kept = (m: MoonEphemeris): MoonEphemeris => { let at = NaN, s: ReturnType<MoonEphemeris> | null = null; return ms => (ms === at ? s! : (at = ms, s = m(ms))); };
 let builtFull: { key: string; sky: Sky<string> } | null = null;
-const fullSkyOf = (d: SkyData | null): Sky<string> => {
-  const key = d ? d.key : 'earth-moon';
-  if (builtFull?.key !== key) builtFull = { key, sky: d ? solarSky(d.index, d.decades, kept(moonAt), d.moons, d.small) : earthMoonSky(kept(moonAt)) as unknown as Sky<string> };
+const fullSkyOf = (d: SkyData | null, alone: boolean): Sky<string> => {
+  const key = d ? d.key : alone ? 'earth' : 'earth-moon';
+  if (builtFull?.key !== key) builtFull = { key, sky: d ? solarSky(d.index, d.decades, kept(moonAt), d.moons, d.small, new Set(d.off))
+    : alone ? earthAloneSky() : earthMoonSky(kept(moonAt)) as unknown as Sky<string> };
   return builtFull.sky;
 };
 
@@ -83,7 +84,7 @@ ctx.onmessage = e => {
       ctx.postMessage({ id: a.id, grid: { deps: g.deps, tofs: g.tofs, c3: g.c3, dv1: g.dv1, vinf: g.vinf, capture: g.capture } },
         [g.c3.buffer, g.dv1.buffer, g.vinf.buffer, g.capture.buffer]);
     } else if (a.kind === 'full') {
-      const full = flyFull(a.start, a.nodes, fullSkyOf(a.sky), { horizonMs: a.horizonMs, watch: a.watch, maxSteps: a.maxSteps, marks: a.marks });
+      const full = flyFull(a.start, a.nodes, fullSkyOf(a.sky, a.alone), { horizonMs: a.horizonMs, watch: a.watch, maxSteps: a.maxSteps, marks: a.marks });
       ctx.postMessage({ id: a.id, full });
     } else {
       const opts = (a.sky ? { horizonMs: a.horizonMs, maxSegments: a.maxSegments, sky: skyOf(a.sky) }

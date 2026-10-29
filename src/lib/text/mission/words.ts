@@ -42,7 +42,9 @@ export const PROBE_FAILED = {
   busy: 'Asked too often: try again in a minute.'
 } as const;
 /** a probe's start, about the Sun, chosen with the Earth and Moon's sky */
-export const PROBE_EARTH_MOON = 'A probe from JPL Horizons is flown among the planets: choose Solar system.';
+export const PROBE_EARTH_MOON = 'A probe from JPL Horizons is flown among the planets: check the Sun under Bodies.';
+/** a start about a body whose check mark is cleared */
+export const notInPlan = (body: string) => `The craft starts about ${body}, which is not checked: check it under Bodies.`;
 export const fromSgp4 = (epochIso: string, live: boolean) =>
   `Starts where SGP4 puts it at the plan’s start, from ${live ? 'its current element set' : 'the element set shipped with the page'} ` +
   `(epoch ${epochIso}). From there on it flies two-body arcs, so its drawn orbit drifts from the console’s: the Earth’s bulge ` +
@@ -323,7 +325,7 @@ export const TRIP_FIELDS = {
   incl: { label: 'Inclination to its equator', unit: '°', blank: 'any' },
   apo: { label: 'Insert with apoapsis', unit: 'km', blank: 'a circle' }
 } as const;
-export const TRIP_PLANETS = 'Choose Solar system above the view to go to a planet as well.';
+export const TRIP_PLANETS = 'Check the Sun under Bodies, above the view, to go to a planet as well.';
 export const TRIP_FIND = 'Find the windows';
 export const TRIP_FINDING = 'Working out the windows…';
 export const TRIP_COLOUR = { label: 'Shade by', c3: 'C3', total: 'Departure + capture' } as const;
@@ -440,7 +442,12 @@ export const FOCUS = 'Look at';
 export const FOCUS_NAMES = { earth: 'Earth', moon: 'Moon', craft: 'Craft' } as const;
 /** which bodies the plan is flown among: the Earth and its Moon, or the Sun's planets too (JPL's DE440, fetched when first asked for) */
 export const SKY = 'Bodies';
-export const SKY_NAMES = { 'earth-moon': 'Earth and Moon', solar: 'Solar system' } as const;
+/** the check marks: which bodies the plan is flown among */
+export const BODIES_DIALOG = 'Bodies the plan is flown among';
+export const BODIES_SAY = { earthMoon: 'Earth and Moon', earth: 'Earth alone', solar: 'Solar system' } as const;
+export const BODIES_EARTH = 'the craft’s home: always in';
+export const BODIES_SUN = 'Sun and planets';
+export const BODIES_SUN_NOTE = 'JPL DE440, fetched when first checked';
 export const PLANETS_LOADING = 'Fetching the planets (JPL DE440)…';
 export const PLANETS_FAILED = 'The planets could not be fetched. Choose Earth and Moon, or reload the page to try again.';
 export const PLANETS_OUTSIDE = 'The planets’ ephemeris runs from 2000 to 2100: start the plan inside it, or choose Earth and Moon.';

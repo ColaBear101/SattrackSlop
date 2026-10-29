@@ -4,10 +4,11 @@
   import { onMount, untrack } from 'svelte';
   import Segmented from '../../components/ui/Segmented.svelte';
   import BodySearch from './BodySearch.svelte';
+  import BodiesPanel from './BodiesPanel.svelte';
   import { MissionScene, type SceneColors } from '../scene/scene';
   import { plan } from '../state/plan.svelte';
   import { clock } from '../state/clock.svelte';
-  import { view, type Focus, type SkyChoice } from '../state/view.svelte';
+  import { view, type Focus } from '../state/view.svelte';
   import { FIRST, LAST, solar } from '../state/sky.svelte';
   import { DAY } from '../state/plan.svelte';
   import { target } from '../state/target.svelte';
@@ -103,9 +104,9 @@
   $effect(() => { if (view.sky === 'solar' && !outside) solar.need(clock.start, clock.start + plan.horizonDays * DAY); });
   $effect(() => { const sky = view.sky === 'solar' ? solar.sky : null; scene?.setSky(sky); });
 
-  const SKIES: { value: SkyChoice; label: string }[] = [
-    { value: 'earth-moon', label: W.SKY_NAMES['earth-moon'] }, { value: 'solar', label: W.SKY_NAMES.solar }
-  ];
+  /* the check marks changed: the sky about the Sun built again without what they leave out; the Moon shown or not */
+  $effect(() => { void view.off; untrack(() => solar.refresh()); });
+  $effect(() => { const m = view.moon; scene?.setMoonShown(m); });
   /* every body of the Sun's sky, and the craft, once it is here */
   const solarFoci = $derived(solar.sky ? [...Object.values(solar.sky.bodies).map(b => ({ value: b.id, label: b.name })), { value: 'craft', label: W.FOCUS_NAMES.craft }] : []);
 
@@ -123,7 +124,7 @@
   <div class="labels" bind:this={overlay}></div>
   {#if !view.webgl}<p class="nogl">{W.NO_WEBGL}</p>{/if}
   <div class="focus">
-    <Segmented options={SKIES} value={view.sky} label={W.SKY} tone="space" size="sm" onchange={v => view.setSky(v as SkyChoice)} />
+    <BodiesPanel />
     {#if view.sky === 'solar' && solar.sky}
       <select class="bodies" id="mvfocus" aria-label={W.FOCUS} value={view.focus} onchange={e => (view.focus = (e.currentTarget as HTMLSelectElement).value as Focus)}>
         {#each solarFoci as f (f.value)}<option value={f.value}>{f.label}</option>{/each}
@@ -133,7 +134,8 @@
       <Segmented options={FOCI} value={view.focus} label={W.FOCUS} tone="space" size="sm" onchange={v => (view.focus = v as Focus)} />
     {/if}
   </div>
-  {#if view.sky === 'earth-moon' && craft.info.start && !plan.flyable}<p class="planets" id="mvplanets" aria-live="polite">{W.PROBE_EARTH_MOON}</p>
+  {#if craft.info.start && !plan.flyable}<p class="planets" id="mvplanets" aria-live="polite">{craft.info.start.body === ('sun' as never) ? W.PROBE_EARTH_MOON
+    : W.notInPlan(W.theBody(W.FOCUS_NAMES[craft.info.start.body as 'earth' | 'moon'] ?? craft.info.start.body))}</p>
   {:else if outside}<p class="planets" id="mvplanets" aria-live="polite">{W.PLANETS_OUTSIDE}</p>
   {:else if view.sky === 'solar' && !solar.sky}<p class="planets" id="mvplanets" aria-live="polite">{solar.status === 'failed' ? W.PLANETS_FAILED : W.PLANETS_LOADING}</p>{/if}
   {#if view.sky === 'solar' && solar.sky && solar.picked}

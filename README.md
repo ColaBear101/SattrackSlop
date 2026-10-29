@@ -273,8 +273,9 @@ public/             what the build copies to dist/ as it is: the Moon pages abov
     moondata.js         baked lunar orbiter ephemerides, landing sites, features
     moon3d.js           the lunar track console's 3D scene
 
-server/, shared/    the cache API (Elysia): GET /api/health, /api/tle/:norad and
-                    /api/history/:norad; and the code the browser and the server share
+server/, shared/    the cache API (Elysia): GET /api/health, /api/tle/:norad,
+                    /api/history/:norad and the mission planner's /api/horizons/:probe; and
+                    the code the browser and the server share
 serve.ts            runs the API on a port (3001 unless PORT says otherwise)
 data/               catalogue.txt (+ .meta.json): the 2,158 element sets; world.json: the
                     coastlines; transmitters.json: downlink frequencies; aliases.json: the
@@ -2963,6 +2964,39 @@ Not yet built:
 - a free return;
 - the orbit wanted about the Sun or a planet.
 
+##### Probes from JPL Horizons
+
+The craft panel's *Probe* starts the plan from a real spacecraft: one of eight, its state about the
+Sun from JPL Horizons at the hour the plan starts in. The page asks for it through its own server
+(`src/mission/state/probes.svelte.ts`, the server's `/api/horizons/:probe`, above), which asks
+Horizons once an hour for each probe and keeps the answer. The page asks again when the plan's start
+moves to another hour.
+- The page checks first that its server is there: `/api/health`, answered with the API's own header.
+  Without it (a static deploy, a page opened from a file) there is no probe to pick, and the panel
+  says why.
+- Picking one puts the view among the planets, where a start about the Sun can be flown. Asked for
+  in the Earth and Moon's sky, it is not flown there, and the view says so.
+- A probe inside a planet's sphere is handed to that planet at once. Juno, at 09:00 UT on
+  2026-10-29, is 5.8 million km from Jupiter, and the planner flies it on a 32.7-day orbit with
+  apojove at 5.8 million km and e = 0.973, as Juno flies its extended mission.
+- Before a probe's launch, or past its predicts, Horizons has no state, and the panel says that: for
+  Juno, after 2028-09-02.
+- GCAT's masses and engines are for the console's catalogue and the lunar orbiters, so a probe keeps
+  the preset chosen.
+
+`tests/server/horizons.test.ts` holds the route to Horizons's own answers, recorded once
+(`tests/server/fixtures`):
+- the question asked, its User-Agent, and the hour;
+- an hour's answer kept and an answer in flight shared;
+- two probes asked together answered in turn;
+- "no ephemeris" kept as an answer;
+- refusals asking nobody;
+- outages never kept;
+- an answer it does not understand not read as a state.
+
+`serve.test.ts` asks it through the Node adapter, and the browser suite works the panel both ways,
+without the server and with it.
+
 ##### What patched conics cost, measured
 
 KSP's model is a model. `verification/suites/verify-mission.js` flies the same trips again with a numerical integration of the
@@ -3066,7 +3100,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (98 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  In a browser, `verify-mission-ui.js` (102 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
   view among the planets and a trip to another body as a reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
@@ -3103,6 +3137,10 @@ drag, and the planner does not. The suite holds each of these inside its measure
     - Halley picked by its designation with the keys, its note saying its elements are of 1968;
     - Eros by name, taking the comet's place in the sky, the view about it;
     - a trip to Eros found, put in, aimed and inserted about it;
+  - a probe:
+    - without the page's own server there is none to pick, and the panel says why;
+    - with it, the eight listed, and Juno asked for the hour the plan starts in and flown about Jupiter on its 33-day orbit;
+    - not flown in the Earth and Moon's sky;
   - nothing fetched from anyone else.
 - **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
@@ -4179,6 +4217,16 @@ one upstream call. A set older than the one already held, or with an epoch more 
 ahead of the server's clock, is refused. CelesTrak's "No GP data found" is an answer and is kept
 like one; a failure is never kept, and a set past its three hours is not served because a source
 is down. The decay history is the same arrangement with a twelve-hour life.
+
+For the mission planner it has one more route, `GET /api/horizons/:probe?t=<ms>`
+(`server/routes/horizons.ts`): a spacecraft's state from JPL Horizons, about the Sun's centre in
+ICRF, at the start of the hour `t` falls in. JPL asks that its APIs are not called from a web
+page, and none of them sends CORS headers, so the planner never asks Horizons itself. The server
+passes on no id but its own list's eight (`shared/probes.ts`: Juno, Europa Clipper, JUICE, Psyche,
+Lucy, BepiColombo, Parker Solar Probe, New Horizons), and no instant outside 2000-2100. It asks
+Horizons one question at a time, across every probe and client, with the User-Agent that names
+the project. It keeps each answer for six hours, Horizons's "no ephemeris" (before a launch, past
+the predicts) among them. A failure is never kept, as with the others.
 
 `npm run dev` starts it beside Vite, which proxies `/api` to it; `npm run serve` starts it alone,
 on 127.0.0.1:3001, and with `SERVE_STATIC=1` it serves `dist/` too, so that one process is the

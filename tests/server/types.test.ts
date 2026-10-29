@@ -5,9 +5,10 @@ import { createApi, type Api } from '../../server/app.js';
 import { TriedSchema } from '../../server/lib/errors.js';
 import { HealthSchema } from '../../server/routes/health.js';
 import { HistoryNoneSchema, HistoryOkSchema, HistoryRowSchema } from '../../server/routes/history.js';
+import { HorizonsNoneSchema, HorizonsOkSchema } from '../../server/routes/horizons.js';
 import { TleGoneSchema, TleOkSchema } from '../../server/routes/tle.js';
 import type {
-  Health, HistoryNone, HistoryOk, HistoryRow, TleGone, TleOk, Tried
+  Health, HistoryNone, HistoryOk, HistoryRow, HorizonsNone, HorizonsOk, TleGone, TleOk, Tried
 } from '../../shared/api-types.js';
 import { TEST_ENV, asFetch, fakeClock, html, scripted, text } from './helpers/harness.js';
 import { celestrakText, falling, makeTle, plotPage } from './helpers/tle.js';
@@ -96,7 +97,7 @@ describe('the Eden client is typed from the routes', () => {
     }
   });
 
-  it('types health, and the three routes are all there is', async () => {
+  it('types health, and the four routes are all there is', async () => {
     const client = treaty<Api>(app());
     const res = await client.api.health.get();
     expectTypeOf(res.data).toEqualTypeOf<{ ok: true; version: string; now: number } | null>();
@@ -104,6 +105,7 @@ describe('the Eden client is typed from the routes', () => {
     expectTypeOf(client.api).toHaveProperty('tle');
     expectTypeOf(client.api).toHaveProperty('history');
     expectTypeOf(client.api).toHaveProperty('health');
+    expectTypeOf(client.api).toHaveProperty('horizons');
     // the catch-all is deliberately not part of what the client sees
     expectTypeOf(client.api).not.toHaveProperty('*');
   });
@@ -127,6 +129,8 @@ describe('shared/api-types.ts is the routes\' schemas', () => {
     expectTypeOf<Static<typeof HistoryNoneSchema>>().toEqualTypeOf<HistoryNone>();
     expectTypeOf<Static<typeof TriedSchema>>().toEqualTypeOf<Tried>();
     expectTypeOf<Static<typeof HealthSchema>>().toEqualTypeOf<Health>();
+    expectTypeOf<Static<typeof HorizonsOkSchema>>().toEqualTypeOf<HorizonsOk>();
+    expectTypeOf<Static<typeof HorizonsNoneSchema>>().toEqualTypeOf<HorizonsNone>();
     expect(TleOkSchema.properties.status.const).toBe('ok');
   });
 });

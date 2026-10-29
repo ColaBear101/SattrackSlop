@@ -1,11 +1,15 @@
 <script lang="ts">
   /* The craft: where it starts (a catalogue spacecraft, an orbit of the reader's own with sliders to drag, an orbit designed in
-     the console's planner, a lunar orbiter), and its mass and engine. Every slider has a number box beside it for an exact figure. */
+     the console's planner, a lunar orbiter, a probe's state from JPL Horizons), and its mass and engine. Every slider has a number
+     box beside it for an exact figure. */
   import Segmented from '../../components/ui/Segmented.svelte';
   import { craft, DEFAULT_OWN, SAT, type Source } from '../state/craft.svelte';
   import { catalogue, type LunarCraft } from '../state/catalogue.svelte';
   import { clock } from '../state/clock.svelte';
   import { plan } from '../state/plan.svelte';
+  import { probes } from '../state/probes.svelte';
+  import { view } from '../state/view.svelte';
+  import { hourOf, type Probe } from '../../../shared/probes';
   import { PRESET_ORDER, type PresetId } from '../../lib/mission/presets';
   import type { OwnOrbit } from '../../lib/mission/sources';
   import type { CatalogueEntry } from '../../lib/catalogue/parse';
@@ -18,13 +22,14 @@
   let designed = $state<{ cid: string; name: string; l1: string; l2: string }[] | null>(null);
   let designedFailed = $state(false);
 
-  const KINDS = (['catalogue', 'own', 'designed', 'lunar'] as const).map(k => ({ value: k, label: W.SOURCES[k] }));
+  const KINDS = (['catalogue', 'own', 'designed', 'lunar', 'probe'] as const).map(k => ({ value: k, label: W.SOURCES[k] }));
 
   function pickKind(k: Kind) {
     kind = k;
     if (k === 'catalogue') void catalogue.ensure();
     if (k === 'lunar') void catalogue.ensureLunar();
     if (k === 'designed') void loadDesigned();
+    if (k === 'probe') probes.check();
     if (k === 'own' && craft.source.kind !== 'own') { craft.source = { kind: 'own', orbit: { ...DEFAULT_OWN } }; craft.forgetKnown(); }
   }
 
@@ -50,6 +55,35 @@
     craft.source = { kind: 'lunar', key: c.key, name: c.name, sets: c.sets };
     void craft.useKnown({ lunar: c.key }, c.name);
   }
+
+  /* ---- a probe, from JPL Horizons: its state at the hour the plan starts in, flown among the planets ------------------ */
+  function pickProbe(p: Probe) {
+    craft.source = { kind: 'probe', id: p.id, name: p.name, at: { hour: hourOf(clock.start), status: 'loading' } };
+    craft.forgetKnown();
+    view.setSky('solar');
+    view.focus = 'craft';
+  }
+  /* asked for once for each hour the plan starts in: the first time, and again when the start moves to another hour (the question
+     in flight, by probe and hour, is not asked twice) */
+  let asking = '';
+  $effect(() => {
+    const s = craft.source, hour = hourOf(clock.start);
+    if (s.kind !== 'probe') return;
+    const key = s.id + '@' + hour;
+    if ((s.at.hour === hour && s.at.status !== 'loading') || asking === key) return;
+    const id = s.id, p = probes.list.find(x => x.id === id);
+    if (!p) return;
+    asking = key;
+    if (s.at.hour !== hour) craft.source = { ...s, at: { hour, status: 'loading' } };
+    void probes.state(p, hour).then(a => {
+      if (asking === key) asking = '';
+      const now = craft.source;
+      if (now.kind !== 'probe' || now.id !== id || now.at.hour !== hour) return;
+      const at = a.status === 'ok' ? { hour, status: 'ok' as const, r: { x: a.r[0], y: a.r[1], z: a.r[2] }, v: { x: a.v[0], y: a.v[1], z: a.v[2] } }
+        : a.status === 'none' ? { hour, status: 'none' as const } : { hour, status: 'failed' as const, why: a.why };
+      craft.source = { ...now, at };
+    });
+  });
 
   /* ---- an orbit of the reader's own ---------------------------------------------------------------------------------- */
   const own = $derived(craft.source.kind === 'own' ? craft.source.orbit : null);
@@ -163,6 +197,25 @@
         {/each}
       </ul>
       {#if craft.source.kind === 'lunar' && info.ageHours !== null}<p class="note">{W.lunarAge(info.ageHours, info.beyond)}</p>{/if}
+    {/if}
+  {:else if kind === 'probe'}
+    {#if probes.server === 'absent'}<p class="note" id="mvprobes-absent">{W.PROBES_ABSENT}</p>
+    {:else if probes.server !== 'here'}<p class="note">{W.PROBES_ASKING}</p>
+    {:else}
+      <ul class="list" id="mvprobes">
+        {#each probes.list as p (p.id)}
+          <li><button type="button" class="row" aria-current={craft.source.kind === 'probe' && craft.source.id === p.id ? 'true' : undefined}
+            onclick={() => pickProbe(p)}><span>{p.name}</span></button></li>
+        {/each}
+      </ul>
+      {#if craft.source.kind === 'probe'}
+        {@const a = craft.source.at}
+        <p class="note" class:bad={a.status === 'none' || a.status === 'failed'} id="mvprobe-say" aria-live="polite">
+          {a.status === 'loading' ? W.probeLoading(craft.source.name) : a.status === 'ok' ? W.probeFrom(craft.source.name, iso(a.hour))
+            : a.status === 'none' ? W.probeNone(craft.source.name) : W.PROBE_FAILED[a.why]}
+        </p>
+      {/if}
+      <p class="note">{W.PROBES_NOTE}</p>
     {/if}
   {/if}
 </section>

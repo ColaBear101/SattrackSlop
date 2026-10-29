@@ -39,9 +39,17 @@ class PlanStore {
   /** the Sun's sky is chosen and its decades are not here yet (or failed to come): no plan is flown in the Earth's in its place */
   waiting = $derived(view.sky === 'solar' && !solar.sky);
 
+  /** whether the start can be flown in the sky chosen: a probe's, about the Sun, only among the planets */
+  flyable = $derived.by((): boolean => {
+    const st = craft.info.start;
+    if (!st) return false;
+    const sky = view.sky === 'solar' ? solar.sky : null;
+    return sky ? st.body in sky.bodies : st.body === 'earth' || st.body === 'moon';
+  });
+
   trajectory = $derived.by((): Trajectory | null => {
     const st = craft.info.start;
-    if (!st || this.waiting) return null;
+    if (!st || this.waiting || !this.flyable) return null;
     const span = view.sky === 'solar' ? solar.sky?.span : undefined;
     if (span && !(st.t >= span.from && st.t < span.to)) return null;
     return buildTrajectory(st, this.nodes, this.options);
@@ -88,7 +96,7 @@ class PlanStore {
   /** the arc a node slides along when it is dragged (the plan flown without it), or null */
   patch(id: number): Segment | null {
     const st = craft.info.start, i = this.indexOf(id);
-    return st && i >= 0 ? patchOf(st, this.nodes, i, this.options) : null;
+    return st && i >= 0 && this.flyable ? patchOf(st, this.nodes, i, this.options) : null;
   }
 
   /** a quick node, added and selected, or why it could not be */

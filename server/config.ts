@@ -14,10 +14,14 @@
  *   HISTORY_TIMEOUT_MS      70000          the whole history request (CelesTrak can take over a minute)
  *   RATE_TLE_PER_MIN        60             per client, per route; 0 turns the limiter off
  *   RATE_HISTORY_PER_MIN    10
+ *   HORIZONS_TTL_S          21600 (6 h)    how long a spacecraft's state from JPL Horizons is served from memory
+ *   HORIZONS_TIMEOUT_MS     30000          one Horizons request
+ *   RATE_HORIZONS_PER_MIN   6              per client
  *   TRUST_PROXY             off            "1": the right-most x-forwarded-for entry is the client; otherwise one shared bucket
  *   CORS_ORIGINS            (none)         comma-separated origins, or "*"; empty sends no CORS headers
  *   UPSTREAM_CELESTRAK      https://celestrak.org            only honoured when NODE_ENV is not "production"
  *   UPSTREAM_MIRROR         https://tle.ivanstanojevic.me    only honoured when NODE_ENV is not "production"
+ *   UPSTREAM_HORIZONS       https://ssd.jpl.nasa.gov         only honoured when NODE_ENV is not "production"
  */
 
 export type Env = Readonly<Record<string, string | undefined>>;
@@ -25,6 +29,7 @@ export type Env = Readonly<Record<string, string | undefined>>;
 /** The two upstream hosts. Constants: nothing a request says can change them. */
 export const CELESTRAK_BASE = 'https://celestrak.org';
 export const MIRROR_BASE = 'https://tle.ivanstanojevic.me';
+export const HORIZONS_BASE = 'https://ssd.jpl.nasa.gov';
 export const REPO_URL = 'https://github.com/ColaBear101/SattrackSlop';
 
 export interface Config {
@@ -42,16 +47,22 @@ export interface Config {
   historyTimeoutMs: number;
   rateTlePerMin: number;
   rateHistoryPerMin: number;
+  horizonsTtlMs: number;
+  horizonsTimeoutMs: number;
+  rateHorizonsPerMin: number;
   trustProxy: boolean;
   corsOrigins: readonly string[];
   celestrakBase: string;
   mirrorBase: string;
+  horizonsBase: string;
   /** in-memory LRU sizes */
   tleCacheMax: number;
   historyCacheMax: number;
+  horizonsCacheMax: number;
   /** streamed body-size caps, in bytes */
   tleMaxBytes: number;
   historyMaxBytes: number;
+  horizonsMaxBytes: number;
 }
 
 export class ConfigError extends Error {
@@ -134,14 +145,20 @@ export function loadConfig(env: Env = {}): Config {
     historyTimeoutMs: int('HISTORY_TIMEOUT_MS', 70_000, 1, 300_000),
     rateTlePerMin: int('RATE_TLE_PER_MIN', 60, 0, 1_000_000),
     rateHistoryPerMin: int('RATE_HISTORY_PER_MIN', 10, 0, 1_000_000),
+    horizonsTtlMs: int('HORIZONS_TTL_S', 6 * 3600, 0, 30 * 86400) * 1000,
+    horizonsTimeoutMs: int('HORIZONS_TIMEOUT_MS', 30_000, 1, 120_000),
+    rateHorizonsPerMin: int('RATE_HORIZONS_PER_MIN', 6, 0, 1_000_000),
     trustProxy: bool('TRUST_PROXY'),
     corsOrigins,
     celestrakBase: origin('UPSTREAM_CELESTRAK', CELESTRAK_BASE, !production),
     mirrorBase: origin('UPSTREAM_MIRROR', MIRROR_BASE, !production),
+    horizonsBase: origin('UPSTREAM_HORIZONS', HORIZONS_BASE, !production),
     tleCacheMax: 512,
     historyCacheMax: 48,
+    horizonsCacheMax: 256,
     tleMaxBytes: 64 * 1024,
-    historyMaxBytes: 2 * 1024 * 1024
+    historyMaxBytes: 2 * 1024 * 1024,
+    horizonsMaxBytes: 64 * 1024
   };
   if (problems.length) throw new ConfigError(problems);
   return Object.freeze(cfg);

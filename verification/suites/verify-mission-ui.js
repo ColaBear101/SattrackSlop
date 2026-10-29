@@ -5,7 +5,8 @@
  * reader's hands: a node added and typed, its handles held out, a click on the orbit, a node slid along it, the quick nodes, the
  * tank's warnings, the keyboard's way through, the view among the planets (any body the focus, a departure drawn unbroken, the craft
  * drawn where it is an AU out, ×10M), a trip to another body, the one search box (a moon, a comet and an asteroid found and picked,
- * and a trip to the asteroid), and nothing fetched from anyone. The figures it reads off the page are worked
+ * and a trip to the asteroid), a probe from JPL Horizons (absent without the page's own server; with it, Juno's state as Horizons
+ * gave it, flown about Jupiter), and nothing fetched from anyone. The figures it reads off the page are worked
  * out here apart from the planner (vis-viva, the rocket equation, Hohmann's two burns).
  *
  * The handles are held for real, with the mouse. How much a held handle adds depends on how many frames it is held for, so what is
@@ -83,7 +84,9 @@ function flyby(start, horizonMs) {
   const page = await ctx.newPage();
   const errs = [], away = new Set();
   page.on('pageerror', e => errs.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  /* a console error but for the offline profile's own 503 to the page's /api (section 13 asks whether the page's server is there,
+     and Chrome logs the answer as a failed load) */
+  page.on('console', m => { if (m.type() === 'error' && !(/^\/api\//.test(new URL(m.location().url || 'about:blank', 'http://x').pathname) && /status of 503/.test(m.text()))) errs.push('console: ' + m.text()); });
   page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin !== srv.origin) away.add(u.hostname); });
   /* the asteroids and comets: fetched once, the first time the search box is used */
   let smallAsked = 0;
@@ -785,7 +788,56 @@ function flyby(start, horizonMs) {
       `${S.pe.toFixed(2)} km (asked ${S.a.periAlt}), then ${S.lastPe.toFixed(1)} x ${S.lastAp.toFixed(1)} km`);
   }
 
-  console.log('\n13. the page');
+  console.log('\n13. a probe from JPL Horizons');
+  {
+    /* the suites' offline profile answers /api with a page of its own: no server of the page's own here */
+    await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Probe' }).click();
+    await page.waitForFunction(() => !!document.querySelector('#mvprobes-absent'), null, { timeout: 10000 });
+    const absent = await text('#mvprobes-absent');
+    chk('without the page\'s own server there is no probe to start from, and the panel says why',
+      /through its own server/.test(absent) && (await page.locator('#mvprobes').count()) === 0, absent);
+
+    /* the server's answers, as it gives them: its health, and Juno's state from Horizons as recorded (tests/server/fixtures) */
+    const rec = JSON.parse(fs.readFileSync(path.join(H.ROOT, 'tests', 'server', 'fixtures', 'horizons-juno.json'), 'utf8')).result;
+    const row = /\$\$SOE\s*([\s\S]*?)\s*\$\$EOE/.exec(rec)[1].split(/\r?\n/)[0].split(',').map(x => x.trim()), X = row.slice(2, 8).map(Number);
+    const T = Date.UTC(2026, 9, 29, 9), askedHorizons = [];
+    const api = { 'x-gt-api': '1', 'content-type': 'application/json' };
+    await page.route('**/api/health', r => r.fulfill({ status: 200, headers: api, body: JSON.stringify({ ok: true, version: 'test', now: Date.now() }) }));
+    await page.route('**/api/horizons/**', r => {
+      const u = new URL(r.request().url());
+      askedHorizons.push(u.pathname + u.search);
+      r.fulfill({ status: 200, headers: api, body: JSON.stringify({ status: 'ok', probe: 'juno', naif: -61, name: 'Juno', t: Number(u.searchParams.get('t')),
+        r: X.slice(0, 3), v: X.slice(3), src: 'JPL Horizons', at: Date.now() }) });
+    });
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+    await page.waitForTimeout(400);
+    await page.evaluate(T => window.__mission.clock.setStart(T + 17 * 60_000), T);
+    await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Probe' }).click();
+    await page.waitForFunction(() => !!document.querySelector('#mvprobes'), null, { timeout: 10000 });
+    const names = await page.locator('#mvprobes button').allInnerTexts();
+    await page.locator('#mvprobes button', { hasText: 'Juno' }).click();
+    await page.waitForFunction(() => { const m = window.__mission; return m.solar.sky && m.plan.trajectory && m.plan.trajectory.segments.some(g => g.body === 'jupiter'); }, null, { timeout: 30000 });
+    await page.waitForTimeout(400);
+    const J = await page.evaluate(() => {
+      const m = window.__mission, tr = m.plan.trajectory, g = tr.segments.find(x => x.body === 'jupiter');
+      return { sky: m.view.sky, focus: m.view.focus, t0: tr.segments[0].t0, first: tr.segments[0].body + ':' + tr.segments[0].end, e: g.el.e, period: g.el.period / 86400, ra: g.el.ra };
+    });
+    const say = await text('#mvprobe-say');
+    chk('with the server, the eight probes to start from; Juno picked, its state asked for the hour the plan starts in, from the page\'s own server',
+      names.length === 8 && names.includes('Juno') && askedHorizons.length === 1 && askedHorizons[0] === `/api/horizons/juno?t=${T}` &&
+      /^Juno: JPL Horizons’s state of 2026-10-29 09:00 UTC, about the Sun/.test(say), `${names.join(', ')}; ${askedHorizons.join(' ')}; ${say}`);
+    chk('flown among the planets from that hour: handed to Jupiter at once, on its 33-day orbit out to 5.8 million km, the view following the craft',
+      J.sky === 'solar' && J.focus === 'craft' && J.t0 === T && J.first === 'sun:soi-in' && J.e > 0.95 && J.e < 0.99 && J.period > 30 && J.period < 36 && J.ra > 5.5e6 && J.ra < 6.1e6,
+      `${J.first}, then e ${J.e.toFixed(4)}, ${J.period.toFixed(2)} d, apojove ${(J.ra / 1e6).toFixed(2)} M km`);
+    await page.getByRole('group', { name: 'Bodies' }).getByRole('button', { name: 'Earth and Moon' }).click();
+    await page.waitForTimeout(300);
+    const em = await text('#mvplanets');
+    chk('in the Earth and Moon\'s sky a probe is not flown, and the view says why',
+      /among the planets/.test(em) && await page.evaluate(() => window.__mission.plan.trajectory === null), em);
+  }
+
+  console.log('\n14. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

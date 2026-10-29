@@ -22,13 +22,27 @@ export const MODEL_NOTE = 'Patched conics, as Kerbal Space Program flies them: o
 
 /* ---- the craft ------------------------------------------------------------------------------------------------------------------ */
 export const CRAFT = 'Craft';
-export const SOURCES = { catalogue: 'Satellite', own: 'Your own', designed: 'Designed', lunar: 'Lunar orbiter' } as const;
+export const SOURCES = { catalogue: 'Satellite', own: 'Your own', designed: 'Designed', lunar: 'Lunar orbiter', probe: 'Probe' } as const;
 export const SOURCE_LABEL = 'Where the craft starts';
 export const SEARCH_LABEL = 'Search the catalogue';
 export const SEARCH_PLACEHOLDER = 'Name or NORAD number';
 export const SEARCH_LOADING = 'Loading the catalogue…';
 export const SEARCH_NONE = 'Nothing in the catalogue matches.';
 export const SEARCH_FAILED = 'The catalogue could not be loaded. Reload the page to try again.';
+/** a probe from JPL Horizons, through the page's own server (JPL asks that its APIs are not called from web pages) */
+export const PROBES_ASKING = 'Asking the page’s own server…';
+export const PROBES_ABSENT = 'Probes come from JPL Horizons, which the page asks through its own server: JPL asks that its interfaces are not called from web pages. That server is not running here, so there is no probe to start from.';
+export const PROBES_NOTE = 'Each probe starts from its state about the Sun, from JPL Horizons, at the hour the plan starts in, and is flown among the planets.';
+export const probeLoading = (name: string) => `Asking JPL Horizons for ${name}’s state…`;
+export const probeFrom = (name: string, when: string) => `${name}: JPL Horizons’s state of ${when}, about the Sun. The plan is flown among the planets from there.`;
+export const probeNone = (name: string) => `JPL Horizons has no state of ${name} at the hour this plan starts in: it is before its launch, or past its predicts.`;
+export const PROBE_FAILED = {
+  server: 'The page’s own server is not here, so JPL Horizons cannot be asked.',
+  upstream: 'The page’s server could not reach JPL Horizons. Try again in a while.',
+  busy: 'Asked too often: try again in a minute.'
+} as const;
+/** a probe's start, about the Sun, chosen with the Earth and Moon's sky */
+export const PROBE_EARTH_MOON = 'A probe from JPL Horizons is flown among the planets: choose Solar system.';
 export const fromSgp4 = (epochIso: string, live: boolean) =>
   `Starts where SGP4 puts it at the plan’s start, from ${live ? 'its current element set' : 'the element set shipped with the page'} ` +
   `(epoch ${epochIso}). From there on it flies two-body arcs, so its drawn orbit drifts from the console’s: the Earth’s bulge ` +

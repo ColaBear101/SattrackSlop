@@ -10,12 +10,15 @@
  *   - the decay history is read with the one parser the page uses (shared/plot.ts), and the ways of having no
  *     history keep the names the page gave them.
  *
- * Safety: the hosts are constants (config), only a canonical NORAD number is ever put in a URL, a redirect is
+ * And a spacecraft's state from JPL Horizons, for the mission planner (shared/probes.ts).
+ *
+ * Safety: the hosts are constants (config), only a canonical NORAD number (or a listed probe's NAIF id) is ever put in a URL, a redirect is
  * an error (a redirect is somewhere else the question was not about), and a body is read as a stream and
  * dropped the moment it passes its cap.
  */
-import { SRC_CELESTRAK, SRC_MIRROR, type Outcome, type Tried } from '../../shared/api-types.js';
+import { SRC_CELESTRAK, SRC_HORIZONS, SRC_MIRROR, type Outcome, type Tried } from '../../shared/api-types.js';
 import type { HistoryRow } from '../../shared/api-types.js';
+import { jdUtOf, type Probe } from '../../shared/probes.js';
 import { readPlot } from '../../shared/plot.js';
 import { NORAD_RE, isNoGpData, tleEpochMs, tleFromMirrorJson, tleFromText, tleOkForNorad } from '../../shared/tle.js';
 import type { TleLines } from '../../shared/tle.js';
@@ -182,4 +185,46 @@ export async function fetchHistory(deps: Deps, cfg: Config, norad: string): Prom
   const num = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   const P: HistoryRow[] = read.P.map(r => ({ t: r.t, sma: r.sma, ecc: num(r.ecc), inc: num(r.inc), raan: num(r.raan) }));
   return { kind: 'ok', P, rows: read.rows, src: SRC_CELESTRAK, at };
+}
+
+/* ---- a spacecraft's state, from JPL Horizons --------------------------------------------------------- */
+
+export type HorizonsFetch =
+  | { kind: 'ok'; r: [number, number, number]; v: [number, number, number]; src: string; at: number }
+  | { kind: 'none'; src: string; at: number }
+  | { kind: 'failed'; tried: Tried[] };
+
+/** The one question asked of Horizons: the probe's place and velocity about the Sun's centre, ICRF, km and km/s, at one instant
+ *  in UT. Only a NAIF id from shared/probes.ts and a number of days go into it. */
+export function horizonsUrl(cfg: Pick<Config, 'horizonsBase'>, probe: Probe, t: number): string {
+  if (!Number.isInteger(probe.naif) || !Number.isFinite(t)) throw new TypeError('not a probe and an instant');
+  const q = new URLSearchParams({
+    format: 'json', COMMAND: `'${probe.naif}'`, OBJ_DATA: "'NO'", MAKE_EPHEM: "'YES'", EPHEM_TYPE: "'VECTORS'", CENTER: "'500@10'",
+    REF_PLANE: "'FRAME'", REF_SYSTEM: "'ICRF'", VEC_TABLE: "'2'", VEC_CORR: "'NONE'", OUT_UNITS: "'KM-S'", CSV_FORMAT: "'YES'",
+    TIME_TYPE: "'UT'", TLIST_TYPE: "'JD'", TLIST: `'${jdUtOf(t).toFixed(9)}'`
+  });
+  return cfg.horizonsBase + '/api/horizons.api?' + q.toString();
+}
+
+/** The state of `probe` at `t` (UTC ms) from Horizons: its vectors -> ok; Horizons saying it has no ephemeris of the craft then
+ *  (before its launch, or past its predicts, which Horizons answers with a 200) -> none, an answer; anything else -> failed. */
+export async function fetchHorizons(deps: Deps, cfg: Config, probe: Probe, t: number): Promise<HorizonsFetch> {
+  const at = deps.now();
+  const fail = (outcome: Outcome, status?: number): HorizonsFetch =>
+    ({ kind: 'failed', tried: [status === undefined ? { src: SRC_HORIZONS, outcome } : { src: SRC_HORIZONS, outcome, status }] });
+  const got = await httpGet(deps, horizonsUrl(cfg, probe, t), {
+    timeoutMs: cfg.horizonsTimeoutMs, maxBytes: cfg.horizonsMaxBytes, accept: 'application/json', userAgent: cfg.userAgent
+  });
+  if (!got.ok) return fail(got.outcome);
+  let j: { result?: unknown; error?: unknown };
+  try { j = JSON.parse(got.text) as typeof j; } catch { return got.status < 200 || got.status > 299 ? fail('http', got.status) : fail('unreadable'); }
+  const said = [j.error, j.result].filter((x): x is string => typeof x === 'string').join('\n');
+  if (/No ephemeris for target/i.test(said)) return { kind: 'none', src: SRC_HORIZONS, at };
+  if (got.status < 200 || got.status > 299) return fail('http', got.status);
+  const rows = typeof j.result === 'string' ? /\$\$SOE\s*([\s\S]*?)\s*\$\$EOE/.exec(j.result) : null;
+  /* one row: JD, the calendar date, X, Y, Z, VX, VY, VZ */
+  const cells = rows ? rows[1]!.split(/\r?\n/)[0]!.split(',').map(c => c.trim()) : [];
+  const x = cells.slice(2, 8).map(Number);
+  if (x.length !== 6 || !x.every(Number.isFinite) || Math.abs(Number(cells[0]) - jdUtOf(t)) > 1e-6) return fail('unreadable');
+  return { kind: 'ok', r: [x[0]!, x[1]!, x[2]!], v: [x[3]!, x[4]!, x[5]!], src: SRC_HORIZONS, at };
 }

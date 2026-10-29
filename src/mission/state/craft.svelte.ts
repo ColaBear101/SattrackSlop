@@ -1,12 +1,14 @@
 /* The craft: where it starts (a catalogue spacecraft, an orbit of the reader's own, one designed in the console's planner, a
-   lunar orbiter of the Moon pages), and its mass and engine. The starting state is derived from the source and the plan's start;
-   the trajectory (state/plan.svelte.ts) is derived from that. */
+   lunar orbiter of the Moon pages, a probe's state from JPL Horizons), and its mass and engine. The starting state is derived from
+   the source and the plan's start; the trajectory (state/plan.svelte.ts) is derived from that. */
 import * as satellite from 'satellite.js';
 import type { Satellite } from '../../lib/types';
 import { fromLunarSets, fromOwn, fromTle, type OwnOrbit, type StartState } from '../../lib/mission/sources';
 import { PRESETS, type PresetId } from '../../lib/mission/presets';
 import type { Craft } from '../../lib/mission/rocket';
 import type { KeplerSet } from '../../lib/mission/types';
+import type { BodyId } from '../../lib/mission/bodies';
+import type { Vec3 } from '../../lib/types';
 import { knownCraft, type Known, type KnownTable } from '../../lib/mission/known';
 import knownUrl from '../../../data/known-craft.json?url';
 import { clock } from './clock.svelte';
@@ -28,11 +30,21 @@ function knownTable(): Promise<KnownTable> {
   return table;
 }
 
+/** a probe's state from Horizons, as asked for the hour a plan starts in (UTC ms, its first): coming, here (about the Sun's centre,
+ *  ICRF), none then (before its launch, past its predicts), or not to be had (no server of the page's own, Horizons out of reach,
+ *  asked too often) */
+export type ProbeAt = { hour: number } & (
+  | { status: 'loading' }
+  | { status: 'ok'; r: Vec3; v: Vec3 }
+  | { status: 'none' }
+  | { status: 'failed'; why: 'server' | 'upstream' | 'busy' });
+
 export type Source =
   | { kind: 'catalogue'; satnum: string; name: string; l1: string; l2: string; live: boolean }
   | { kind: 'own'; orbit: OwnOrbit }
   | { kind: 'designed'; cid: string; name: string; l1: string; l2: string }
-  | { kind: 'lunar'; key: string; name: string; sets: KeplerSet[] };
+  | { kind: 'lunar'; key: string; name: string; sets: KeplerSet[] }
+  | { kind: 'probe'; id: string; name: string; at: ProbeAt };
 
 export const SAT = satellite as unknown as Satellite;
 
@@ -70,6 +82,13 @@ class CraftStore {
     if (s.kind === 'lunar') {
       const st = fromLunarSets(s.sets, t);
       return st ? { start: { body: st.body, t: st.t, s: st.s }, epoch: null, ageHours: st.ageHours, beyond: st.beyond } : { start: null, epoch: null, ageHours: null, beyond: true };
+    }
+    /* a probe starts at the hour Horizons was asked about, about the Sun: a plan the Sun's sky flies (one inside a planet's sphere is
+       handed to the planet at once). The planner keeps every start as one of its own bodies' ids, as it keeps its trajectories */
+    if (s.kind === 'probe') {
+      const a = s.at;
+      return a.status === 'ok' ? { start: { body: 'sun' as BodyId, t: a.hour, s: { r: a.r, v: a.v } }, epoch: a.hour, ageHours: null, beyond: false }
+        : { start: null, epoch: null, ageHours: null, beyond: a.status === 'none' };
     }
     return { start: fromTle(s.l1, s.l2, t, SAT), epoch: tleEpoch(s.l1), ageHours: null, beyond: false };
   });

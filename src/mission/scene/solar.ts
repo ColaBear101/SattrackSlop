@@ -147,6 +147,9 @@ export class SolarLayer {
     this.#host = host;
     this.#sky = sky;
     this.#colors = colors;
+    /* the instant drawn, until the first frame says: inside the sky's span, since a plan drawn before it (one that starts about the
+       Sun, a probe's, never in the Earth's tree) places the Earth at it */
+    this.#now = sky.span ? sky.span.from : 0;
     host.root.add(this.#group);
     this.#group.add(this.light);
     for (const id of Object.keys(sky.bodies)) this.#addBody(id);
@@ -239,6 +242,7 @@ export class SolarLayer {
    *  was drawn at instants the new span may not hold is drawn again */
   setSky(sky: Sky<string>): void {
     this.#sky = sky;
+    if (sky.span) this.#now = Math.min(Math.max(this.#now, sky.span.from), sky.span.to);
     /* a small body picked joins the sky, and the one picked before leaves it: a view about that one is about the Earth until the
        page's focus moves on (the next place()) */
     for (const b of [...this.#bodies.values()]) if (!sky.bodies[b.id]) this.#dropBody(b);

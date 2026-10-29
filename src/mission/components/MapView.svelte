@@ -12,6 +12,7 @@
   import { DAY } from '../state/plan.svelte';
   import { target } from '../state/target.svelte';
   import { trip } from '../state/trip.svelte';
+  import { craft } from '../state/craft.svelte';
   import { dvMag } from '../../lib/mission/node';
   import { BODIES } from '../../lib/mission/bodies';
   import { geometry, transferPath } from '../../lib/mission/wanted';
@@ -132,7 +133,8 @@
       <Segmented options={FOCI} value={view.focus} label={W.FOCUS} tone="space" size="sm" onchange={v => (view.focus = v as Focus)} />
     {/if}
   </div>
-  {#if outside}<p class="planets" id="mvplanets" aria-live="polite">{W.PLANETS_OUTSIDE}</p>
+  {#if view.sky === 'earth-moon' && craft.info.start && !plan.flyable}<p class="planets" id="mvplanets" aria-live="polite">{W.PROBE_EARTH_MOON}</p>
+  {:else if outside}<p class="planets" id="mvplanets" aria-live="polite">{W.PLANETS_OUTSIDE}</p>
   {:else if view.sky === 'solar' && !solar.sky}<p class="planets" id="mvplanets" aria-live="polite">{solar.status === 'failed' ? W.PLANETS_FAILED : W.PLANETS_LOADING}</p>{/if}
   {#if view.sky === 'solar' && solar.sky && solar.picked}
     <p class="small" id="mvsmall">{W.SMALL_NOTE(smallName(solar.picked), dateOfJd(solar.picked.epoch), Math.abs(clock.start - msOfJd(solar.picked.epoch)) / (365.25 * DAY))}</p>

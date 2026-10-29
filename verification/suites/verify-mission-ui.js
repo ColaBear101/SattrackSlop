@@ -4,7 +4,8 @@
  * The maths behind every figure is checked in node (tests/mission, verify-mission.js); this checks that the page puts it in a
  * reader's hands: a node added and typed, its handles held out, a click on the orbit, a node slid along it, the quick nodes, the
  * tank's warnings, the keyboard's way through, the view among the planets (any body the focus, a departure drawn unbroken, the craft
- * drawn where it is an AU out, ×10M), and nothing fetched from anyone. The figures it reads off the page are worked
+ * drawn where it is an AU out, ×10M), a trip to another body, the one search box (a moon, a comet and an asteroid found and picked,
+ * and a trip to the asteroid), and nothing fetched from anyone. The figures it reads off the page are worked
  * out here apart from the planner (vis-viva, the rocket equation, Hohmann's two burns).
  *
  * The handles are held for real, with the mouse. How much a held handle adds depends on how many frames it is held for, so what is
@@ -84,6 +85,9 @@ function flyby(start, horizonMs) {
   page.on('pageerror', e => errs.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
   page.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin !== srv.origin) away.add(u.hostname); });
+  /* the asteroids and comets: fetched once, the first time the search box is used */
+  let smallAsked = 0;
+  page.on('request', r => { if (/\/small-bodies-[\w-]+\.json$/.test(new URL(r.url()).pathname)) smallAsked++; });
   /* ?tle=embedded, as the console's suites run: a catalogue craft picked asks nobody for a current element set */
   await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
@@ -697,7 +701,91 @@ function flyby(start, horizonMs) {
       `${(S.last.pe - S.R).toFixed(1)} x ${(S.last.ap - S.R).toFixed(1)} km`);
   }
 
-  console.log('\n12. the page');
+  console.log('\n12. one search box, and a small body');
+  {
+    await page.evaluate(() => { window.__mission.plan.clear(); window.__mission.trip.forget(); window.__mission.view.focus = 'earth'; });
+    await page.waitForTimeout(400);
+    const options = () => page.evaluate(() => [...document.querySelectorAll('#mvfindlist [role=option]')].map(o => ({
+      name: o.querySelector('.nm').textContent, kind: o.querySelector('.kd').textContent, on: o.getAttribute('aria-selected') === 'true', id: o.id })));
+    const before = smallAsked;
+    await page.click('#mvfind');
+    await page.fill('#mvfind', 'tit');
+    await page.waitForFunction(() => window.__mission.solar.smallStatus === 'ready', null, { timeout: 30000 });
+    await page.waitForTimeout(200);
+    let O = await options();
+    const combo = await page.evaluate(() => { const f = document.querySelector('#mvfind'); return { role: f.getAttribute('role'), expanded: f.getAttribute('aria-expanded'), active: f.getAttribute('aria-activedescendant') }; });
+    chk('the search box: "tit" lists Titan first, a moon of Saturn, then Titania and asteroid 593 Titania; a combobox whose active option is the first',
+      O[0] && O[0].name === 'Titan' && O[0].kind === 'moon of Saturn' && O[0].on && O.some(o => o.name === 'Titania') && O.some(o => o.name === '593 Titania' && o.kind === 'asteroid') &&
+      combo.role === 'combobox' && combo.expanded === 'true' && combo.active === O[0].id, O.slice(0, 4).map(o => `${o.name} (${o.kind})`).join(', '));
+    chk('the asteroids and comets fetched once, the first time the box is used, from the page\'s own server', before === 0 && smallAsked === 1, `${before} before, ${smallAsked} after`);
+
+    /* a comet by its designation, with the keys */
+    await page.fill('#mvfind', '1p');
+    await page.waitForTimeout(200);
+    await page.press('#mvfind', 'ArrowDown');
+    await page.press('#mvfind', 'ArrowUp');
+    O = await options();
+    await page.press('#mvfind', 'Enter');
+    await page.waitForFunction(() => window.__mission.view.focus === 'sb-1P', null, { timeout: 20000 });
+    await page.waitForTimeout(400);
+    let note = await text('#mvsmall');
+    chk('"1p" and the arrow keys: 1P/Halley picked, the focus, its note saying it is flown two-body from JPL\'s elements of 1968, decades from the plan',
+      O[0].name === '1P/Halley' && O[0].kind === 'comet' && O[0].on && /^1P\/Halley: two-body from JPL’s elements of 1968-01-20, \d+ years from this plan, without the planets’ pulls/.test(note), note);
+    await page.click('#mvfind');
+    await page.fill('#mvfind', 'zzqq');
+    await page.waitForTimeout(200);
+    const none = await text('#mvfindnote');
+    await page.press('#mvfind', 'Escape');
+    const esc = await page.evaluate(() => ({ value: document.querySelector('#mvfind').value, list: !!document.querySelector('#mvfindlist') }));
+    chk('a name nothing has says so, and Escape empties the box', none === 'No body by that name.' && esc.value === '' && !esc.list, none);
+
+    /* an asteroid by name: it takes the comet's place in the sky */
+    await page.fill('#mvfind', 'eros');
+    await page.waitForTimeout(200);
+    await page.press('#mvfind', 'Enter');
+    await page.waitForFunction(() => window.__mission.view.focus === 'sb-433', null, { timeout: 20000 });
+    await page.waitForTimeout(500);
+    const cv = await page.locator('#mvcanvas').boundingBox();
+    const E = await page.evaluate(() => {
+      const m = window.__mission, P = m.scene.testPoints();
+      return { root: P.root, at: P.bodies.find(b => b.id === 'sb-433'), sky: Object.keys(m.solar.sky.bodies).filter(id => id.startsWith('sb-')),
+        sun: m.solar.sky.children.sun.map(c => c.id), select: document.querySelector('#mvfocus').selectedOptions[0].textContent };
+    });
+    note = await text('#mvsmall');
+    const offE = E.at ? Math.hypot(E.at.x - cv.width / 2, E.at.y - cv.height / 2) : Infinity;
+    chk('"eros": 433 Eros picked, in the comet\'s place as the Sun\'s one small body, the view about it with Eros at its centre',
+      E.root === 'sb-433' && E.sky.join() === 'sb-433' && E.sun.includes('sb-433') && offE < 0.5 && E.select === '433 Eros', `${E.sky.join()}, ${offE.toFixed(2)} px`);
+    chk('its note: two-body from JPL\'s elements of 2026, the planets\' pulls left out, and what that costs a year on',
+      /^433 Eros: two-body from JPL’s elements of 2026-\d\d-\d\d, without the planets’ pulls \(a year on, 30,000 to 100,000 km off\)\.$/.test(note), note);
+
+    /* a trip to it, from the page's 300 km circle */
+    await page.selectOption('#mvtrip-to', 'sb-433');
+    await page.waitForTimeout(150);
+    await page.click('#mvtrip-find');
+    await page.waitForFunction(() => window.__mission.trip.chop && window.__mission.trip.chop.to.id === 'sb-433', null, { timeout: 60000 });
+    await page.waitForFunction(() => !window.__mission.trip.busy, null, { timeout: 60000 });
+    const wins = await page.locator('#mvtrip-windows tbody tr').count();
+    await page.click('#mvtrip-use');
+    await page.waitForTimeout(800);
+    let S = await page.evaluate(() => { const tr = window.__mission.plan.trajectory; return { segs: tr.segments.map(g => g.body + ':' + g.end) }; });
+    chk('a trip to Eros: its windows found, and the departure put in takes the plan into Eros\'s sphere',
+      wins === 5 && S.segs.includes('earth:soi-out') && S.segs.some(x => x.startsWith('sb-433:')), S.segs.join(' '));
+    await page.click('#mvtrip-aim');
+    await page.waitForFunction(() => !!window.__mission.trip.aimed, null, { timeout: 120000 });
+    await page.waitForFunction(() => !window.__mission.trip.busy, null, { timeout: 120000 });
+    await page.click('#mvtrip-insert');
+    await page.waitForTimeout(600);
+    S = await page.evaluate(() => {
+      const m = window.__mission, tr = m.plan.trajectory, a = m.trip.aimed, g = tr.segments.find(x => x.body === 'sb-433'), last = tr.segments[tr.segments.length - 1];
+      return { a, pe: g.el.rp - m.solar.sky.bodies['sb-433'].R, last: last.body, lastPe: last.el.rp - m.solar.sky.bodies['sb-433'].R, lastAp: last.el.ra - m.solar.sky.bodies['sb-433'].R };
+    });
+    const vis = await text('#mvtrip-visits');
+    chk('aimed at its periapsis height above Eros, and inserted there into a circle about it; the visit read out by its name',
+      S.a.converged && Math.abs(S.pe - S.a.periAlt) <= 1 && S.last === 'sb-433' && Math.abs(S.lastPe - S.a.periAlt) <= 1 && Math.abs(S.lastAp - S.a.periAlt) <= 1 && /^433 Eros, T\+/.test(vis),
+      `${S.pe.toFixed(2)} km (asked ${S.a.periAlt}), then ${S.lastPe.toFixed(1)} x ${S.lastAp.toFixed(1)} km`);
+  }
+
+  console.log('\n13. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

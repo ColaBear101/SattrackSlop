@@ -57,6 +57,7 @@
     "gcat:bake": "node scripts/build-shims.mjs && node verification/tools/fetch-gcat.js",
     "de440:bake": "node scripts/build-shims.mjs && node verification/tools/bake-de440.js",
     "moons:bake": "node verification/tools/bake-moons.js",
+    "small:bake": "node verification/tools/bake-small-bodies.js",
     "gate:mission": "node scripts/build-shims.mjs && node verification/gate/mission-golden.js",
     "timeline": "node verification/suites/verify-timeline.js",
     "globe": "node verification/suites/verify-globe.js",

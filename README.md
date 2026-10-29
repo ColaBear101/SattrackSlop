@@ -2763,6 +2763,48 @@ keep Laplace's resonance: n₁ − 3n₂ + 2n₃ = −3·10⁻⁶ °/day.
 `verification/fixtures/moons-horizons.json` keeps Horizons's places every five years. `tests/mission/moons.test.ts` flies the moons
 against those places.
 
+**The small bodies.** 4,049 of JPL's, in `data/small-bodies.json` (509,294 bytes), baked once by `npm run small:bake`
+(`verification/tools/bake-small-bodies.js`):
+- the 2,542 numbered asteroids with an absolute magnitude H of 11 or brighter (about 20 km across and up) that are not near the Earth;
+- the 1,010 numbered near-Earth asteroids, perihelion within 1.3 AU, with H of 18 or brighter (about 1 km across and up);
+- the 497 numbered periodic comets, without their fragments (73P-B) and without the defunct ones (3D/Biela).
+
+134340 Pluto, which JPL numbers as an asteroid, is left out: the sky has it from DE440.
+
+*Where they come from.* JPL's files of osculating elements, `ELEMENTS.NUMBR` (38 MB gzipped, 895,911 asteroids) and
+`ELEMENTS.COMET` (4,083 comets), fetched once. Each body's size and GM come from JPL's small-body database where it has them, in
+three queries:
+- 13 have a measured diameter and GM;
+- 1,883 have a measured diameter, their GM taken at 2,000 kg/m³ (500 for a comet: 67P's is 533);
+- 1,751 asteroids are sized from H and an albedo (JPL's, or 0.14);
+- 402 comets are taken as 3 km across.
+
+The table says which for each body.
+
+*How they are flown.* Two-body about the Sun from their elements at their epoch (`src/lib/mission/small.ts`: heliocentric, the
+ecliptic of J2000, turned into ICRF by its obliquity). The planets' pulls are left out. The bake measured what that costs against
+JPL's own ephemeris through Horizons, which has every planet's pull:
+
+| Body | At the epoch | 30 days on | A year on | Ten years on |
+|---|---|---|---|---|
+| 1 Ceres | 14 km | 342 km | 100,782 km | 6.1 million km |
+| 433 Eros | 19 km | 383 km | 32,141 km | 319,876 km |
+| 3200 Phaethon | 26 km | 219 km | 34,179 km | 203,016 km |
+| 2P/Encke | 35 km | 426 km | 53,844 km | 2.0 million km |
+
+At the epoch the difference is the elements' printed digits: angles to 10⁻⁵°, 36 km at Ceres. The asteroids' epoch is
+2026-06-09. A comet's is its last apparition's, decades ago for some: Halley's elements are of 1968. So the page says, under a
+small body picked, that it is flown two-body, from when, and what that cost those four a year on, or ten years on once the plan
+is two years or more from the epoch.
+
+*In the sky about the Sun.* Only the body picked joins the sky (`solarSky`'s last argument), as a child of the Sun, so the arcs
+about the Sun search for one more body, not four thousand. Its sphere is Laplace's (Eros's 354 km, for a body 17 km across). It is
+searched for on its ellipse's bounds, with a least step that crosses a tenth of its sphere at its top speed. Orbits about it are
+read against the ecliptic, since its pole is not known for most. `tests/mission/small.test.ts` holds the table to its record
+(`verification/fixtures/small-bodies.json`) and its rule, and the four to Horizons's places
+(`verification/fixtures/small-bodies-horizons.json`). A transfer from just outside the Earth's sphere, sent at Eros, enters Eros's
+sphere a few seconds before the instant it was aimed at.
+
 **Constants and frames.** One pair of gravitational parameters for the page, the DE440 values the lunar ephemeris carries
 (398,600.435507 and 4,902.800118 km³/s²), and the radii 6,378.137 and 1,737.4 km. The frame is the lunar ephemeris's: geocentric,
 the mean equator and equinox of date. An SGP4 state is in TEME and is turned into it by the nutation (about 20″: 287 m at the
@@ -2821,6 +2863,13 @@ as the day changes. The arc the craft is on gets points closing in on the craft 
 through the craft: an even chord a degree long, 1.5 AU from the Sun, passes 8,600 km off it. About a planet with moons, each
 moon's osculating ellipse is drawn round it too, again each hour.
 
+**One search box.** Beside the focus list, *Find a planet, moon, asteroid…* finds any body of the Sun's sky by name (the Sun, the
+planets and the moons), and the asteroids and comets by name or designation. The 0.5 MB of them is fetched the first time the box
+is used. The list puts a designation given whole first ("433", "1p"), then names that start with the words, then names that hold
+them. The arrow keys move through it, Enter picks, Escape empties the box, as in the console's picker. A body picked is the view's
+focus. A small body joins the sky first: one at a time, a second taking the first one's place. The note at the foot of the view
+then says how it is flown.
+
 **What is drawn small.** A body under 7 px across is a ring that keeps its size, as the Moon on arrival is, and a body within 12 px
 of the one it goes round is drawn as that one's dot: seen from the Sun, the Moon puts no ring or name over the Earth's. The planets
 are shaded spheres in their own colours, lit from the Sun, which lights itself. The orbit wanted is about the Earth or the Moon for
@@ -2848,6 +2897,10 @@ stop for it.
   each cell's burn from where the craft is, and the capture there.
 - To another planet's moon, it is the same porkchop about that planet: 1.2 of the moon's periods of departures and a fifth to two
   thirds of its period of flight, the capture priced at the moon's own GM and radius.
+- To a small body picked, it is a planet's porkchop about the Sun. Its pull is so slight that the capture is a rendezvous, a burn
+  of the arrival's excess speed. To Eros, from the page's 300 km circle in late 2026, the cheapest window departs on 2028-02-17
+  for 242 days. Its C3 is 16.5 km²/s², its excess speed at Eros 5.09 km/s, and it costs 10,198 m/s from the craft's own orbit.
+  Aimed at 300 km above Eros, the trip gets there in one flight of the plan, sent off its centre by the impact parameter.
 - To a planet (`transferPorkchop` in `porkchop.ts`), it runs between the two bodies about their parent, over a synodic period and a
   fifth of departures (so the next window is whole in it), and from half to one and a half of Hohmann's time of flight, within the
   ephemeris. Each cell's C3 is the square of the departure's excess speed. From a circular parking orbit of radius r the burn is
@@ -2937,7 +2990,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
 
 ##### What is checked
 
-`tests/mission/` (163 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (170 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -2993,6 +3046,13 @@ drag, and the planner does not. The suite holds each of these inside its measure
   - a porkchop about Saturn priced on Saturn's GM and Titan's;
   - the four too small to patch drawn and never searched for;
   - a craft about Saturn, sent at Titan, entering its sphere.
+- **The small bodies** (`tests/mission/small.test.ts`):
+  - held to their record, its rule and its counts, with Pluto left to DE440;
+  - the four flown within their recorded misses of Horizons;
+  - their velocity the derivative of their place, and their energy their orbit's;
+  - found by the search box's words in the rule's order, wherever each is in the table;
+  - one picked: the Sun's child where its elements put it, moving no planet, searched for on bounds that hold it, and met by a
+    transfer sent at it.
 - **A trip to another body** (`tests/mission/trip.test.ts`):
   - the departure from a parking orbit leaves exactly along the excess velocity asked (200 seeded ways out within the plane's
     reach, to 10⁻⁹ rad and 10⁻⁹ of the speed); it is a burn along the orbit of √(v∞² + 2μ/r) − √(μ/r) when the plane holds the
@@ -3006,7 +3066,7 @@ drag, and the planner does not. The suite holds each of these inside its measure
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (90 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  In a browser, `verify-mission-ui.js` (98 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
   view among the planets and a trip to another body as a reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
@@ -3038,6 +3098,11 @@ drag, and the planner does not. The suite holds each of these inside its measure
     - to Mars: the porkchop over a synodic period and a fifth, its windows listed by the burn from the craft's own orbit; the
       departure put in, the plan reaching Mars's sphere, and "Mars on arrival" drawn there; aimed at a 300 km periapsis; the
       flyby's readout (its excess speed in and out one, its turn, the orbit about the Sun after); inserted into a 300 km circle;
+  - the one search box:
+    - a moon, an asteroid and a comet found, the box a combobox, and the asteroids and comets fetched once, when it is first used;
+    - Halley picked by its designation with the keys, its note saying its elements are of 1968;
+    - Eros by name, taking the comet's place in the sky, the view about it;
+    - a trip to Eros found, put in, aimed and inserted about it;
   - nothing fetched from anyone else.
 - **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
@@ -3066,7 +3131,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 134 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 144 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -3102,9 +3167,12 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
 - about a planet with moons: its centre on their side of the barycentre, its system's GM kept, its search not widened, a moon
   patched once its sphere clears its radius, Laplace's sphere by the square root, a moon's top speed under Kepler's or its nearest
   at its orbit's size, a moon not patched searched for all the same, and a porkchop to another moon priced at the Moon or solved
-  on the Earth's GM.
+  on the Earth's GM;
+- in the small bodies: the ecliptic turned the wrong way, the mean anomaly in hours, the axis from q over 1 + e, the velocity at
+  the mean anomaly's rate, the ellipse mirrored, the search's order taken from the table, Laplace's sphere by the square root, the
+  top speed under Kepler's, and the planets' least step of a minute.
 
-Each of the 133 is caught by a named test or suite check, in 11.7 minutes in all. The one
+Each of the 143 is caught by a named test or suite check, in 20.1 minutes in all (on a machine shared with other work). The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

@@ -6,6 +6,8 @@
    each is a child of its planet, flown on its fitted ellipse, with JPL's GM and radius and its IAU pole; the planet is then its
    barycentre less its moons' shares (Jupiter's centre swings up to 220 km about its system's barycentre, Pluto's 2,131 km), with
    its own GM, the system's less its moons'. A moon whose sphere is under twice its radius is placed and drawn but not patched.
+   Given a small body (small.ts, data/small-bodies.json), the one the page picked, it is a child of the Sun too, flown two-body from
+   its elements, with its sphere about the Sun's GM.
 
    The Earth and the Moon are the planner's own records, unchanged but for the Earth's parent and its bounds about the Sun, so
    a plan that never leaves the Earth's sphere flies here exactly as in the Earth's own sky. The Earth about the Sun is DE440's
@@ -19,6 +21,7 @@ import { bodyState, etOf, type De440Decade, type De440Index } from './de440';
 import { j2000ToModMatrix, rotate3T } from './frames';
 import { makeSky, type Sky } from './sky';
 import { moonState, type MoonRecord } from './moons';
+import { AU, smallId, smallName, smallState, type SmallBody } from './small';
 import { scale, sub } from './vec';
 
 /** the planets, by their NAIF numbers, as the page names them, and what an arc down to each ends at: the top of an atmosphere's
@@ -42,8 +45,10 @@ const SHARE = GM_MOON / (GM_EARTH + GM_MOON);
 const MOON_AIR: Readonly<Record<string, number>> = { titan: 1270 };
 
 /** The sky about the Sun over the decades given (loaded from data/de440, one after another, earliest first), with the Moon from
- *  `moon` (geocentric, in the planner's frame), and the catalogue's moons if given. Its span is the decades' ten years each. */
-export function solarSky(index: De440Index, decades: readonly De440Decade[], moon: MoonEphemeris, moons: readonly MoonRecord[] = []): Sky<string> {
+ *  `moon` (geocentric, in the planner's frame), the catalogue's moons and the small bodies picked if given. Its span is the
+ *  decades' ten years each. */
+export function solarSky(index: De440Index, decades: readonly De440Decade[], moon: MoonEphemeris, moons: readonly MoonRecord[] = [],
+  small: readonly SmallBody[] = []): Sky<string> {
   if (!decades.length) throw new Error('solar sky: no decade of the ephemeris loaded');
   for (let k = 1; k < decades.length; k++) if (decades[k]!.year !== decades[k - 1]!.year + 10) throw new Error('solar sky: its decades are not one after another');
   const info = (n: number) => { const b = index.bodies.find(x => x.target === n); if (!b) throw new Error('solar sky: no body ' + n + ' in the index'); return b; };
@@ -80,6 +85,9 @@ export function solarSky(index: De440Index, decades: readonly De440Decade[], moo
   }
   for (const m of moons) bodies[m.id] = moonBody(m, bodies[m.parent]!.mu);
   const record = new Map(moons.map(m => [m.id, m]));
+  /* the small bodies picked, about the Sun's centre */
+  const smalls = new Map(small.map(b => [smallId(b), b]));
+  for (const [id, b] of smalls) bodies[id] = smallBody(b, sun.gm);
   const target = Object.fromEntries(PLANETS.map(p => [p.id, info(p.target)]));
   const decadeAt = (et: number) => decades.find(d => et < d.et1) ?? decades[decades.length - 1]!;
   const of = (b: De440Index['bodies'][number], et: number): State => {
@@ -96,6 +104,8 @@ export function solarSky(index: De440Index, decades: readonly De440Decade[], moo
     }
     const m = record.get(id);
     if (m) return moonState(m, ms);
+    const k = smalls.get(id);
+    if (k) return smallState(k, ms, sun.gm);
     const b = target[id];
     if (!b) throw new Error(`solar sky: ${id} has no place about the Sun`);
     const x = of(b, et);
@@ -109,6 +119,18 @@ export function solarSky(index: De440Index, decades: readonly De440Decade[], moo
   };
   const first = decades[0]!, last = decades[decades.length - 1]!;
   return makeSky(bodies, 'sun', stateOf, { from: Date.UTC(first.year, 0, 1), to: Date.UTC(last.year + 10, 0, 1) });
+}
+
+/** A small body as the sky's: its sphere Laplace's about the Sun, searched for on its ellipse's bounds (between the apses, never
+ *  faster than at perihelion, never pulled harder than there), with a least step that crosses a tenth of its sphere (a few hundred km
+ *  for a body 17 km across) at its top speed. Its pole is not known for most: orbits about it are read against the ecliptic. */
+function smallBody(b: SmallBody, sunMu: number): MissionBody<string> {
+  const rp = b.q * AU, a = rp / (1 - b.e), ra = a * (1 + b.e);
+  const soi = a * Math.pow(b.gm / sunMu, 0.4), vmax = 1.01 * Math.sqrt(sunMu * (1 + b.e) / rp);
+  return {
+    id: smallId(b), name: smallName(b), pole: 'ecliptic', frame: 'icrf', parent: 'sun', mu: b.gm, R: b.R, soi, floor: b.R, floorKind: 'surface',
+    search: { nearest: rp * (1 - 1e-6), farthest: ra * (1 + 1e-6), vmax, acc: 1.05 * sunMu / (rp * rp), minStep: Math.min(60, 0.1 * soi / vmax), edge: 1e-3 }
+  };
 }
 
 /** A moon of the catalogue as the sky's body: patched if its sphere (Laplace's, about its planet's own GM) is at least twice its

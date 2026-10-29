@@ -344,7 +344,7 @@ export const tripAim = (name: string) => `Aim at ${name}`;
 export const TRIP_AIM_TITLE = 'Work the departure burn so the craft passes the body at the periapsis (and inclination) asked';
 export const TRIP_AIMING = 'Aiming…';
 export const TRIP_AIMED = {
-  ok: (alt: string, flights: number) => `Aimed: periapsis ${alt} km (${flights} flights of the plan).`,
+  ok: (alt: string, flights: number) => `Aimed: periapsis ${alt} km (${flights} ${flights === 1 ? 'flight' : 'flights'} of the plan).`,
   short: (flights: number) => `Not reached after ${flights} flights of the plan: the departure is as near as it came.`,
   reach: (lo: string, hi: string) => `This approach cannot give that inclination: only ${lo}° to ${hi}° to the equator.`
 } as const;
@@ -394,6 +394,22 @@ export const SKY_NAMES = { 'earth-moon': 'Earth and Moon', solar: 'Solar system'
 export const PLANETS_LOADING = 'Fetching the planets (JPL DE440)…';
 export const PLANETS_FAILED = 'The planets could not be fetched. Choose Earth and Moon, or reload the page to try again.';
 export const PLANETS_OUTSIDE = 'The planets’ ephemeris runs from 2000 to 2100: start the plan inside it, or choose Earth and Moon.';
+/** the one box that finds any body: the Sun's sky's own by name, and JPL's asteroids and comets (fetched the first time it is used) */
+export const FIND_BODY = 'Find a body';
+export const FIND_PLACEHOLDER = 'Find a planet, moon, asteroid…';
+export const FIND_LIST = 'Bodies found';
+export const FIND_NONE = 'No body by that name.';
+export const FIND_LOADING = 'Fetching the asteroids and comets…';
+export const FIND_FAILED = 'The asteroids and comets could not be fetched: the planets and moons are still here.';
+export const BODY_KINDS = {
+  star: 'star', planet: 'planet', moon: (planet: string) => `moon of ${planet}`, asteroid: 'asteroid', nea: 'near-Earth asteroid', comet: 'comet'
+} as const;
+/** a small body picked: flown two-body from JPL's elements, the planets' pulls left out. The bake measured four against JPL's own
+ *  ephemeris: 14 to 35 km off at the epoch, 32,000 to 101,000 km a year on, 0.2 to 6.1 million km ten years on
+ *  (verification/fixtures/small-bodies.json). A comet's elements can be decades from the plan (Halley's are of 1968) */
+export const SMALL_NOTE = (name: string, epoch: string, years: number) => years < 2
+  ? `${name}: two-body from JPL’s elements of ${epoch}, without the planets’ pulls (a year on, 30,000 to 100,000 km off).`
+  : `${name}: two-body from JPL’s elements of ${epoch}, ${Math.round(years)} years from this plan, without the planets’ pulls (ten years on, 0.2 to 6 million km off).`;
 /** a body drawn faint where it will be as the craft gets there (its closest approach on the way in), with the time into the plan */
 export const THEN = {
   arrival: (name: string, when: string) => `${name} on arrival · ${when}`,

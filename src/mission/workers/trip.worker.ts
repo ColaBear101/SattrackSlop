@@ -9,12 +9,14 @@ import { moonAt } from '../../lib/mission/ephem';
 import { solarSky } from '../../lib/mission/solar';
 import type { De440Decade, De440Index } from '../../lib/mission/de440';
 import type { MoonRecord } from '../../lib/mission/moons';
+import type { SmallBody } from '../../lib/mission/small';
 import type { Sky } from '../../lib/mission/sky';
 import type { PatchOptions, PlanNode, Start } from '../../lib/mission/patched';
 import type { State } from '../../lib/types';
 
-/** the planets' decades a sky is built on, the catalogue's moons, and a key naming them (the worker keeps the last sky it built) */
-export interface SkyData { key: string; index: De440Index; decades: De440Decade[]; moons: MoonRecord[] }
+/** the planets' decades a sky is built on, the catalogue's moons, the small body picked, and a key naming them (the worker keeps the
+ *  last sky it built) */
+export interface SkyData { key: string; index: De440Index; decades: De440Decade[]; moons: MoonRecord[]; small: SmallBody[] }
 interface Window { depFrom: number; depTo: number; nDep: number; tofFrom: number; tofTo: number; nTof: number }
 
 export type TripAsk =
@@ -45,7 +47,7 @@ export type TripAnswer =
 const ctx = self as unknown as { onmessage: ((e: MessageEvent<TripAsk>) => void) | null; postMessage(m: TripAnswer, transfer?: Transferable[]): void };
 let built: { key: string; sky: Sky<string> } | null = null;
 const skyOf = (d: SkyData): Sky<string> => {
-  if (built?.key !== d.key) built = { key: d.key, sky: solarSky(d.index, d.decades, moonAt, d.moons) };
+  if (built?.key !== d.key) built = { key: d.key, sky: solarSky(d.index, d.decades, moonAt, d.moons, d.small) };
   return built.sky;
 };
 

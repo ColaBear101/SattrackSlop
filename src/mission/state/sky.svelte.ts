@@ -2,13 +2,17 @@
    Chebyshev records a decade, fetched from the page's own server the first time a plan needs that decade, and kept; and the sky
    about the Sun on the decades a plan needs (src/lib/mission/solar.ts). A plan flown past the decades it was given ends there
    ('ephemeris'), and is flown again once the next is here. The map view asks, among the planets, for the decades its plan and the
-   instant on screen fall in (MapView); the browser suite holds what the page fetches to what the node build computes from the files. */
+   instant on screen fall in (MapView); the browser suite holds what the page fetches to what the node build computes from the files.
+   The asteroids and comets (data/small-bodies.json, 0.5 MB) are fetched the first time the search box is used, and the one picked
+   joins the sky (pick): one at a time, so the arcs about the Sun search for one more body, not four thousand. */
 import indexUrl from '../../../data/de440/index.json?url';
 import moonsUrl from '../../../data/moons.json?url';
+import smallUrl from '../../../data/small-bodies.json?url';
 import { moonAt } from '../../lib/mission/ephem';
 import { solarSky } from '../../lib/mission/solar';
+import { smallBodies, smallId, type SmallBody, type SmallTable } from '../../lib/mission/small';
 import type { De440Decade, De440Index } from '../../lib/mission/de440';
-import type { MoonTable } from '../../lib/mission/moons';
+import type { MoonRecord, MoonTable } from '../../lib/mission/moons';
 import type { Sky } from '../../lib/mission/sky';
 import type { SkyData } from '../workers/trip.worker';
 
@@ -34,6 +38,13 @@ class SolarStore {
   #asked = 0;
   /** the decades each sky was built on, for the trip tools' worker, which builds the same sky from them */
   #data = new WeakMap<Sky<string>, SkyData>();
+  /** what the last sky was built on, to build it again with another small body */
+  #last: { index: De440Index; decades: De440Decade[]; moons: MoonRecord[]; years: number[] } | null = null;
+  /** the asteroids and comets the search box looks through, once fetched, and how the fetch went */
+  small = $state.raw<SmallBody[] | null>(null);
+  smallStatus = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+  /** the small body in the sky: the last picked */
+  picked = $state.raw<SmallBody | null>(null);
 
   /** The sky for a plan from `from` to `to` (UTC ms): kept if the one built covers them (or all the ephemeris there is), else built
    *  again on the decades they need. Only the last asked is kept, so a horizon changed twice keeps the second. */
@@ -54,13 +65,36 @@ class SolarStore {
       if (!years.length) throw new Error('the planets’ ephemeris covers 2000 to 2100 only');
       const decades = await Promise.all(years.map(y => this.#decade(index, y)));
       this.status = 'ready';
-      const sky = solarSky(index, decades, moonAt, table.moons);
-      this.#data.set(sky, { key: years.join(','), index, decades, moons: table.moons });
-      return sky;
+      this.#last = { index, decades, moons: table.moons, years };
+      return this.#build();
     } catch (e) {
       this.status = 'failed';
       throw e;
     }
+  }
+
+  #build(): Sky<string> {
+    const { index, decades, moons, years } = this.#last!, small = this.picked ? [this.picked] : [];
+    const sky = solarSky(index, decades, moonAt, moons, small);
+    this.#data.set(sky, { key: years.join(',') + (this.picked ? ' ' + smallId(this.picked) : ''), index, decades, moons, small });
+    return sky;
+  }
+
+  /** The asteroids and comets, fetched once; one that did not come is asked for again at the next call. */
+  loadSmall(): void {
+    if (this.small || this.smallStatus === 'loading') return;
+    this.smallStatus = 'loading';
+    bytes(smallUrl).then(b => {
+      this.small = smallBodies(JSON.parse(new TextDecoder().decode(b)) as SmallTable);
+      this.smallStatus = 'ready';
+    }, () => { this.smallStatus = 'failed'; });
+  }
+
+  /** Put a small body in the sky (in place of the one picked before), and the plan is flown in the sky built with it. Before the
+   *  planets are here it is kept, and the sky is built with it when they come. */
+  async pick(b: SmallBody): Promise<void> {
+    this.picked = b;
+    if (this.#last) this.sky = this.#build();
   }
 
   /** what a sky this store built was built on (null for any other: the Earth and its Moon's) */

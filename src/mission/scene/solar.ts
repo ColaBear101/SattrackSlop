@@ -149,23 +149,32 @@ export class SolarLayer {
     this.#colors = colors;
     host.root.add(this.#group);
     this.#group.add(this.light);
-    for (const id of Object.keys(sky.bodies)) {
-      const b = sky.bodies[id]!;
-      const group = new T.Group();
-      let mesh: T.Mesh | null = null;
-      /* the Earth and the Moon are MissionScene's own, with their maps; every other body a sphere in its colour (the Sun lit by itself) */
-      if (id !== 'earth' && id !== 'moon') {
-        const mat = id === 'sun' ? new T.MeshBasicMaterial({ color: new T.Color(COLORS.sun) })
-          : new T.MeshPhongMaterial({ color: new T.Color(COLORS[id] ?? MOON_GREY), shininess: 4 });
-        mesh = new T.Mesh(this.#sphere, mat);
-        mesh.scale.setScalar(b.R * U);
-        group.add(mesh);
-      }
-      const ring = this.#ringOf(COLORS[id] ?? MOON_GREY);
-      group.add(ring);
-      this.#group.add(group);
-      this.#bodies.set(id, { id, group, mesh, ring, R: b.R, name: b.name });
+    for (const id of Object.keys(sky.bodies)) this.#addBody(id);
+  }
+
+  #addBody(id: string): void {
+    const b = this.#sky.bodies[id]!;
+    const group = new T.Group();
+    let mesh: T.Mesh | null = null;
+    /* the Earth and the Moon are MissionScene's own, with their maps; every other body a sphere in its colour (the Sun lit by itself) */
+    if (id !== 'earth' && id !== 'moon') {
+      const mat = id === 'sun' ? new T.MeshBasicMaterial({ color: new T.Color(COLORS.sun) })
+        : new T.MeshPhongMaterial({ color: new T.Color(COLORS[id] ?? MOON_GREY), shininess: 4 });
+      mesh = new T.Mesh(this.#sphere, mat);
+      mesh.scale.setScalar(b.R * U);
+      group.add(mesh);
     }
+    const ring = this.#ringOf(COLORS[id] ?? MOON_GREY);
+    group.add(ring);
+    this.#group.add(group);
+    this.#bodies.set(id, { id, group, mesh, ring, R: b.R, name: b.name });
+  }
+  #dropBody(b: BodyDraw): void {
+    this.#group.remove(b.group);
+    (b.ring.material as T.Material).dispose(); b.ring.geometry.dispose();
+    if (b.mesh) (b.mesh.material as T.Material).dispose();
+    this.#host.labels.drop('body-' + b.id);
+    this.#bodies.delete(b.id);
   }
 
   #ringOf(color: string): T.Points {
@@ -192,8 +201,9 @@ export class SolarLayer {
     return line.length >= 2 ? line[line.length - 2]! : line[0]!;
   }
 
-  /** a body's place about the root now, in the view's axes, scene units */
+  /** a body's place about the root now, in the view's axes, scene units (a body no longer in the sky, the root's) */
   bodyScene(id: string, out = new T.Vector3()): T.Vector3 {
+    if (!(id in this.#sky.bodies)) return out.set(0, 0, 0);
     return scene(this.#view(placeOf(this.#sky, id, this.#root, this.#now, this.#epoch)), out);
   }
   #view(v: Vec3): Vec3 { return this.#turn ? mul(this.#turn, v) : v; }
@@ -225,10 +235,15 @@ export class SolarLayer {
     this.#orbits = [];
   }
 
-  /** the same bodies on more (or other) decades of the ephemeris, as the plan asks for them: what was drawn at instants the new span
-   *  may not hold is drawn again */
+  /** the same bodies on more (or other) decades of the ephemeris, as the plan asks for them, or with another small body picked: what
+   *  was drawn at instants the new span may not hold is drawn again */
   setSky(sky: Sky<string>): void {
     this.#sky = sky;
+    /* a small body picked joins the sky, and the one picked before leaves it: a view about that one is about the Earth until the
+       page's focus moves on (the next place()) */
+    for (const b of [...this.#bodies.values()]) if (!sky.bodies[b.id]) this.#dropBody(b);
+    for (const id of Object.keys(sky.bodies)) if (!this.#bodies.has(id)) this.#addBody(id);
+    if (!(this.#root in sky.bodies)) { this.#root = 'earth'; this.#setTurn(); }
     for (const o of this.#orbits) dropChunks(this.#group, o.chunks);
     this.#orbits = [];
     for (const o of this.#moonOrbits) dropChunks(this.#group, o.chunks);

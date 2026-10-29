@@ -3,6 +3,7 @@
      in the page and fed the trajectory whenever the plan changes; it draws on demand. */
   import { onMount, untrack } from 'svelte';
   import Segmented from '../../components/ui/Segmented.svelte';
+  import BodySearch from './BodySearch.svelte';
   import { MissionScene, type SceneColors } from '../scene/scene';
   import { plan } from '../state/plan.svelte';
   import { clock } from '../state/clock.svelte';
@@ -14,6 +15,7 @@
   import { dvMag } from '../../lib/mission/node';
   import { BODIES } from '../../lib/mission/bodies';
   import { geometry, transferPath } from '../../lib/mission/wanted';
+  import { smallName } from '../../lib/mission/small';
   import * as W from '../../lib/text/mission/words';
   import { HANDLE_COLORS, NODE_COLOR, TARGET_COLOR } from './palette';
   import { tplus } from './say';
@@ -106,6 +108,10 @@
   /* every body of the Sun's sky, and the craft, once it is here */
   const solarFoci = $derived(solar.sky ? [...Object.values(solar.sky.bodies).map(b => ({ value: b.id, label: b.name })), { value: 'craft', label: W.FOCUS_NAMES.craft }] : []);
 
+  /** a JD (TDB) as an instant and as the calendar date it falls on, as the note on a small body gives its elements' epoch */
+  const msOfJd = (jd: number) => (jd - 2440587.5) * 86400e3;
+  const dateOfJd = (jd: number) => new Date(msOfJd(jd)).toISOString().slice(0, 10);
+
   const FOCI: { value: Focus; label: string }[] = [
     { value: 'earth', label: W.FOCUS_NAMES.earth }, { value: 'moon', label: W.FOCUS_NAMES.moon }, { value: 'craft', label: W.FOCUS_NAMES.craft }
   ];
@@ -121,12 +127,16 @@
       <select class="bodies" id="mvfocus" aria-label={W.FOCUS} value={view.focus} onchange={e => (view.focus = (e.currentTarget as HTMLSelectElement).value as Focus)}>
         {#each solarFoci as f (f.value)}<option value={f.value}>{f.label}</option>{/each}
       </select>
+      <BodySearch />
     {:else if view.sky === 'earth-moon'}
       <Segmented options={FOCI} value={view.focus} label={W.FOCUS} tone="space" size="sm" onchange={v => (view.focus = v as Focus)} />
     {/if}
   </div>
   {#if outside}<p class="planets" id="mvplanets" aria-live="polite">{W.PLANETS_OUTSIDE}</p>
   {:else if view.sky === 'solar' && !solar.sky}<p class="planets" id="mvplanets" aria-live="polite">{solar.status === 'failed' ? W.PLANETS_FAILED : W.PLANETS_LOADING}</p>{/if}
+  {#if view.sky === 'solar' && solar.sky && solar.picked}
+    <p class="small" id="mvsmall">{W.SMALL_NOTE(smallName(solar.picked), dateOfJd(solar.picked.epoch), Math.abs(clock.start - msOfJd(solar.picked.epoch)) / (365.25 * DAY))}</p>
+  {/if}
 </div>
 
 <style>
@@ -154,6 +164,13 @@
     background: rgba(10, 16, 20, .72); color: #DCE8EE; font: inherit; font-size: var(--fs-1); cursor: pointer;
   }
   .planets { position: absolute; top: 48px; left: var(--space-2); margin: 0; padding: 2px 8px; border-radius: var(--r-1); color: #DCE8EE; background: rgba(5, 9, 12, .72); font-size: var(--fs-1); }
+  /* the note on a small body picked: at the foot of the view, clear of the body at its centre and of the search box's list, and
+     above the clock, which the page lays over the view's foot on a wide screen (Mission.svelte) and puts under it on a narrow one */
+  .small {
+    position: absolute; left: var(--space-2); bottom: 60px; max-width: min(34rem, calc(100% - 2 * var(--space-2))); margin: 0;
+    padding: 2px 8px; border-radius: var(--r-1); color: #DCE8EE; background: rgba(5, 9, 12, .82); font-size: var(--fs-1);
+  }
+  @media (max-width: 899px) { .small { bottom: var(--space-2); } }
   @media (pointer: coarse) { .bodies { min-height: var(--tap); } }
   .nogl { position: absolute; inset: auto var(--space-4) var(--space-4); margin: 0; color: #DCE8EE; font-size: var(--fs-1); }
 </style>

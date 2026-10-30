@@ -1521,11 +1521,13 @@ function flyby(start, horizonMs) {
     await page.click('#mvstep-home');
     await page.waitForTimeout(600);
     F = await flown(); w = await said();
-    const home = F.nodes[2], end = await text('#mvsummary-end');
-    chk('Come home: one burn ahead, prograde, in the plane, and flown here the craft falls back to a 50 km perigee and comes down through the Earth\'s air',
+    const home = F.nodes[2], end = await text('#mvsummary-end'), stay2 = await why('moon-stay'), home2 = await why('home');
+    chk('Come home: one burn ahead, prograde, in the plane, and flown here the craft falls back to a 50 km perigee and comes down through the Earth\'s air; Stay and Come home then not offered, the craft on its way out',
       F.nodes.length === 3 && home.dv.p > 700 && home.dv.p < 900 && home.dv.n === 0 && home.dv.r === 0 && Math.abs(F.back - 50) < 1 && F.tr.ended === 'reentry' &&
       F.tr.segments[F.tr.segments.length - 1].body === 'earth' && F.h >= 30 && /^Added: speed up [\d,]+ m\/s at T\+[^.]*\. It falls back to the Earth and comes down through its air at T\+.*\.$/.test(w) &&
-      end.endsWith('enters the atmosphere (120 km)') && stay1.why === 'The craft goes round the Moon already.', `perigee ${F.back.toFixed(2)} km, ${home.dv.p.toFixed(1)} m/s; "${w}"`);
+      end.endsWith('enters the atmosphere (120 km)') && stay1.why === 'The craft goes round the Moon already.' &&
+      stay2.off && stay2.why === 'The craft leaves the Moon after your last burn.' && home2.off && home2.why === stay2.why,
+      `perigee ${F.back.toFixed(2)} km, ${home.dv.p.toFixed(1)} m/s; "${w}"; then ${stay2.why}`);
     /* the lunar probe's tank cannot give all three: said under the result, as the plan at a glance's figure */
     const sumShort = num(((await text('#mvsummary-short')).match(/([\d,]+) m\/s short/) || [])[1]);
     const stepShort = num(((await text('#mvstep-short')).match(/is ([\d,]+) m\/s short/) || [])[1]);

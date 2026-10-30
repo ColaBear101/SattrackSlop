@@ -18,8 +18,8 @@ import type { PlanNode, Trajectory } from '../../lib/mission/patched';
 export type StepKind = 'apo' | 'peri' | 'round-apo' | 'round-peri' | 'round-at' | 'down' | 'turn' | 'moon-go' | 'moon-stay' | 'home';
 /** why a step is not offered now: no plan flown, the orbit after the last burn open, the Moon not in the plan, an orbit not about
  *  the Earth (or, to come home, the Moon), one flat on the map already or (to go to the Moon) tilted from it, a body with no air, a
- *  plan that does not reach the Moon, a craft that goes round it already */
-export type StepBar = 'none' | 'open' | 'no-moon' | 'not-earth' | 'not-moon' | 'flat' | 'tilted' | 'no-air' | 'no-arrival' | 'in-orbit';
+ *  plan that does not reach the Moon, a craft that goes round it already, or one on its way out from it */
+export type StepBar = 'none' | 'open' | 'no-moon' | 'not-earth' | 'not-moon' | 'flat' | 'tilted' | 'no-air' | 'no-arrival' | 'in-orbit' | 'leaving';
 /** why a step asked for could not be taken: simple.ts's and the trip store's reasons, by name (words.ts, stepWhy) */
 type Why = string;
 
@@ -54,9 +54,13 @@ class StepsStore {
     const noMoon = !view.moon || !('moon' in a.tr.sky.bodies);
     const turn: StepBar | null = noMoon ? 'no-moon' : a.g.body !== 'earth' ? 'not-earth' : !tilted ? 'flat' : null;
     const go: StepBar | null = noMoon ? 'no-moon' : a.g.body !== 'earth' ? 'not-earth' : open ?? (tilted ? 'tilted' : null);
-    const reached = a.tr.segments.slice(afterLastNode(a.tr)).some(g => g.body === 'moon');
-    const stay: StepBar | null = noMoon ? 'no-moon' : a.g.body === 'moon' && !open ? 'in-orbit' : !reached ? 'no-arrival' : null;
-    const home: StepBar | null = noMoon ? 'no-moon' : a.g.body !== 'moon' ? 'not-moon' : open;
+    /* the craft comes to the Moon after the last burn: an arc about it entered from outside its sphere (an arc about it after a burn
+       there, on the way out, is not an arrival) */
+    const at = afterLastNode(a.tr), segs = a.tr.segments;
+    const arrives = segs.some((g, k) => k >= at && k > 0 && g.body === 'moon' && segs[k - 1]!.end === 'soi-in');
+    const leaving = a.g.body === 'moon' && !!open;
+    const stay: StepBar | null = noMoon ? 'no-moon' : a.g.body === 'moon' && !open ? 'in-orbit' : arrives ? null : leaving ? 'leaving' : 'no-arrival';
+    const home: StepBar | null = noMoon ? 'no-moon' : a.g.body !== 'moon' ? 'not-moon' : leaving ? 'leaving' : null;
     return { ...all(open), down: B.floorKind !== 'atmosphere' ? 'no-air' : open, turn, 'moon-go': go, 'moon-stay': stay, home };
   });
 

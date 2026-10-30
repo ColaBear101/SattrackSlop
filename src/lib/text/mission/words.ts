@@ -144,6 +144,7 @@ export const stepWhy = (why: string, body: string): string => {
     case 'tilted': return 'The orbit after your last burn is tilted to the Moon’s plane: turn into it first.';
     case 'no-arrival': return 'The plan does not reach the Moon: go there first.';
     case 'in-orbit': return 'The craft goes round the Moon already.';
+    case 'leaving': return 'The craft leaves the Moon after your last burn.';
     case 'not-moon': return 'Come home starts from an orbit round the Moon: stay there first.';
     case 'square': return 'This orbit’s plane is too far from the Moon’s motion to leave against it.';
     case 'no-return': return 'No way home was found from this orbit.';

@@ -1,12 +1,12 @@
 <script lang="ts">
-  /* The orbit the craft is on at the instant shown: what it goes round, its apsides, plane, period and speed, and how the plan ends. */
+  /* The orbit the craft is on at the instant shown: what it goes round, its apsides, plane, period and speed. How the plan ends is
+     the summary's (PlanSummary.svelte). */
   import { plan } from '../state/plan.svelte';
   import { clock } from '../state/clock.svelte';
   import { segmentAt, craftIn } from '../../lib/mission/patched';
   import { elements } from '../../lib/mission/conic';
   import { poleOf } from '../../lib/mission/frames';
   import * as W from '../../lib/text/mission/words';
-  import { endSay } from './say';
 
   const km = (x: number) => Number.isFinite(x) ? Math.round(x).toLocaleString('en-US') + ' km' : W.READ.escape;
   const dur = (s: number) => {
@@ -38,8 +38,6 @@
       speed: Math.hypot(c.s.v.x, c.s.v.y, c.s.v.z) * 1000
     };
   });
-  const ended = $derived(plan.trajectory?.ended ?? null);
-  const endWords = $derived(plan.trajectory ? endSay(plan.trajectory) : '');
 </script>
 
 <section class="readout" aria-labelledby="mvorbit-h">
@@ -53,7 +51,6 @@
       <div><dt>{W.READ.period}</dt><dd class="mono">{dur(now.period)}</dd></div>
       <div><dt>{W.READ.speed}</dt><dd class="mono">{Math.round(now.speed).toLocaleString('en-US')} m/s</dd></div>
     </dl>
-    {#if ended && ended !== 'horizon'}<p class="ends">{W.READ.ends}: {endWords}</p>{/if}
   {/if}
 </section>
 
@@ -63,5 +60,4 @@
   dt { font-size: var(--fs-0); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-family: var(--font-mono); }
   dd { margin: 2px 0 0; font-size: var(--fs-2); }
   .mono { font-family: var(--font-mono); }
-  .ends { margin: var(--space-2) 0 0; font-size: var(--fs-1); color: var(--ink2); }
 </style>

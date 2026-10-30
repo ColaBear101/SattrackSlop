@@ -2472,6 +2472,33 @@ So the flyby drawn as flown passes the faint Moon at its periselene height. A lu
 Far out, where it is a dot, it has a ring that keeps its size on screen. It goes once the clock reaches its instant, when the Moon
 itself is there.
 
+##### The panel: the plan at a glance, and its parts in tabs
+
+The panel beside the view (under it on a phone) opens with the plan at a glance (`PlanSummary.svelte`, `src/lib/mission/summary.ts`,
+its figures the plan's own accounts):
+- the craft: an orbit of the reader's own or the spacecraft's name, and the preset of its mass and engine; pressed, it opens the
+  Craft tab;
+- the Δv the burns the plan reaches ask of the tank, and a bar of their share of it; past the tank, the bar and the words in red,
+  with how far short;
+- when and how the plan ends, in the words the readouts always used: *Ends at T+2 d 03:12:00: enters the atmosphere (120 km)*.
+
+Then the orbit the craft is on, and the plan's parts in five tabs (the console's `Tabs.svelte`: the arrow keys between them, each
+panel named by its tab, and every panel kept in the page, so a probe's request, a trip's answers and a link's restore run whichever
+is shown): **Burns** (the nodes, their editor and the quick nodes; open first), **Craft**, **Target** (the orbit you want),
+**Trip** (a trip to another body, and every body's pull) and **Lagrange**.
+- A link opens the tab of what it carries (the Lagrange points shown, or the orbit wanted); a node put in or picked in the view
+  opens Burns.
+- Each tab opens with one sentence and its controls. The long explanation is folded under *How it works*, and the model's and the
+  pictures' notes under *About this page*.
+- Wide, the panel is a box that scrolls on its own, its tab row staying at its top. On a phone or a tablet 700 px tall or more, the
+  view and its clock stay at the top of the screen while the panel scrolls under them, so what a burn typed does is in sight.
+- In the view, a label that would lie over a more important one is not drawn: a body's name first, then the Lagrange points, the
+  nodes, the orbit wanted, the Moon on arrival, the events, and an orbit's Pe and Ap last (a small orbit seen from far off kept
+  its Pe and Ap over the Earth's name).
+
+Before the tabs the panel was one scroll: 3,512 px in an 847 px window, on a phone a page of 4,470 px, the craft, where a plan
+starts, three screens down, and about 900 words of explanation before the controls.
+
 ##### The craft's mass and engine
 
 A craft has a dry mass, propellant, and an engine's specific impulse and thrust. Class presets stand in where a craft's own figures
@@ -3145,7 +3172,7 @@ flight says where it stopped.
 
 ##### What is checked
 
-`tests/mission/` (205 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (210 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -3209,6 +3236,8 @@ flight says where it stopped.
   million km and 23 days; the pairs a sky holds, each secondary's system at its barycentre (DE440's Earth–Moon barycentre,
   Jupiter's, Saturn's and Pluto's); and the plan in the turning frame, its distances from both bodies the ones flown, its points
   three degrees of anomaly and two of the frame's turn apart, a closed orbit followed through every turn, and its budget kept.
+- **The plan at a glance** (`tests/mission/summary.test.ts`): the burns the plan reaches counted at the tank's own figures, a node
+  before the plan starts not; how far short the tank falls; and the end and its instant from the trajectory's last arc.
 - **The plan in a link** (`tests/mission/link.test.ts`):
   - 3,000 seeded plans of every kind of start, their numbers' bits drawn at random, read back as the plans written, bit for bit
     (−0 among them), and written as the same text again;
@@ -3248,8 +3277,9 @@ flight says where it stopped.
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (135 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
-  view among the planets, a trip to another body, the Lagrange points and the plan in the link as a reader would:
+  In a browser, `verify-mission-ui.js` (144 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  view among the planets, a trip to another body, the Lagrange points, the plan in the link and the panel's tabs as a reader would,
+  opening each tab before its controls:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
   - nodes added, typed, held by their handles, put on the orbit by a click and slid along it;
@@ -3313,19 +3343,29 @@ flight says where it stopped.
       planner's said so; a plan's link typed into the address of an open page opened there with no reload;
     - the Moon page's #lagrange left as it is until the plan changes; a handle held two seconds written once, after it is let go;
       Copy link putting the link on the clipboard, and saying to copy the address where the clipboard refuses;
+  - the panel:
+    - five tabs, Burns open first and its panel the one shown, each panel named by its tab; the arrow keys, End and Home between
+      them, the focus with them;
+    - the plan at a glance against the rocket equation worked out here: none of the tank asked with no burns, 1,000 m/s of its
+      2,831 and the bar its share, and 3,300 m/s, 469 short in red, the end the escape the trajectory's last arc says; its craft
+      opening the Craft tab;
+    - "How it works" folded until pressed; a node put in by a click on the orbit opening Burns from another tab; a link opening the
+      tab of what it carries;
   - nothing fetched from anyone else.
 
   `verify-mission-layout.js` (`npm run mission-layout`, run.js's stage `mission-layout`, alone) asks the console's layout suite's
   questions of the planner (lib/layout-probe.js's sweeps) at ten sizes
-  from 1440 x 900 to 320 x 568, in light and dark, in ten states (a node, the orbit wanted, the Lagrange points turning, a
-  porkchop, the catalogue searched, the note on a link, the list of bodies, the planets, the search box's list): nothing scrolls
-  sideways, every control is reached and none overlaps another, no text is under 12 px or cut off, every control on a touch screen
-  is 44 px or 24 px with 8 px clear, the header is one row and the view no sliver, and from 900 px the view and the panel share a
-  screen. It found, and the page was changed for: the clock's eight rates and the craft's five kinds wider than a phone (a list
-  there now), the mass figures two by two wider than a 320 px panel, the porkchop taking its width from a box it widened itself,
-  three kinds of control under a finger's size, a body's name not turned back at the view's edge, and the Lagrange points framed by
-  their distance from the centre, which left L2 at a phone view's edge (each now framed inside the view's middle four fifths, by
-  its own depth). `axe-mission.js` (`npm run mission-axe`, the stage `mission-axe`, strict) runs axe-core's rules at five
+  from 1440 x 900 to 320 x 568, in light and dark, in eleven states (a node, a tab's "How it works", the Target tab's orbit
+  wanted, the Lagrange tab turning, the Trip tab's porkchop, the Craft tab's catalogue searched, the note on a link, the list of
+  bodies, the planets, the search box's list): nothing scrolls sideways, every control is reached and none overlaps another, no
+  text is under 12 px or cut off, every control on a touch screen is 44 px or 24 px with 8 px clear, the header is one row and the
+  view no sliver, the plan at a glance over a tab row that fits, from 900 px the view and the panel share a screen and the tab row
+  stays at the panel's top, and on a screen 700 px tall the view stays at its top as the page scrolls. It found, and the page was
+  changed for: the clock's eight rates and the craft's five kinds wider than a phone (a list there now), the mass figures two by
+  two wider than a 320 px panel, the porkchop taking its width from a box it widened itself, three kinds of control under a
+  finger's size, a body's name not turned back at the view's edge, the Lagrange points framed by their distance from the centre,
+  which left L2 at a phone view's edge (each now framed inside the view's middle four fifths, by its own depth), and the clock in
+  two rows running over the panel on a short phone (the view now as tall as the map and the clock together). `axe-mission.js` (`npm run mission-axe`, the stage `mission-axe`, strict) runs axe-core's rules at five
   viewports in both schemes in the same states: none fails. It found
   the panel's headings starting at h3 under the page's h1, and the map view marked an image with its controls inside it, which
   hid them from a screen reader.
@@ -3356,7 +3396,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 183 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 187 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -3411,9 +3451,11 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
 - in the link: −0 written as 0, a node's instant always as an offset, an element set read without its checksums, a newer link read
   as this one's, the 30th of February taken, the Earth left out by name, an asteroid in the Earth and Moon's sky, a horizon the
   page does not offer, the default focus written into every link; and the address written as soon as the plan is still however
-  soon after the last, while a handle is still held, or over the link the page was opened with.
+  soon after the last, while a handle is still held, or over the link the page was opened with;
+- in the plan at a glance: a shortfall never said, the tank's share capped at a full one, the end read off the first arc, and a
+  node never reached counted as a burn.
 
-Each of the 182 is caught by a named test or suite check, in 55.3 minutes in all (on a machine shared with other work). The one
+Each of the 186 is caught by a named test or suite check, in 18.3 minutes in all (on a machine shared with other work). The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

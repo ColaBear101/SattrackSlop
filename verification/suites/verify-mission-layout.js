@@ -5,9 +5,10 @@
  * lib/layout-probe.js, then the few things the console's design promises. This asks the same generic questions of the planner's page,
  * in the states that change what is on it, then what the planner's design promises. Each size is visited once, in these states, and
  * every sweep runs in each, in light and in dark:
- *   default . a node, its panel open . the orbit wanted shown . the Lagrange points shown, the view turning with them . a trip's
- *   porkchop . the craft panel searching the catalogue . the note on a link the page could not read . the list of bodies open . the
- *   Sun's sky, with the planets . the one search box's list open
+ *   default (the Burns tab) . a node, its panel open . a tab's "How it works" open . the Target tab, the orbit wanted shown . the
+ *   Lagrange tab, the points shown and the view turning with them . the Trip tab with a porkchop . the Craft tab searching the
+ *   catalogue . the note on a link the page could not read . the list of bodies open . the Sun's sky, with the planets . the one
+ *   search box's list open
  *
  *   1  The page does not scroll sideways, in any state.
  *   2  Reach, overlap, panels. A tap at the centre of every control lands on it (with the page at its top, at its foot, and with each
@@ -16,9 +17,12 @@
  *   3  Text. None under 12 px (the type scale's floor); none cut off by, or sticking out of, the box meant to hold it whole.
  *   4  Tap targets, on the touch sizes: 44 x 44 CSS px, or at least 24 x 24 with 8 px clear of every other target (verify-layout.js's
  *      rule and its exemptions: a link inside a sentence, a range slider the page does not restyle).
- *   5  What the design promises: the header is one row; the view is never a sliver (300 x 240 at least); from 900 px wide the view and
- *      the panel share one screen side by side, the page itself does not scroll, the panel scrolls on its own and the clock lies over
- *      the view's foot; narrower, the panel is under the view and the clock under it, not over it.
+ *   5  What the design promises: the header is one row; the view is never a sliver (300 x 240 at least); the plan at a glance and the
+ *      orbit over the tab row, which fits the panel or scrolls in its own box; from 900 px wide the view and the panel share one
+ *      screen side by side, the page itself does not scroll, the panel is a box that scrolls on its own, its tab row staying at its
+ *      top, and the clock lies over the view's foot; narrower, the panel is under the view and the clock under it, not over it, and
+ *      on a screen 700 px tall or more the view stays at the top of it as the page scrolls (it covers the panel scrolled under it on
+ *      purpose, so the sweeps take it as an overlay there, as the console's suite takes its open sheets).
  *   6  Self-tests. A sweep that cannot see a violator is not a check, so on this page each is shown one: a 9 px label, a box wider than
  *      the screen, a 20 px button on the touch screen, a button stacked over another. The sweep reports it, the violator is removed, and
  *      the sweep is clean again.
@@ -50,7 +54,7 @@ const VERBOSE = argv.includes('--verbose');
 const want = g => !ONLY || ONLY.has(String(g));
 
 const MIN_TEXT_PX = 12, TAP_FULL = 44, TAP_MIN = 24, TAP_CLEAR = 8;
-const MIN_VIEW = { w: 300, h: 240 }, WIDE = 900, HEADER_MAX = 64;
+const MIN_VIEW = { w: 300, h: 240 }, WIDE = 900, HEADER_MAX = 64, HELD_MIN_H = 700;
 const NOW = new Date('2026-10-30T12:00:00Z');
 const MAX_SHOTS = 60;
 const SCREENS = path.join(__dirname, '..', 'screens');
@@ -119,16 +123,26 @@ function statesFor(page) {
     if (await page.locator('#mvkind').isVisible()) await page.selectOption('#mvkind', value);
     else await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name }).click();
   };
+  /* a tab of the panel opened by its name, the page at its top first (on a tall phone the tab row may be under the view it holds) */
+  const tab = async name => {
+    const t = page.getByRole('tab', { name, exact: true });
+    if ((await t.getAttribute('aria-selected')) === 'true') return;
+    await page.evaluate(() => scrollTo(0, 0));
+    await t.click();
+    await raf2(page);
+  };
   return [
     { id: 'default', overlay: null, enter: async () => {}, exit: async () => {} },
     /* a node added at the instant on screen, its panel open (the node stays for the states after) */
-    { id: 'node', overlay: null, enter: async () => { await page.click('#mvaddnode'); await shownSel('#mvnodedv'); await raf2(page); }, exit: async () => {} },
-    { id: 'wanted', overlay: null, enter: async () => { await page.click('#mvwanted'); await shownSel('#mvw-ha'); await raf2(page); },
+    { id: 'node', overlay: null, enter: async () => { await tab('Burns'); await page.click('#mvaddnode'); await shownSel('#mvnodedv'); await raf2(page); }, exit: async () => {} },
+    { id: 'how', overlay: null, enter: async () => { await page.click('.nodes details summary'); await shownSel('.nodes details .body'); await raf2(page); },
+      exit: async () => { await page.click('.nodes details summary'); await raf2(page); } },
+    { id: 'wanted', overlay: null, enter: async () => { await tab('Target'); await page.click('#mvwanted'); await shownSel('#mvw-ha'); await raf2(page); },
       exit: async () => { await page.click('#mvwanted'); await hidden('#mvw-ha'); } },
-    { id: 'lagrange', overlay: null, enter: async () => { await page.check('#mvlp-show'); await page.check('#mvlp-turn'); await shownSel('#mvturning'); await page.waitForTimeout(300); },
+    { id: 'lagrange', overlay: null, enter: async () => { await tab('Lagrange'); await page.check('#mvlp-show'); await page.check('#mvlp-turn'); await shownSel('#mvturning'); await page.waitForTimeout(300); },
       exit: async () => { await page.uncheck('#mvlp-turn'); await page.uncheck('#mvlp-show'); await page.waitForTimeout(200); } },
-    { id: 'porkchop', overlay: null, enter: async () => { await page.click('#mvtrip-find'); await shownSel('#mvtrip-chop', 90000); await page.waitForTimeout(300); }, exit: async () => {} },
-    { id: 'satellite', overlay: null, enter: async () => { await kindTab('Satellite', 'catalogue'); await page.fill('#mvsearch', 'starlink'); await shownSel('section.craft .list'); await raf2(page); },
+    { id: 'porkchop', overlay: null, enter: async () => { await tab('Trip'); await page.click('#mvtrip-find'); await shownSel('#mvtrip-chop', 90000); await page.waitForTimeout(300); }, exit: async () => {} },
+    { id: 'satellite', overlay: null, enter: async () => { await tab('Craft'); await kindTab('Satellite', 'catalogue'); await page.fill('#mvsearch', 'starlink'); await shownSel('section.craft .list'); await raf2(page); },
       exit: async () => { await page.fill('#mvsearch', ''); await kindTab('Your own', 'own'); await page.waitForTimeout(200); } },
     /* the note on a link the page could not read, with its longest part's words */
     { id: 'link-note', overlay: null, enter: async () => { await page.evaluate(() => { window.__mission.link.note = { kind: 'bad', part: 'horizon', typed: false }; }); await shownSel('#mvlink-note'); await raf2(page); },
@@ -156,6 +170,9 @@ async function walkSize(browser, srv, size) {
       (pre.iw === size.w || pre.sw > pre.iw) && (pre.ih === size.h || pre.sw > pre.iw) && pre.coarse === !!size.touch, JSON.stringify(pre));
   if (want(5)) await promises(page, size);
   const note = (m, key, detail) => { const k = key + ' :: ' + detail; const e = m.get(k) || { state: key, detail, schemes: new Set() }; m.set(k, e); return e; };
+  /* on a screen narrower than 900 px and 700 px tall or more, the view stays at the top of the screen and the panel scrolls under it;
+     wider, the tab row stays at the top of the panel and a tab's content scrolls under it: each covers what is under it on purpose */
+  const held = size.w < WIDE && size.h >= HELD_MIN_H;
   if (want(1) || want(2) || want(3) || want(4)) {
     let cur = 'light';
     for (const st of statesFor(page)) {
@@ -177,7 +194,7 @@ async function walkSize(browser, srv, size) {
           if (a.g4 && L.coarse()) o.taps = L.taps(a.tap);
           scrollTo(0, 0);
           return o;
-        }, { overlay: st.overlay, g2: want(2), g3: want(3), g4: want(4) && !!size.touch, min: MIN_TEXT_PX, minExcept: MIN_TEXT_EXCEPT, clipExcept: CLIP_EXCEPT, tap: { full: TAP_FULL, min: TAP_MIN, clear: TAP_CLEAR } });
+        }, { overlay: held ? [].concat(st.overlay || [], 'section.view') : size.w >= WIDE ? [].concat(st.overlay || [], '[role=tablist]') : st.overlay, g2: want(2), g3: want(3), g4: want(4) && !!size.touch, min: MIN_TEXT_PX, minExcept: MIN_TEXT_EXCEPT, clipExcept: CLIP_EXCEPT, tap: { full: TAP_FULL, min: TAP_MIN, clear: TAP_CLEAR } });
         const sid = st.id;
         if (r.overflow.sw > r.overflow.iw || r.overflow.bsw > r.overflow.iw) {
           const e = note(acc.overflow, sid, 'page ' + r.overflow.sw + ' px wide in a ' + r.overflow.iw + ' px window' + (r.overflow.wide.length ? ' (' + r.overflow.wide.join('; ') + ')' : ''));
@@ -224,23 +241,59 @@ async function promises(page, size) {
     const q = s => document.querySelector(s), box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
     const bar = q('.bar'), view = q('section.view'), panel = q('aside.panel'), canvas = q('#mvcanvas'), clock = q('.clock');
     const kids = [...bar.children].map(e => box(e));
+    const list = q('[role=tablist]'), sum = q('#mvsummary');
     return {
       bar: box(bar), barRow: kids.every(k => k.t >= box(bar).t - 1 && k.b <= box(bar).b + 1),
       view: box(view), panel: box(panel), canvas: box(canvas), clock: box(clock), ih: innerHeight, sh: document.documentElement.scrollHeight,
-      panelScrolls: getComputedStyle(panel).overflowY === 'auto' && panel.scrollHeight > panel.clientHeight
+      panelScrolls: getComputedStyle(panel).overflowY === 'auto',
+      list: box(list), listFits: list.scrollWidth <= list.clientWidth + 1, listScrolls: getComputedStyle(list).overflowX === 'auto',
+      sum: box(sum), sumFirst: panel.firstElementChild === sum
     };
   });
   const wide = size.w >= WIDE;
   chk(5, size.id + ': the header is one row', m.bar.h <= HEADER_MAX && m.barRow, Math.round(m.bar.h) + ' px tall');
+  chk(5, size.id + ': the plan at a glance heads the panel, over the orbit and the tab row, which fits the panel or scrolls in its own box',
+      m.sumFirst && m.sum.b <= m.list.t + 1 && (m.listFits || m.listScrolls), (m.listFits ? 'the tabs fit' : 'the tabs scroll in their row') + ', the summary to ' + Math.round(m.sum.b) + ', the tab row from ' + Math.round(m.list.t));
   chk(5, size.id + ': the view is no sliver (' + MIN_VIEW.w + ' x ' + MIN_VIEW.h + ' at least)', m.canvas.w >= MIN_VIEW.w && m.canvas.h >= MIN_VIEW.h, Math.round(m.canvas.w) + ' x ' + Math.round(m.canvas.h));
   if (wide) {
-    chk(5, size.id + ': wide, the view and the panel share one screen side by side, the page itself does not scroll, and the panel scrolls on its own',
+    chk(5, size.id + ': wide, the view and the panel share one screen side by side, the page itself does not scroll, and the panel is a box that scrolls on its own',
         m.panel.l >= m.view.r - 1 && m.view.b <= m.ih + 1 && m.panel.b <= m.ih + 1 && m.sh <= m.ih + 1 && m.panelScrolls,
         'view ' + Math.round(m.view.w) + ' x ' + Math.round(m.view.h) + ', panel from ' + Math.round(m.panel.l) + ' px; page ' + m.sh + ' px tall in ' + m.ih + (m.panelScrolls ? ', the panel scrolls' : ', the panel does not scroll'));
+    /* a long tab (the Lagrange points, their table and its explanation open), the panel scrolled: the tab row stays at its top */
+    const st = await page.evaluate(async () => {
+      const t = [...document.querySelectorAll('[role=tab]')].find(x => x.textContent.trim() === 'Lagrange');
+      t.click();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const d = document.querySelector('#mvlp details'); d.open = true;
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const panel = document.querySelector('aside.panel'), list = document.querySelector('[role=tablist]');
+      panel.scrollTop = panel.scrollHeight;
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const out = { scrolled: panel.scrollTop, panelTop: panel.getBoundingClientRect().top, listTop: list.getBoundingClientRect().top };
+      d.open = false; panel.scrollTop = 0;
+      [...document.querySelectorAll('[role=tab]')].find(x => x.textContent.trim() === 'Burns').click();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return out;
+    });
+    chk(5, size.id + ': scrolled to the foot of a long tab, the panel keeps its tab row at its top', st.scrolled > 0 && Math.abs(st.listTop - st.panelTop) <= 1,
+        'scrolled ' + Math.round(st.scrolled) + ' px, the tab row ' + Math.round(st.listTop - st.panelTop) + ' px from the panel\'s top');
     chk(5, size.id + ': the clock lies over the view\'s foot', Math.abs(m.clock.b - m.view.b) <= 1 && m.clock.t < m.canvas.b, 'clock ' + Math.round(m.clock.t) + '..' + Math.round(m.clock.b) + ', view to ' + Math.round(m.view.b));
   } else {
     chk(5, size.id + ': narrow, the panel is under the view, and the clock under the view, not over it', m.panel.t >= m.view.b - 1 && m.clock.t >= m.canvas.b - 1,
         'canvas to ' + Math.round(m.canvas.b) + ', clock from ' + Math.round(m.clock.t) + ', panel from ' + Math.round(m.panel.t));
+    if (size.h >= HELD_MIN_H) {
+      const h = await page.evaluate(async () => {
+        const v = document.querySelector('section.view'), h0 = v.getBoundingClientRect().height;
+        scrollTo(0, document.documentElement.scrollHeight);
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const b = v.getBoundingClientRect(), c = document.getElementById('mvcanvas').getBoundingClientRect(), y = scrollY;
+        scrollTo(0, 0);
+        return { y, top: b.top, h0, h: b.height, cw: c.width, ch: c.height };
+      });
+      chk(5, size.id + ': on a screen this tall the view stays at the top of it as the page scrolls, as large as before and no sliver',
+          h.y >= 80 && Math.abs(h.top) <= 1 && Math.abs(h.h - h.h0) <= 1 && h.cw >= MIN_VIEW.w && h.ch >= MIN_VIEW.h,
+          'scrolled ' + Math.round(h.y) + ' px: the view at ' + Math.round(h.top) + ', ' + Math.round(h.h) + ' px tall (' + Math.round(h.h0) + ' before), the canvas ' + Math.round(h.cw) + ' x ' + Math.round(h.ch));
+    }
   }
 }
 

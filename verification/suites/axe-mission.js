@@ -1,8 +1,9 @@
 /* axe-mission.js - an accessibility sweep of the mission planner (mission.html): the rules axe-core knows, at the viewports and in
  * the themes the console's sweep (axe.js) looks at, in the states that change what is on the planner's screen:
- *   default . a node, its panel open . the orbit wanted shown . the Lagrange points shown, the view turning with them . a trip's
- *   porkchop . the craft panel searching the catalogue . the note on a link the page could not read . the list of bodies open . the
- *   Sun's sky, with the planets . the one search box's list open
+ *   default (the Burns tab) . a node, its panel open . a tab's "How it works" open . the Target tab, the orbit wanted shown . the
+ *   Lagrange tab, the points shown and the view turning with them . the Trip tab with a porkchop . the Craft tab searching the
+ *   catalogue . the note on a link the page could not read . the list of bodies open . the Sun's sky, with the planets . the one
+ *   search box's list open
  *
  *   npm run build:site && node verification/suites/axe-mission.js [--strict] [--only desktop,phone]
  *
@@ -66,6 +67,12 @@ const VIEWS = [
         }
       };
       const shown = (sel, ms) => page.waitForFunction(s => { const e = document.querySelector(s); return !!e && e.checkVisibility() && e.getBoundingClientRect().height > 0; }, sel, { timeout: ms || 15000 });
+      const tab = async name => {
+        const t = page.getByRole('tab', { name, exact: true });
+        if ((await t.getAttribute('aria-selected')) === 'true') return;
+        await page.evaluate(() => scrollTo(0, 0));
+        await t.click();
+      };
       const kind = async (name, value) => {
         if (await page.locator('#mvkind').isVisible()) await page.selectOption('#mvkind', value);
         else await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name }).click();
@@ -73,10 +80,11 @@ const VIEWS = [
       const states = [
         ['default', async () => {}],
         ['node', async () => { await page.click('#mvaddnode'); await shown('#mvnodedv'); }],
-        ['wanted', async () => { await page.click('#mvwanted'); await shown('#mvw-ha'); }],
-        ['lagrange', async () => { await page.click('#mvwanted'); await page.check('#mvlp-show'); await page.check('#mvlp-turn'); await shown('#mvturning'); }],
-        ['porkchop', async () => { await page.uncheck('#mvlp-turn'); await page.uncheck('#mvlp-show'); await page.click('#mvtrip-find'); await shown('#mvtrip-chop', 90000); }],
-        ['satellite', async () => { await kind('Satellite', 'catalogue'); await page.fill('#mvsearch', 'starlink'); await shown('section.craft .list'); }],
+        ['how', async () => { await page.click('.nodes details summary'); await shown('.nodes details .body'); }],
+        ['wanted', async () => { await page.click('.nodes details summary'); await tab('Target'); await page.click('#mvwanted'); await shown('#mvw-ha'); }],
+        ['lagrange', async () => { await page.click('#mvwanted'); await tab('Lagrange'); await page.check('#mvlp-show'); await page.check('#mvlp-turn'); await shown('#mvturning'); }],
+        ['porkchop', async () => { await page.uncheck('#mvlp-turn'); await page.uncheck('#mvlp-show'); await tab('Trip'); await page.click('#mvtrip-find'); await shown('#mvtrip-chop', 90000); }],
+        ['satellite', async () => { await tab('Craft'); await kind('Satellite', 'catalogue'); await page.fill('#mvsearch', 'starlink'); await shown('section.craft .list'); }],
         ['link-note', async () => {
           await page.fill('#mvsearch', ''); await kind('Your own', 'own');
           await page.evaluate(() => { window.__mission.link.note = { kind: 'bad', part: 'horizon', typed: false }; }); await shown('#mvlink-note');

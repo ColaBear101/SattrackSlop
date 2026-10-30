@@ -67,7 +67,7 @@ class LinkStore {
   /** A fragment applied: a plan's link restores its plan, the Moon page's #lagrange shows the Lagrange points, any other is left
    *  alone. A link the page cannot read leaves the page as it is, and says why; `typed`: given in the address bar, the page up. */
   open(hash: string, typed = false): void {
-    if (hash === '#lagrange') { view.lpoints = true; return; }
+    if (hash === '#lagrange') { view.lpoints = true; view.tab = 'lagrange'; return; }
     const r = readLink(hash, { horizons: HORIZON_DAYS });
     if (r === null) return;
     if (!r.ok) { this.note = r.why === 'newer' ? { kind: 'newer', typed } : { kind: 'bad', part: r.part, typed }; return; }
@@ -105,6 +105,8 @@ class LinkStore {
     view.pair = p.pair;
     view.lpoints = p.lpoints;
     view.turning = p.turning;
+    /* the panel opens on what the link is about: the Lagrange points shown, the orbit wanted, else the burns */
+    view.tab = p.lpoints ? 'lagrange' : p.wanted ? 'target' : 'burns';
     if (p.small) this.#small(p.small);
   }
 

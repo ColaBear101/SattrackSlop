@@ -8,6 +8,7 @@
   import { clock } from '../state/clock.svelte';
   import { checkDepartures, checkVisits, endMiss } from '../../lib/mission/fullpull';
   import * as W from '../../lib/text/mission/words';
+  import How from './How.svelte';
   import { dur, n0, tplus } from './say';
 
   const f = $derived(trip.full);
@@ -28,7 +29,7 @@
 
 <section class="full" aria-labelledby="mvfull-h">
   <h2 id="mvfull-h">{W.FULL}</h2>
-  <p class="note">{W.FULL_HINT}</p>
+  <p class="note">{W.FULL_LEAD}</p>
   <div class="bar">
     <button type="button" id="mvfull-run" disabled={!plan.trajectory || trip.busy !== null} onclick={() => trip.flyFull()}>
       {trip.busy === 'full' ? W.FULL_RUNNING : W.FULL_RUN}</button>
@@ -58,6 +59,7 @@
     <p class="note" id="mvfull-end">{endSay}</p>
     <p class="note dim">{W.fullBodies(f.flight.bodies.length, f.tr.sky.root !== ('earth' as never))} {W.FULL_NOTE}</p>
   {/if}
+  <How><p class="note">{W.FULL_HINT}</p></How>
 </section>
 
 <style>

@@ -109,6 +109,11 @@ function flyby(start, horizonMs) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
   };
+  /** a tab of the panel opened by its name, as a reader opens it: the controls of the others are hidden */
+  const tab = async (name, p = page) => {
+    const t = p.getByRole('tab', { name, exact: true });
+    if ((await t.getAttribute('aria-selected')) !== 'true') { await t.click(); await p.waitForTimeout(120); }
+  };
   const box = await page.locator('#mvcanvas').boundingBox();
   const at = p => ({ x: box.x + p.x, y: box.y + p.y });
   const camera = () => page.evaluate(() => window.__mission.scene.camera.position.toArray());
@@ -251,6 +256,7 @@ function flyby(start, horizonMs) {
   await page.click('text=Delete all nodes');
   const tgt = () => page.evaluate(() => { const t = window.__mission.target; return { on: t.on, w: t.wanted && { ...t.wanted }, usable: t.usable.length }; });
   const onCanvas = h => h.x >= 0 && h.y >= 0 && h.x <= box.width && h.y <= box.height;
+  await tab('Target');
   await page.click('#mvwanted');
   await page.waitForTimeout(300);
   let T = await tgt();
@@ -281,11 +287,13 @@ function flyby(start, horizonMs) {
   await page.waitForTimeout(400);
   s = await plan();
   chk('Use these burns: two nodes in the plan, and after them the craft is on that orbit', s.nodes.length === 2 && (await text('#mvarrived')).length > 0, `${s.nodes.length} nodes`);
+  await tab('Burns');
   await page.locator('.nodes .list .row').nth(1).click();
   await page.waitForTimeout(200);
   chk('the second node\'s orbit after the burn is geostationary', Math.abs(num(await text('#mvafterpe')) - 35786) <= 1 && Math.abs(num(await text('#mvafterap')) - 35786) <= 1,
     `Pe ${await text('#mvafterpe')}, Ap ${await text('#mvafterap')}`);
   await page.click('text=Delete all nodes');
+  await tab('Target');
   await page.click('#mvwp-geo');
   await page.waitForTimeout(300);
   P = await pts();
@@ -324,17 +332,21 @@ function flyby(start, horizonMs) {
     Math.abs(T.w.hp - 300) < 1e-6 && T.w.ha === T.w.hp && Math.abs(T.w.i * 180 / Math.PI - iJ2) < 0.1,
     `${T.w.hp.toFixed(6)} × ${T.w.ha.toFixed(6)} km at ${(T.w.i * 180 / Math.PI).toFixed(3)}° against ${iJ2.toFixed(3)}°`);
   chk('and the other ways there are listed', T.usable > 1, `${T.usable} ways`);
+  await tab('Craft');
   await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Lunar orbiter' }).click();
   await page.locator('section.craft .list .row', { hasText: 'LRO' }).first().click();
   await page.waitForTimeout(400);
   chk('an orbit about the Earth wanted from a lunar orbit is no transfer, and says why', (await text('.wanted .note.bad')).includes('about one body'), await text('.wanted .note.bad'));
+  await tab('Target');
   await page.click('#mvwp-lunar-polar');
   await page.waitForTimeout(400);
   chk('100 km polar about the Moon: a transfer, which flown ends there', /m\/s/.test(await text('#mvtransfer')) && (await text('#mvflown')).startsWith('Flown with the whole plan'), `${await text('#mvtransfer')}; ${await text('#mvflown')}`);
 
   console.log('\n7. the Moon on arrival');
   /* an Earth craft again (the reader's own), the plan's start fixed, and a flyby worked out here with the planner's maths */
+  await tab('Craft');
   await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Your own' }).click();
+  await tab('Burns');
   if (await page.locator('text=Delete all nodes').count()) await page.click('text=Delete all nodes');
   await page.evaluate(t => { window.__mission.target.stop(); window.__mission.clock.setStart(t); }, T_FLY);
   await page.getByRole('group', { name: 'Look at' }).getByRole('button', { name: 'Earth' }).click();
@@ -385,8 +397,9 @@ function flyby(start, horizonMs) {
     chk('aimed at its centre, the Moon at impact, at the instant the craft reaches the surface', !!hit && hit.impact && G.length === 1 && Math.abs(G[0].t - hit.t) < 1 &&
       (await text('.mlabel-ghost')).startsWith('Moon at impact · T+'), await text('.mlabel-ghost'));
     /* how the plan ends is said of the body its last arc is about (words.ts, ENDS), in the words it always had */
-    chk('and the orbit readout says how the plan ends, of the body it ends on', (await text('section.readout .ends')) === 'Ends: hits the Moon', await text('section.readout .ends'));
+    chk('and the summary over the tabs says when and how the plan ends, of the body it ends on', /^Ends at T\+[\d d:]+: hits the Moon$/.test(await text('#mvsummary-end')), await text('#mvsummary-end'));
   }
+  await tab('Craft');
   await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Lunar orbiter' }).click();
   await page.locator('section.craft .list .row', { hasText: 'LRO' }).first().click();
   await page.waitForTimeout(400);
@@ -401,6 +414,7 @@ function flyby(start, horizonMs) {
     dv: num(await text('#mvdvavail')), note: await text('#mvknown')
   });
   const pickSat = async n => {
+    await tab('Craft');
     await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Satellite' }).click();
     await page.fill('#mvsearch', n);
     await page.locator('section.craft .list .row', { hasText: n }).first().click();
@@ -529,6 +543,7 @@ function flyby(start, horizonMs) {
 
     /* out of the Earth's sphere: 4 km/s prograde from the 300 km circle, a year of it */
     await page.selectOption('#mvhorizon', '365.25');
+    await tab('Burns');
     await page.click('#mvaddnode');
     await page.waitForTimeout(250);
     await page.fill('#mvdv-p', '4000');
@@ -668,6 +683,7 @@ function flyby(start, horizonMs) {
     const settle = () => page.waitForFunction(() => !window.__mission.trip.busy, null, { timeout: 60000 });
     const figure = (s, what) => num((s.match(new RegExp(what + ' ([\\d,.]+)')) || [])[1]);
 
+    await tab('Trip');
     await page.click('#mvtrip-find');
     await page.waitForFunction(() => !!window.__mission.trip.chop, null, { timeout: 30000 });
     await settle();
@@ -822,6 +838,7 @@ function flyby(start, horizonMs) {
       /^433 Eros: two-body from JPL’s elements of 2026-\d\d-\d\d, without the planets’ pulls \(a year on, 30,000 to 100,000 km off\)\.$/.test(note), note);
 
     /* a trip to it, from the page's 300 km circle */
+    await tab('Trip');
     await page.selectOption('#mvtrip-to', 'sb-433');
     await page.waitForTimeout(150);
     await page.click('#mvtrip-find');
@@ -851,6 +868,7 @@ function flyby(start, horizonMs) {
   console.log('\n13. a probe from JPL Horizons');
   {
     /* the suites' offline profile answers /api with a page of its own: no server of the page's own here */
+    await tab('Craft');
     await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Probe' }).click();
     await page.waitForFunction(() => !!document.querySelector('#mvprobes-absent'), null, { timeout: 10000 });
     const absent = await text('#mvprobes-absent');
@@ -873,6 +891,7 @@ function flyby(start, horizonMs) {
     await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
     await page.waitForTimeout(400);
     await page.evaluate(T => window.__mission.clock.setStart(T + 17 * 60_000), T);
+    await tab('Craft');
     await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Probe' }).click();
     await page.waitForFunction(() => !!document.querySelector('#mvprobes'), null, { timeout: 10000 });
     const names = await page.locator('#mvprobes button').allInnerTexts();
@@ -922,6 +941,7 @@ function flyby(start, horizonMs) {
     const fb = flyby(fl.start, fl.horizonMs);
     await page.evaluate(n => { window.__mission.plan.add(n.t, n.dv); }, fb.node);
     await page.waitForTimeout(300);
+    await tab('Lagrange');
     await page.check('#mvlp-show');
     await page.waitForTimeout(500);
     let P = await pts();
@@ -1063,6 +1083,7 @@ function flyby(start, horizonMs) {
     chk('and that page leaves its address as it was opened', (await hashOf(b)) === linkA, await hashOf(b));
 
     /* a catalogue spacecraft: the link carries the element set the plan was made on, and GCAT's figures */
+    await tab('Craft', a);
     await a.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Satellite' }).click();
     await a.fill('#mvsearch', '25544');
     await a.locator('section.craft .list .row', { hasText: '25544' }).first().click();
@@ -1117,6 +1138,7 @@ function flyby(start, horizonMs) {
     const f = await openAt(srv.url('mission.html?tle=embedded#lagrange'));
     await f.waitForTimeout(1500);
     chk('the Moon page\'s #lagrange is left as it is, the points shown, until the plan changes', (await hashOf(f)) === '#lagrange' && (await f.evaluate(() => window.__mission.view.lpoints)), await hashOf(f));
+    await tab('Burns', f);
     await f.click('#mvaddnode');
     const linkF = await stable(f);
     chk('then the plan is written in its place, the points shown as they were', /^#plan=1&t=\d{8}T\d{6}Z&src=own&.*&h=10&nodes=0,0,0,0&lp=1$/.test(linkF), linkF);
@@ -1144,7 +1166,92 @@ function flyby(start, horizonMs) {
     for (const p of pages) await p.close();
   }
 
-  console.log('\n16. the page');
+  console.log('\n16. the panel: its tabs, and the plan at a glance');
+  {
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+    await page.waitForTimeout(500);
+    const tabs = () => page.evaluate(() => [...document.querySelectorAll('[role=tab]')].map(t => ({ name: t.textContent.trim(), on: t.getAttribute('aria-selected') === 'true' })));
+    const selected = () => page.evaluate(() => { const t = document.querySelector('[role=tab][aria-selected=true]'); return t ? t.textContent.trim() : null; });
+    const T0 = await tabs();
+    const panels = await page.evaluate(() => [...document.querySelectorAll('[role=tabpanel]')].map(p => ({ by: document.getElementById(p.getAttribute('aria-labelledby'))?.textContent.trim(), shown: !p.hidden })));
+    chk('the panel opens on Burns: five tabs, Burns the one selected and its panel the one shown, each panel named by its tab',
+      T0.map(t => t.name).join() === 'Burns,Craft,Target,Trip,Lagrange' && T0.filter(t => t.on).map(t => t.name).join() === 'Burns' &&
+      panels.length === 5 && panels.map(p => p.by).join() === 'Burns,Craft,Target,Trip,Lagrange' && panels.filter(p => p.shown).map(p => p.by).join() === 'Burns' &&
+      await page.locator('#mvaddnode').isVisible() && !(await page.locator('#mvpreset').isVisible()), T0.map(t => t.name + (t.on ? '*' : '')).join(' '));
+    await page.getByRole('tab', { name: 'Burns', exact: true }).focus();
+    const keyed = async k => { await page.keyboard.press(k); await page.waitForTimeout(80); return { on: await selected(), focus: await page.evaluate(() => document.activeElement.textContent.trim()) }; };
+    const k1 = await keyed('ArrowRight'), k2 = await keyed('End'), k3 = await keyed('ArrowRight'), k4 = await keyed('Home');
+    chk('the arrow keys move between the tabs (round from the last to the first), End and Home to the last and the first, the focus with them',
+      k1.on === 'Craft' && k1.focus === 'Craft' && k2.on === 'Lagrange' && k3.on === 'Burns' && k4.on === 'Burns' && k4.focus === 'Burns', JSON.stringify([k1, k2, k3, k4]));
+
+    /* the plan at a glance, against the rocket equation worked out here: the lunar probe's tank holds C ln(1500 / 600) */
+    const tank = C * Math.log(M0 / 600), fmt = x => Math.round(x).toLocaleString('en-US');
+    const glance = () => page.evaluate(() => ({ dv: document.getElementById('mvsummary-dv').textContent.replace(/\s+/g, ' ').trim(), short: !!document.getElementById('mvsummary-short'),
+      end: document.getElementById('mvsummary-end').textContent, w: parseFloat(document.querySelector('#mvsummary .meter span').style.width), red: document.querySelector('#mvsummary .meter span').classList.contains('over'),
+      craft: document.getElementById('mvsummary-craft').textContent.replace(/\s+/g, ' ').trim() }));
+    const G0 = await glance();
+    chk('with no burns: your own orbit and its craft named, none of the tank asked, and the plan flown to its end, when',
+      G0.craft === 'Your own orbit Lunar probe, bipropellant' && G0.dv === 'Δv 0 of ' + fmt(tank) + ' m/s · no burns yet' && G0.w === 0 && G0.end === 'Ends at T+10 d 00:00:00: flown to the end of the plan',
+      JSON.stringify(G0));
+    await page.click('#mvaddnode');
+    await page.fill('#mvdv-p', '1000');
+    await page.press('#mvdv-p', 'Tab');
+    await page.waitForTimeout(300);
+    const G1 = await glance();
+    chk('a burn of 1,000 m/s: the summary says it of the tank\'s ' + fmt(tank) + ', the bar its share, nothing short',
+      G1.dv === 'Δv 1,000 of ' + fmt(tank) + ' m/s · 1 burn' && !G1.short && !G1.red && Math.abs(G1.w - 1000 / tank * 100) < 0.06, JSON.stringify(G1));
+    await page.fill('#mvdv-p', '3300');
+    await page.press('#mvdv-p', 'Tab');
+    await page.waitForTimeout(300);
+    const G2 = await glance(), endWords = await page.evaluate(() => { const tr = window.__mission.plan.trajectory; return tr.ended + '@' + tr.segments[tr.segments.length - 1].t1; });
+    chk('one of 3,300 m/s, more than the tank holds: how far short in red, the bar full and red, and the end the escape the trajectory\'s last arc says',
+      G2.dv === 'Δv 3,300 of ' + fmt(tank) + ' m/s · 1 burn · ' + fmt(3300 - tank) + ' m/s short' && G2.short && G2.red && G2.w === 100 &&
+      /^escape@/.test(endWords) && /^Ends at T\+\d+ d [\d:]+: leaves the Earth’s sphere of influence; the Sun is not modelled$/.test(G2.end), `${G2.dv}; ${G2.end}`);
+    await page.click('#mvsummary-craft');
+    await page.waitForTimeout(150);
+    chk('the summary\'s craft opens the Craft tab, its mass and engine there', (await selected()) === 'Craft' && await page.locator('#mvpreset').isVisible());
+
+    /* a panel's long explanation, folded */
+    await tab('Lagrange');
+    const how = () => page.evaluate(() => { const d = document.querySelector('#mvlp details'); return { open: d.open, text: d.querySelector('.body').innerText.length }; });
+    const h0 = await how();
+    await page.click('#mvlp details summary');
+    await page.waitForTimeout(100);
+    const h1 = await how();
+    chk('a tab opens with one sentence and its controls; "How it works" is folded until it is pressed', !h0.open && h1.open && h1.text > 200 &&
+      (await page.locator('#mvlp > p.note').first().innerText()).split(/[.:]\s/).length <= 2, JSON.stringify([h0, h1]));
+
+    /* a node put in from the view, the panel on another tab: Burns opens, the node there */
+    await tab('Trip');
+    let P = await pts();
+    const pt = P.path[Math.floor(P.path.length / 3)];
+    const c = at(pt);
+    await page.mouse.click(c.x, c.y);
+    await page.waitForTimeout(300);
+    chk('a node put in by a click on the orbit, the panel on Trip: Burns opens, the new node selected', (await selected()) === 'Burns' && (await plan()).nodes.length === 2 && (await plan()).selected !== null,
+      `${await selected()}; ${(await plan()).nodes.length} nodes`);
+
+    /* a link opens the tab of what it carries */
+    /* the orbit wanted shown from the 300 km circle (with the escape above still in the plan, there is no orbit to start it from) */
+    const want = await page.evaluate(() => { const m = window.__mission; m.plan.clear(); m.target.start(); return m.target.on; });
+    await page.waitForTimeout(1800);
+    const linkW = await page.evaluate(() => location.hash);
+    /* opened as a reader opens a link sent to them: a page loaded afresh (the same address with only its fragment changed would be
+       no load at all, and this one is the address the page holds already) */
+    await page.goto('about:blank');
+    await page.goto(srv.url('mission.html?tle=embedded') + linkW, { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+    await page.waitForTimeout(400);
+    const onW = await selected();
+    await page.goto(srv.url('mission.html?tle=embedded#lagrange'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+    await page.waitForTimeout(400);
+    chk('a link opens the tab of what it carries: the orbit wanted, Target; the Moon page\'s #lagrange, Lagrange',
+      want && /&want=/.test(linkW) && !/&lp=1/.test(linkW) && onW === 'Target' && (await selected()) === 'Lagrange', `${onW}, then ${await selected()}`);
+  }
+
+  console.log('\n17. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

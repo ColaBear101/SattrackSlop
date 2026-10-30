@@ -13,6 +13,7 @@
   import { orbitSummary } from '../../lib/mission/nodes';
   import { AU } from '../../lib/mission/bodies';
   import * as W from '../../lib/text/mission/words';
+  import How from './How.svelte';
   import { n0, tplus } from './say';
 
   const DEG = 180 / Math.PI;
@@ -60,7 +61,7 @@
 
 <section class="trip" aria-labelledby="mvtrip-h">
   <h2 id="mvtrip-h">{W.TRIP}</h2>
-  <p class="note">{W.TRIP_HINT}</p>
+  <p class="note">{W.TRIP_LEAD}</p>
   {#if trip.targets.length}
     <div class="fields">
       <label class="field"><span>{W.TRIP_TO}</span>
@@ -144,6 +145,7 @@
       {/each}
     </ul>
   {/if}
+  <How><p class="note">{W.TRIP_HINT}</p></How>
 </section>
 
 <style>

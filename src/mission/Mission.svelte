@@ -1,8 +1,12 @@
 <script lang="ts">
-  /* The mission planner: a header, the map view with its clock over it, and the panel. Wide: the panel beside the view; narrow:
-     under it, and the clock under the view rather than over it, where its two rows would hide the bottom of the Earth. */
+  /* The mission planner: a header, the map view with its clock over it, and the panel: the plan at a glance and the orbit now, then
+     the plan's parts in tabs. Wide: the panel beside the view; narrow: under it, and the clock under the view rather than over it,
+     where its two rows would hide the bottom of the Earth; on a tall phone the view stays at the top of the screen as the panel
+     scrolls, so what a burn typed does is in sight. */
   import { onMount } from 'svelte';
   import ThemeToggle from '../components/shell/ThemeToggle.svelte';
+  import Tabs from '../components/ui/Tabs.svelte';
+  import PlanSummary from './components/PlanSummary.svelte';
   import MapView from './components/MapView.svelte';
   import TimeBar from './components/TimeBar.svelte';
   import CraftPanel from './components/CraftPanel.svelte';
@@ -13,6 +17,7 @@
   import FullPullPanel from './components/FullPullPanel.svelte';
   import LagrangePanel from './components/LagrangePanel.svelte';
   import { link } from './state/link.svelte';
+  import { view, type PanelTab } from './state/view.svelte';
   import * as W from '../lib/text/mission/words';
 
   /* a link's plan, before the panels are made (state/link.svelte.ts); once the page is up, the address follows the plan */
@@ -26,6 +31,9 @@
     clearTimeout(shown);
     shown = window.setTimeout(() => { copied = 'idle'; }, copied === 'copied' ? 2500 : 6000);
   }
+  /* every tab's panel is kept in the page (keepMounted): a probe's request, a trip's answers and a link's restore run whichever is shown */
+  const TABS = (['burns', 'craft', 'target', 'trip', 'lagrange'] as const).map(id => ({ id, label: W.TABS[id] }));
+
   const noteSay = $derived.by((): string => {
     const n = link.note;
     if (!n) return '';
@@ -63,15 +71,24 @@
       <div class="clock"><TimeBar /></div>
     </section>
     <aside class="panel">
+      <PlanSummary />
       <div class="readout"><OrbitReadout /></div>
-      <NodePanel />
-      <TripPanel />
-      <FullPullPanel />
-      <LagrangePanel />
-      <TargetPanel />
-      <CraftPanel />
-      <p class="model">{W.MODEL_NOTE}</p>
-      <p class="model credit">{W.IMAGERY} {W.GCAT_CREDIT}</p>
+      <div class="tabs">
+        <Tabs tabs={TABS} value={view.tab} label={W.PANEL_TABS} variant="pill" keepMounted onchange={id => { view.tab = id as PanelTab; }}>
+          {#snippet children(id)}
+            {#if id === 'burns'}<NodePanel />
+            {:else if id === 'craft'}<CraftPanel />
+            {:else if id === 'target'}<TargetPanel />
+            {:else if id === 'trip'}<TripPanel /><FullPullPanel />
+            {:else}<LagrangePanel />{/if}
+          {/snippet}
+        </Tabs>
+      </div>
+      <details class="about">
+        <summary>{W.ABOUT}</summary>
+        <p class="model">{W.MODEL_NOTE}</p>
+        <p class="model credit">{W.IMAGERY} {W.GCAT_CREDIT}</p>
+      </details>
     </aside>
   </main>
 </div>
@@ -105,16 +122,29 @@
   .view { position: relative; min-height: 0; display: grid; grid-template-rows: 1fr auto; }
   .clock { position: absolute; left: 0; right: 0; bottom: 0; }
   .panel { overflow: auto; background: var(--panel); border-left: 1px solid var(--rule); }
-  .readout { padding: var(--space-4); border-bottom: 1px solid var(--rule); }
-  .model { margin: 0; padding: var(--space-4); font-size: var(--fs-0); color: var(--muted); line-height: var(--lh-body); }
-  .credit { padding-top: 0; }
-  @media (pointer: coarse) { .copy, .note button { min-height: var(--tap); min-width: var(--tap); justify-content: center; } .back { display: inline-flex; align-items: center; min-height: var(--tap); } }
+  .readout { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--rule); }
+  /* the tab row: five short names that fit the narrowest panel, scrolling in their own box where they cannot */
+  .tabs :global([role='tablist']) { padding: var(--space-2) var(--space-3); background: var(--panel); border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
+  .tabs :global([role='tab']) { flex: none; padding: 0 var(--space-2); }
+  .about { padding: var(--space-3) var(--space-4) var(--space-4); }
+  .about summary { width: max-content; min-height: 28px; display: flex; align-items: center; font-size: var(--fs-1); color: var(--link); cursor: pointer; }
+  .model { margin: var(--space-2) 0 0; font-size: var(--fs-0); color: var(--muted); line-height: var(--lh-body); }
+  /* wide, the panel scrolls on its own: the tab row stays at its top as a tab's content scrolls under it */
+  @media (min-width: 900px) { .tabs :global([role='tablist']) { position: sticky; top: 0; z-index: 1; } }
+  @media (pointer: coarse) { .copy, .note button { min-height: var(--tap); min-width: var(--tap); justify-content: center; } .back { display: inline-flex; align-items: center; min-height: var(--tap); } .about summary { min-height: var(--tap); } }
   @media (max-width: 899px) {
     .mission { height: auto; min-height: 100dvh; }
     .body { flex: none; grid-template-columns: minmax(0, 1fr); }
-    .view { height: 58vh; min-height: 320px; }
+    /* the map a row of its own height and the clock under it as tall as its rows wrap: the view as tall as both, so a clock in
+       two rows never runs over the panel under it */
+    .view { height: auto; min-height: 0; grid-template-rows: max(240px, 46vh) auto; }
     .clock { position: static; background: var(--void); }    /* the view's own black under it, in both themes */
     .panel { border-left: 0; overflow: visible; }
+  }
+  /* a tall phone or a tablet: the view and its clock stay at the top of the screen while the panel scrolls under them (svh: the
+     screen's height with the browser's bars shown, so the view does not change size as they come and go) */
+  @media (max-width: 899px) and (min-height: 700px) {
+    .view { position: sticky; top: 0; z-index: 2; grid-template-rows: max(240px, 34svh) auto; }
   }
   @media (max-width: 559px) {
     h1 { font-size: var(--fs-3); white-space: nowrap; }

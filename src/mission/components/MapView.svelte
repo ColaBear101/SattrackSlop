@@ -48,10 +48,10 @@
       view.webgl = false;
       return;
     }
-    /* the gizmo's clicks and drags are the plan's edits */
+    /* the gizmo's clicks and drags are the plan's edits; a node put in or picked in the view opens the Burns tab, where it is edited */
     scene.setNodeEvents({
-      select: id => plan.select(id),
-      add: t => plan.add(t),
+      select: id => { plan.select(id); if (id !== null) view.tab = 'burns'; },
+      add: t => { const id = plan.add(t); view.tab = 'burns'; return id; },
       dv: id => plan.node(id)?.dv ?? null,
       setDv: (id, dv) => plan.setDv(id, dv),
       setTime: (id, t) => plan.setTime(id, t),

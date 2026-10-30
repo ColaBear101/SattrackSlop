@@ -35,6 +35,24 @@ export const linkSmall = (id: string, failed: boolean) => failed
   : `The link’s asteroid or comet, ${id}, is not among the page’s, so the plan is flown without it.`;
 export const linkLunar = (key: string) => `The link’s lunar orbiter, ${key}, is not among the page’s.`;
 
+/* ---- the panel's tabs, and the plan at a glance (PlanSummary.svelte, src/lib/mission/summary.ts) -------------------------- */
+export const PANEL_TABS = 'The plan, by its parts';
+export const TABS = { burns: 'Burns', craft: 'Craft', target: 'Target', trip: 'Trip', lagrange: 'Lagrange' } as const;
+export const SUMMARY_LABEL = 'The plan at a glance';
+export const SUMMARY_CRAFT_TITLE = 'Where the craft starts, and its mass and engine (the Craft tab)';
+/** the craft a plan starts from, as the summary names it: an orbit of the reader's own, or the spacecraft's name */
+export const SUMMARY_OWN = 'Your own orbit';
+const n0w = (x: number) => Math.round(x).toLocaleString('en-US');
+export const summaryDv = (spent: number, tank: number) => `${n0w(spent)} of ${n0w(tank)} m/s`;
+export const summaryShort = (short: number) => `${n0w(short)} m/s short`;
+export const summaryBurns = (n: number) => (n === 0 ? 'no burns yet' : n === 1 ? '1 burn' : `${n} burns`);
+/** when the plan ends and how, in the end's own words (ENDS): "Ends at T+2 d 03:12:00: enters the atmosphere (120 km)" */
+export const summaryEnd = (ends: string, when: string) => `Ends at ${when}: ${ends}`;
+export const SUMMARY_NONE = 'No plan is flown yet.';
+/** each tab's long explanation, folded under its one-sentence lead */
+export const HOW = 'How it works';
+export const ABOUT = 'About this page';
+
 /** where the two pictures come from: both ship with the page, so drawing them asks nobody for anything */
 export const IMAGERY = 'The Earth is NASA’s Blue Marble. The Moon is the LRO Wide Angle Camera’s global mosaic, 100 m a pixel ' +
   '(NASA/GSFC/Arizona State University), as NASA Moon Trek tiles it.';
@@ -200,6 +218,7 @@ export function ENDS(end: EndKind, from: Said, to?: Said | null): string {
 export const NODES = 'Manoeuvre nodes';
 export const NODES_HINT = 'Click the orbit to put a node there, then drag its handles out: the further you pull, the faster the burn ' +
   'grows. Shift, or Fine, gives a tenth of the rate. A node dragged slides along its orbit. Every figure can be typed instead.';
+export const NODES_LEAD = 'Click the orbit to put a node there, then pull its handles out to shape the burn.';
 export const LEGEND = [
   { axis: 'p', text: 'prograde ● and retrograde ○' },
   { axis: 'n', text: 'normal ● and anti-normal ○' },
@@ -270,6 +289,7 @@ export const WANTED_HINT = 'Drag the dashed orbit into the one you want, or type
   'the orbit the craft is on after the plan’s last node. Pe moves anywhere in the orbit’s plane (its distance is the height, its ' +
   'direction the line of the apsides), Ap along that line; the ring on the equator turns the node, the square tilts the orbit. ' +
   'Shift snaps heights to 10 km and angles to 1°.';
+export const WANTED_LEAD = 'Drag the dashed orbit into the one you want, or type it, and the page finds the burns that get there.';
 export const WANTED_SHOW = 'Drag the orbit you want';
 export const WANTED_HIDE = 'Hide it';
 export const WANTED_FROM_HERE = 'Start from the craft’s orbit';
@@ -347,6 +367,7 @@ export const TRIP = 'A trip to another body';
 export const TRIP_HINT = 'Pick a body and find the windows: each cell of the porkchop is a departure date and a time of flight, ' +
   'shaded by what it costs, the cheapest strongest. Choose one, put its departure into the plan, aim it at the periapsis you want there, ' +
   'and insert into orbit at it: each is a manoeuvre node like any other, to drag or type.';
+export const TRIP_LEAD = 'Find the windows to the Moon or a planet, put a departure in, then aim it and insert into orbit.';
 export const TRIP_TO = 'Go to';
 export const TRIP_FIELDS = {
   alt: { label: 'Periapsis there', unit: 'km' },
@@ -432,6 +453,7 @@ export const HORIZONS = [
 /* ---- the check with every body's pull (fullpull.ts) ------------------------------------------------------------------------------ */
 export const FULL = 'Every body’s pull';
 export const FULL_HINT = 'Patched conics, Kerbal Space Program’s model, let one body pull at a time. This flies the plan again with every body pulling at once, each as a point mass, integrated step by step (Dormand–Prince 5(4) at 10⁻¹²). Each burn is given at its instant, along the orbit the craft is on then.';
+export const FULL_LEAD = 'Fly the plan again with every body pulling at once, to see what patched conics leave out.';
 export const FULL_RUN = 'Fly it with every body’s pull';
 export const FULL_RUNNING = 'Integrating…';
 export const FULL_STALE = 'The plan has changed since: fly it again.';
@@ -484,6 +506,7 @@ export const LP = 'Lagrange points';
 export const LP_HINT = 'In the frame turning with a pair of bodies, five points where the two pulls and the frame’s own turning cancel: ' +
   'the circular restricted three-body problem’s, set at the pair’s separation now. A real orbit is not a circle, so they move in and out ' +
   'with it, and a real pair is not alone: the Sun spoils the Moon’s L4 and L5.';
+export const LP_LEAD = 'Five points where a pair’s two pulls and its turning cancel, for any body and one that goes round it.';
 export const LP_PAIR = 'Pair';
 export const pairName = (a: string, b: string): string => `${a}–${b}`;
 export const LP_SHOW = 'Show them in the view';

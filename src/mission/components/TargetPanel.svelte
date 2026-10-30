@@ -10,6 +10,7 @@
   import { dvMag } from '../../lib/mission/node';
   import { BODIES } from '../../lib/mission/bodies';
   import * as W from '../../lib/text/mission/words';
+  import How from './How.svelte';
   import { dur, n0, tplus } from './say';
 
   const DEG = 180 / Math.PI;
@@ -41,7 +42,7 @@
 
 <section class="wanted" aria-labelledby="mvwanted-h">
   <h2 id="mvwanted-h">{W.WANTED}</h2>
-  <p class="note">{W.WANTED_HINT}</p>
+  <p class="note">{W.WANTED_LEAD}</p>
   <div class="bar">
     {#if !target.on && elsewhere}
       <p class="note" id="mvwantednot">{W.WANTED_NOT_HERE(elsewhere)}</p>
@@ -110,6 +111,7 @@
       {#if target.unfit.length}<p class="note dim">{W.unfitSay(target.unfit.length)}</p>{/if}
     {/if}
   {/if}
+  <How><p class="note">{W.WANTED_HINT}</p></How>
 </section>
 
 <style>

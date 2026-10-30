@@ -4,6 +4,8 @@
 export type SkyChoice = 'earth-moon' | 'solar';
 /** a body of the sky by its id ('earth', 'moon', 'sun', 'mars', …), or the craft */
 export type Focus = string;
+/** the panel's tabs (Mission.svelte): the burns, the craft, the orbit wanted, a trip, the Lagrange points */
+export type PanelTab = 'burns' | 'craft' | 'target' | 'trip' | 'lagrange';
 
 class ViewStore {
   /** the check marks: the Sun in, and with it the planets and their moons; and the bodies left out, by id (a planet, which takes
@@ -21,6 +23,8 @@ class ViewStore {
   turning = $state(false);
   /** whether WebGL could be started */
   webgl = $state(true);
+  /** the panel's tab shown: the burns first; a link opens the tab of what it carries (state/link.svelte.ts) */
+  tab = $state<PanelTab>('burns');
 
   /** The Sun's sky, or the Earth's own: the Sun's check mark. */
   setSky(s: SkyChoice): void {

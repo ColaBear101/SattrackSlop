@@ -2,7 +2,6 @@
   /* The Lagrange points of a pair of the sky the plan is flown in (src/lib/mission/lpoints.ts): the Moon page's table, for any pair.
      The pair, whether its points are drawn in the view and whether the view turns with it (the frame they stand still in), and the
      five at the clock's instant: how far each is from the two bodies, and how it holds a craft. */
-  import { onMount } from 'svelte';
   import { view } from '../state/view.svelte';
   import { pairs } from '../state/pairs.svelte';
   import { clock } from '../state/clock.svelte';
@@ -10,15 +9,9 @@
   import { L_NAMES, lagrangeOf, pairKey, pairState, ROUTH, stabilityOf } from '../../lib/mission/lpoints';
   import { AU } from '../../lib/mission/bodies';
   import * as W from '../../lib/text/mission/words';
+  import How from './How.svelte';
   import { n0 } from './say';
 
-  let section: HTMLElement;
-  /* the Earth–Moon page's own address sends the reader here (public/moon.html, to #lagrange): the points shown in the view (the
-     link's store does that, state/link.svelte.ts), and on a wide screen the panel beside it scrolled to them (on a narrow one the
-     view comes first, as the Moon page's did) */
-  onMount(() => {
-    if (location.hash === '#lagrange' && matchMedia('(min-width: 900px)').matches) section.scrollIntoView({ block: 'nearest' });
-  });
 
   const nameOf = (id: string): string => pairs.sky?.bodies[id]?.name ?? id;
   /* the pairs in the order of their bodies: each about the Sun, and its own moons after it */
@@ -45,9 +38,9 @@
   };
 </script>
 
-<section class="lp" id="mvlp" aria-labelledby="mvlp-h" bind:this={section}>
+<section class="lp" id="mvlp" aria-labelledby="mvlp-h">
   <h2 id="mvlp-h">{W.LP}</h2>
-  <p class="note">{W.LP_HINT}</p>
+  <p class="note">{W.LP_LEAD}</p>
   {#if !now}
     <p class="note dim" id="mvlp-none">{W.LP_NONE}</p>
   {:else}
@@ -79,6 +72,7 @@
       {' ' + W.lpRouth(muSay(now.lp.mu), now.lp.mu < ROUTH)}</p>
     {#if W.LP_USED[pairKey(now.p)]}<p class="note dim" id="mvlp-used">{W.LP_USED[pairKey(now.p)]}</p>{/if}
   {/if}
+  <How><p class="note">{W.LP_HINT}</p></How>
 </section>
 
 <style>

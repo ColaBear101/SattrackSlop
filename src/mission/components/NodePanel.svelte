@@ -9,6 +9,7 @@
   import { orbitSummary, type QuickKind, type QuickRefusal } from '../../lib/mission/nodes';
   import * as W from '../../lib/text/mission/words';
   import { HANDLE_COLORS as COLORS } from './palette';
+  import How from './How.svelte';
   import { dur, endSay, km, n0, tplus as tp, utc } from './say';
 
   const KINDS: QuickKind[] = ['circularize-apo', 'circularize-peri', 'apo-to', 'peri-to', 'equator', 'moon-plane'];
@@ -48,7 +49,7 @@
 
 <section class="nodes" aria-labelledby="mvnodes-h">
   <h2 id="mvnodes-h">{W.NODES}</h2>
-  <p class="note">{W.NODES_HINT}</p>
+  <p class="note">{W.NODES_LEAD}</p>
   <ul class="legend">
     {#each W.LEGEND as l (l.axis)}<li><span class="sw" style:background={COLORS[l.axis]}></span>{l.text}</li>{/each}
   </ul>
@@ -127,7 +128,7 @@
   <p class="note">{W.QUICK_NOTE}</p>
   <div class="quick">
     {#each KINDS as k (k)}
-      <div class="q">
+      <div class="q" class:wide={k === 'apo-to' || k === 'peri-to'}>
         <button type="button" id={'mvq-' + k} title={k === 'equator' || k === 'moon-plane' ? W.QUICK_TITLES[k] : undefined} onclick={() => quick(k)}>{W.QUICK_KINDS[k]}</button>
         {#if k === 'apo-to'}<input type="number" min="0" step="10" bind:value={apH} aria-label={W.QUICK_KINDS[k] + ', km'} /><span class="u">km</span>{/if}
         {#if k === 'peri-to'}<input type="number" min="0" step="10" bind:value={peH} aria-label={W.QUICK_KINDS[k] + ', km'} /><span class="u">km</span>{/if}
@@ -135,6 +136,7 @@
     {/each}
   </div>
   <p class="note bad" aria-live="polite" id="mvquickmsg">{refusal ? W.QUICK_REFUSED[refusal] : ''}</p>
+  <How><p class="note">{W.NODES_HINT}</p></How>
 </section>
 
 <style>
@@ -166,8 +168,12 @@
   .sums { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin: 0; }
   dt { font-size: var(--fs-0); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-family: var(--font-mono); }
   dd { margin: 2px 0 0; font-size: var(--fs-1); }
-  .quick { display: grid; gap: var(--space-2); }
-  .q { display: flex; align-items: center; gap: var(--space-2); }
+  /* two by two; the two that take a height have a row each, their field beside them */
+  .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .q { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+  .q > button { flex: 1; min-width: 0; }
+  .q.wide { grid-column: 1 / -1; }
+  .q.wide > button { flex: none; }
   .q input { width: 96px; font: inherit; font-size: var(--fs-1); font-family: var(--font-mono); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-1); padding: 2px 6px; min-height: 32px; }
   .u { font-size: var(--fs-0); color: var(--muted); }
   @media (pointer: coarse) { button, .row, .check, .field input, .q input { min-height: var(--tap); } }

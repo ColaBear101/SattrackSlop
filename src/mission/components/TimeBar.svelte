@@ -19,7 +19,11 @@
     {#if clock.playing}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 2h2v8H3zM7 2h2v8H7z" fill="currentColor"/></svg>
     {:else}<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 2l7 4-7 4z" fill="currentColor"/></svg>{/if}
   </button>
-  <Segmented options={WARPS} value={clock.rate} label={W.WARP} tone="space" size="sm" onchange={v => clock.setRate(v as Rate)} />
+  <span class="warps"><Segmented options={WARPS} value={clock.rate} label={W.WARP} tone="space" size="sm" onchange={v => clock.setRate(v as Rate)} /></span>
+  <!-- on a phone the eight rates as a list: as buttons they are wider than the screen -->
+  <select class="warp" id="mvwarp" aria-label={W.WARP} value={clock.rate} onchange={e => clock.setRate(parseFloat((e.currentTarget as HTMLSelectElement).value) as Rate)}>
+    {#each WARPS as w (w.value)}<option value={w.value}>{w.label}</option>{/each}
+  </select>
   <output class="when mono" id="mvtime">{iso(clock.now)}</output>
   <input class="scrub" id="mvscrub" type="range" min={clock.start} max={end} step="1000" value={Math.min(clock.now, end)} aria-label={W.SCRUB}
     oninput={e => clock.seek(parseFloat((e.currentTarget as HTMLInputElement).value))} />
@@ -41,14 +45,16 @@
   }
   .now { padding: 0 var(--space-3); }
   .play:hover, .now:hover { background: rgba(180, 200, 212, .16); }
-  .horizon {
+  .horizon, .warp {
     min-height: 32px; padding: 0 var(--space-2); border: 1px solid rgba(180, 200, 212, .28); border-radius: var(--r-2);
     background: rgba(10, 16, 20, .72); color: #DCE8EE; font: inherit; font-size: var(--fs-1); cursor: pointer;
   }
+  .warp { display: none; }
+  @media (max-width: 479px) { .warps { display: none; } .warp { display: inline-block; } }
   .when { font-size: var(--fs-1); min-width: 17ch; }
   /* small to start with (and no wider minimum, which a range input has, about 129 px), so the time, the scrubber and Now share
      a row on a phone */
   .scrub { flex: 1 1 64px; min-width: 0; accent-color: #17A3CC; }
   .mono { font-family: var(--font-mono); }
-  @media (pointer: coarse) { .play, .now, .horizon { min-width: var(--tap); min-height: var(--tap); } }
+  @media (pointer: coarse) { .play, .now, .horizon, .warp { min-width: var(--tap); min-height: var(--tap); } }
 </style>

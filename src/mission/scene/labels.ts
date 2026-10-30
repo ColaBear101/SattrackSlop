@@ -59,7 +59,7 @@ export class Labels {
       const x = (this.#v.x + 1) / 2 * w, y = (1 - this.#v.y) / 2 * h;
       /* a label runs to the right of its point; one that would run past the view's right edge goes to its left (MapView's .flip):
          a planet's name by the right edge, among the planets, as a node's */
-      const flip = x + GAP + widthOf(it.el.textContent ?? '') > w;
+      const flip = x + GAP + widthOf(it.el.textContent ?? '', it.kind) > w;
       if (it.el.classList.contains('flip') !== flip) it.el.classList.toggle('flip', flip);
       it.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` + (flip ? ' translateX(-100%)' : '');
     }
@@ -67,8 +67,9 @@ export class Labels {
 }
 
 /** a label's width from its text, without asking the page for a layout: MapView's .mlabel is 12 px IBM Plex Mono (0.6 em a
- *  character) with 5 px of padding each side, set 8 px (a node's 10) right of its point */
-const widthOf = (text: string): number => text.length * 7.2 + 10;
+ *  character) with 5 px of padding each side, set 8 px (a node's 10) right of its point; a body's name and the Moon on arrival are
+ *  IBM Plex Sans, a body's at 600, whose capitals run wider: 8 px a character holds them ("Moon" is 40 px, not the mono's 39) */
+const widthOf = (text: string, kind: LabelKind): number => text.length * (kind === 'body' || kind === 'ghost' ? 8 : 7.2) + 10;
 const GAP = 10;
 
 const ORIGIN = new T.Vector3();

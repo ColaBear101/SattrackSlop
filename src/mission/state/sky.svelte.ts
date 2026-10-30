@@ -94,15 +94,20 @@ class SolarStore {
     this.#loadMoons().then(t => { this.moonList = t.moons; }, () => { /* the list shows the planets alone */ });
   }
 
-  /** The asteroids and comets, fetched once; one that did not come is asked for again at the next call. */
-  loadSmall(): void {
-    if (this.small || this.smallStatus === 'loading') return;
-    this.smallStatus = 'loading';
-    bytes(smallUrl).then(b => {
-      this.small = smallBodies(JSON.parse(new TextDecoder().decode(b)) as SmallTable);
-      this.smallStatus = 'ready';
-    }, () => { this.smallStatus = 'failed'; });
+  /** The asteroids and comets, fetched once (null: they did not come; they are asked for again at the next call). */
+  loadSmall(): Promise<SmallBody[] | null> {
+    if (this.small) return Promise.resolve(this.small);
+    if (!this.#smallLoading) {
+      this.smallStatus = 'loading';
+      this.#smallLoading = bytes(smallUrl).then(b => {
+        this.small = smallBodies(JSON.parse(new TextDecoder().decode(b)) as SmallTable);
+        this.smallStatus = 'ready';
+        return this.small;
+      }, () => { this.smallStatus = 'failed'; this.#smallLoading = null; return null; });
+    }
+    return this.#smallLoading;
   }
+  #smallLoading: Promise<SmallBody[] | null> | null = null;
 
   /** Put a small body in the sky (in place of the one picked before), and the plan is flown in the sky built with it. Before the
    *  planets are here it is kept, and the sky is built with it when they come. */

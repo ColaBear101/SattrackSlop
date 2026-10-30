@@ -43,7 +43,7 @@
 </script>
 
 <section class="readout" aria-labelledby="mvorbit-h">
-  <h3 id="mvorbit-h">{W.ORBIT}</h3>
+  <h2 id="mvorbit-h">{W.ORBIT}</h2>
   {#if now}
     <dl>
       <div><dt>{W.READ.around}</dt><dd>{now.name}</dd></div>
@@ -58,7 +58,7 @@
 </section>
 
 <style>
-  h3 { margin: 0 0 var(--space-2); font: 600 var(--fs-2)/1.3 var(--font-head); }
+  h2 { margin: 0 0 var(--space-2); font: 600 var(--fs-2)/1.3 var(--font-head); }
   dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2) var(--space-3); margin: 0; }
   dt { font-size: var(--fs-0); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-family: var(--font-mono); }
   dd { margin: 2px 0 0; font-size: var(--fs-2); }

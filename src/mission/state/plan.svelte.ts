@@ -90,6 +90,11 @@ class PlanStore {
     if (this.selected === id) this.selected = null;
   }
   clear(): void { this.nodes = []; this.selected = null; }
+  /** the nodes a link carries, in place of the plan's, in their order, none selected */
+  load(nodes: readonly PlanNode[]): void {
+    this.nodes = nodes.map(n => ({ id: this.#next++, t: n.t, dv: { p: n.dv.p, n: n.dv.n, r: n.dv.r } }));
+    this.selected = null;
+  }
   select(id: number | null): void { this.selected = id; }
   setDv(id: number, dv: Dv): void {
     this.nodes = this.nodes.map(n => n.id === id ? { ...n, dv: { p: dv.p, n: dv.n, r: dv.r } } : n);

@@ -2,6 +2,7 @@
   /* The craft: where it starts (a catalogue spacecraft, an orbit of the reader's own with sliders to drag, an orbit designed in
      the console's planner, a lunar orbiter, a probe's state from JPL Horizons), and its mass and engine. Every slider has a number
      box beside it for an exact figure. */
+  import { untrack } from 'svelte';
   import Segmented from '../../components/ui/Segmented.svelte';
   import { craft, DEFAULT_OWN, SAT, type Source } from '../state/craft.svelte';
   import { catalogue, type LunarCraft } from '../state/catalogue.svelte';
@@ -24,14 +25,28 @@
 
   const KINDS = (['catalogue', 'own', 'designed', 'lunar', 'probe'] as const).map(k => ({ value: k, label: W.SOURCES[k] }));
 
-  function pickKind(k: Kind) {
-    kind = k;
+  /** a kind's list, made ready: the catalogue, the lunar orbiters, this browser's designed orbits, whether the server has probes */
+  function ready(k: Kind) {
     if (k === 'catalogue') void catalogue.ensure();
     if (k === 'lunar') void catalogue.ensureLunar();
-    if (k === 'designed') void loadDesigned();
+    if (k === 'designed' && designed === null && !designedFailed) void loadDesigned();
     if (k === 'probe') probes.check();
+  }
+  function pickKind(k: Kind) {
+    kind = k;
+    ready(k);
     if (k === 'own' && craft.source.kind !== 'own') { craft.source = { kind: 'own', orbit: { ...DEFAULT_OWN } }; craft.forgetKnown(); }
   }
+  /* a craft put in from elsewhere (a link opened, or typed into the address) is shown under its own kind, its list made ready;
+     a change within a kind (a probe's state come) leaves the kind the reader is looking at alone */
+  let shownKind = craft.source.kind;
+  ready(shownKind);
+  $effect(() => {
+    const k = craft.source.kind;
+    if (k === shownKind) return;
+    shownKind = k;
+    untrack(() => { kind = k; ready(k); });
+  });
 
   async function pickSat(e: CatalogueEntry) {
     craft.source = { kind: 'catalogue', satnum: e.satnum, name: e.name, l1: e.l1, l2: e.l2, live: false };
@@ -127,7 +142,11 @@
 
 <section class="craft" aria-labelledby="mvcraft-h">
   <h2 id="mvcraft-h">{W.CRAFT}</h2>
-  <Segmented options={KINDS} value={kind} label={W.SOURCE_LABEL} size="sm" onchange={v => pickKind(v as Kind)} />
+  <span class="kinds"><Segmented options={KINDS} value={kind} label={W.SOURCE_LABEL} size="sm" onchange={v => pickKind(v as Kind)} /></span>
+  <!-- on the smallest phones the five kinds as a list: as buttons they are wider than the panel -->
+  <select class="kind" id="mvkind" aria-label={W.SOURCE_LABEL} value={kind} onchange={e => pickKind((e.currentTarget as HTMLSelectElement).value as Kind)}>
+    {#each KINDS as k (k.value)}<option value={k.value}>{k.label}</option>{/each}
+  </select>
 
   {#if kind === 'catalogue'}
     <label class="field wide"><span>{W.SEARCH_LABEL}</span>
@@ -147,7 +166,7 @@
     {/if}
     {#if craft.source.kind === 'catalogue'}
       <p class="picked"><b>{craft.source.name}</b> <span class="mono dim">{craft.source.satnum}</span></p>
-      {#if info.start && info.epoch !== null}<p class="note">{W.fromSgp4(iso(info.epoch), craft.source.live)}</p>
+      {#if info.start && info.epoch !== null}<p class="note" id="mvsgp4">{W.fromSgp4(iso(info.epoch), craft.source.live, craft.source.linked)}</p>
       {:else if !info.start}<p class="note bad">{W.SGP4_REFUSED}</p>{/if}
     {/if}
   {:else if kind === 'own' && own}
@@ -174,6 +193,10 @@
     {#if !info.start}<p class="note bad">{W.OWN_BAD}</p>{/if}
     <p class="note">{W.OWN_NOTE}</p>
   {:else if kind === 'designed'}
+    {#if craft.source.kind === 'designed' && craft.source.cid === ''}
+      <p class="picked" id="mvdesigned-linked"><b>{craft.source.name}</b></p>
+      {#if info.start && info.epoch !== null}<p class="note">{W.DESIGNED_LINKED} (epoch {iso(info.epoch)})</p>{:else}<p class="note bad">{W.SGP4_REFUSED}</p>{/if}
+    {/if}
     {#if designedFailed}<p class="note bad">{W.SEARCH_FAILED}</p>
     {:else if designed === null}<p class="note">{W.SEARCH_LOADING}</p>
     {:else if !designed.length}<p class="note">{W.DESIGNED_NONE}</p>
@@ -251,9 +274,13 @@
   section { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--rule); }
   h2, h3 { margin: 0; font: 600 var(--fs-3)/1.25 var(--font-head); }
   h3 { font-size: var(--fs-2); }
-  .field { display: grid; gap: 2px; font-size: var(--fs-0); color: var(--muted); }
+  .field { display: grid; gap: 2px; min-width: 0; font-size: var(--fs-0); color: var(--muted); }
   .field input, .field select { font: inherit; font-size: var(--fs-2); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-1); padding: 4px 6px; min-height: 32px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  /* the figures two by two, each box as wide as its column, so a 320 px phone's panel holds them */
+  .grid .field input { width: 100%; min-width: 0; box-sizing: border-box; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .kind { display: none; justify-self: start; font: inherit; font-size: var(--fs-1); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-1); padding: 4px 6px; min-height: 32px; }
+  @media (max-width: 419px) { .kinds { display: none; } .kind { display: block; } }
   .list { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; border: 1px solid var(--rule); border-radius: var(--r-1); }
   .row { display: flex; justify-content: space-between; gap: var(--space-2); width: 100%; min-height: 32px; padding: 4px 8px; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--fs-1); text-align: left; cursor: pointer; }
   .row:hover { background: var(--hover); }
@@ -263,7 +290,7 @@
   .slider input[type='range'] { grid-area: r; width: 100%; accent-color: var(--track); }
   .slider .n { grid-area: n; font: inherit; font-size: var(--fs-1); font-family: var(--font-mono); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-1); padding: 2px 4px; min-height: 28px; width: 100%; }
   .slider .u { grid-area: u; font-size: var(--fs-0); color: var(--muted); }
-  .sums { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin: 0; }
+  .sums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
   dt { font-size: var(--fs-0); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-family: var(--font-mono); }
   dd { margin: 2px 0 0; font-size: var(--fs-2); }
   .note { margin: 0; font-size: var(--fs-1); color: var(--ink2); line-height: var(--lh-body); }
@@ -272,5 +299,5 @@
   .mono { font-family: var(--font-mono); }
   .picked { margin: 0; font-size: var(--fs-2); }
   .known { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-left: 2px solid var(--track); }
-  @media (pointer: coarse) { .row, .field input, .field select { min-height: var(--tap); } .slider .n { min-height: var(--tap); } }
+  @media (pointer: coarse) { .row, .kind, .field input, .field select { min-height: var(--tap); } .slider .n { min-height: var(--tap); } }
 </style>

@@ -109,7 +109,8 @@
 </div>
 
 <style>
-  .chop { display: grid; gap: 2px; }
+  /* one column as wide as the panel: the canvas takes its width from the plot (the ResizeObserver), so it must not widen it */
+  .chop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .plot { position: relative; padding-left: 44px; }
   canvas { display: block; border: 1px solid var(--rule); border-radius: var(--r-1); cursor: crosshair; touch-action: none; }
   canvas:focus-visible { outline: 2px solid var(--focus, var(--sel-bg)); outline-offset: 2px; }
@@ -119,6 +120,8 @@
   .ylab.name { top: 50%; transform: translateY(-50%); font-family: var(--font-sans); white-space: normal; line-height: 1.2; }
   .xaxis { display: flex; justify-content: space-between; gap: var(--space-2); padding-left: 44px; font: var(--fs-0)/1.3 var(--font-mono); color: var(--muted); white-space: nowrap; }
   .xaxis .name { font-family: var(--font-sans); }
+  /* on a phone the two dates on a row and the axis's name under them */
+  @media (max-width: 479px) { .xaxis { flex-wrap: wrap; row-gap: 0; } .xaxis .name { order: 3; flex-basis: 100%; text-align: center; } }
   .tip {
     position: absolute; z-index: 2; transform: translate(12px, -50%); max-width: 220px; padding: 4px 8px; border: 1px solid var(--rule);
     border-radius: var(--r-1); background: var(--panel); color: var(--ink); font: var(--fs-0)/1.35 var(--font-mono); white-space: pre-line; pointer-events: none;

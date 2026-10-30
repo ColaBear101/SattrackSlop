@@ -85,7 +85,7 @@ A Maidenhead grid square (such as OK03gs) typed where a place name goes is resol
 
 What the page keeps, it keeps in your browser and nowhere else: the site you saved and your last few places, your theme, tab and globe surface, the AR view's settings, the pass list's filter, the spacecraft you watch, the orbits you designed, and the element sets and decay histories it fetched (each is used for a few hours, and kept until it is fetched again or forgotten). *Forget what this page stored*, at the foot of the page, removes all of it: the first press says what will go, the second removes it and reloads the page.
 
-The mission planner (`/mission.html`) asks for one thing: the current element set of the catalogue spacecraft you start a craft from, the console's own request through the same cache and the same three hours. It stores nothing of its own; it reads, and never changes, the orbits you designed in the console, and it loads the lunar orbiters' element sets from the lunar track console's own file. Its two pictures, the Blue Marble and the Moon (the LRO Wide Angle Camera's global mosaic, baked once from NASA Moon Trek), are files of its own.
+The mission planner (`/mission.html`) asks anyone else for one thing: the current element set of the catalogue spacecraft you start a craft from, the console's own request through the same cache and the same three hours. A probe's state comes from the page's own server, which asks JPL Horizons for it: Horizons sees the server, not you. The planner stores nothing of its own. Your plan is kept in the page's address, after the `#`, which your browser keeps in its history as it keeps any address and never sends to a server; a link you copy carries the plan, and an orbit you designed in it as its element set and name, to whoever you send it to. It reads, and never changes, the orbits you designed in the console, and it loads the lunar orbiters' element sets from the lunar track console's own file. Its two pictures, the Blue Marble and the Moon (the LRO Wide Angle Camera's global mosaic, baked once from NASA Moon Trek), are files of its own.
 
 The camera, motion sensors and your location are used only when you tap the button that needs them, and the page sends none of them anywhere. The camera's picture has one way out, and it is yours to use: *Snap*, in the AR and radar views, draws what the screen shows (the camera's picture, where there is one, with the sky and the radar) into one image, with a caption that carries the place's name and coordinates and the time, and hands it to your phone's share sheet or downloads it. The page sends that image nowhere; where it goes from the share sheet is your choice.
 
@@ -2438,7 +2438,8 @@ thrust (a real spacecraft's own, where GCAT has them), and the page draws its pa
 handles or typed, and each says what its burn costs; or the orbit wanted is dragged into shape, and the page finds the burns that
 reach it. A trip to the Moon, a planet or one of their moons is planned from a porkchop of its windows, and the plan can be flown
 again with every body's pull. The Earth–Moon page is folded in: the Lagrange points of any pair of bodies, and the frame turning
-with the pair (`CHANGES-FROM-LEGACY.md`, L69 and L70).
+with the pair (`CHANGES-FROM-LEGACY.md`, L69 and L70). The address carries the plan as it is edited, so a bookmark, a reload or a
+link sent to someone opens the same plan.
 
 ##### A page beside the console, not in it
 
@@ -3055,6 +3056,32 @@ moves to another hour.
 `serve.test.ts` asks it through the Node adapter, and the browser suite works the panel both ways,
 without the server and with it.
 
+##### The plan in the link
+
+The address carries the plan (`src/lib/mission/link.ts`, `src/mission/state/link.svelte.ts`). Once the plan changes, the page
+writes it into the address's fragment, so a bookmark, a reload or a link sent to someone opens the same plan. A browser never sends
+the fragment to a server: the plan goes no further than the reader and whoever they send the link to.
+- **What it holds:** the plan's start; the craft (an orbit of the reader's own; a catalogue spacecraft or an orbit designed in the
+  console's planner, each with the element set the plan was made on, since the catalogue's next set, or the designer's browser, is
+  not that one; a lunar orbiter or a probe by its name); its mass and engine and the preset they came from; every node; the
+  horizon; the check marks and the asteroid or comet in the sky; the orbit wanted and the transfer chosen; and the view's focus
+  and Lagrange pair, shown and turning. A plain plan is a short line:
+  `#plan=1&t=20261030T120000Z&src=own&orbit=earth,300,300,28.5,0,0,0&craft=probe&mass=600,900,315,440&h=10`.
+- **Exact.** Every number is the shortest decimal that reads back as the same double, −0 kept, so the plan read back is the plan
+  written and flies the same trajectory to the last digit. A node's instant is milliseconds after the start, which comes back
+  exactly for two instants within a factor of two of each other (Sterbenz); one that would not is written whole, after an @.
+- **Read strictly.** A value the page could not fly refuses the link (a date that is none, an element set whose checksum fails, a
+  horizon the page does not offer, an asteroid in the Earth and Moon's sky), and a note over the page names the part. The page
+  then starts as it always does, or, for a link typed into the address of the open page, keeps the plan it has. A link from a
+  newer planner is refused as such; a setting of the view it cannot read is dropped alone.
+- **Written gently.** With `history.replaceState`, so the history gains no entry and Back leaves the page as it always did; once
+  the plan has been still for 0.3 s, and never more than once a second (Safari refuses a page more than a hundred address changes in
+  thirty seconds, and a held handle changes the plan every frame); and never for the plan the address holds already, so a page
+  opened plain stays plain, a link opened stays as it was, and the Moon page's `#lagrange` stays until the plan changes. What a
+  link names that comes later (the asteroids and comets, GCAT's table) holds the address as it is until it is here.
+- **Copy link**, in the header, writes the plan to the address at once and copies it; where the clipboard refuses, the page says
+  to copy the address instead.
+
 ##### What patched conics cost, measured
 
 KSP's model is a model. `verification/suites/verify-mission.js` flies the same trips again with a numerical integration of the
@@ -3118,7 +3145,7 @@ flight says where it stopped.
 
 ##### What is checked
 
-`tests/mission/` (196 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (205 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -3174,14 +3201,24 @@ flight says where it stopped.
   - a porkchop about Saturn priced on Saturn's GM and Titan's;
   - the bodies the check marks leave out: a planet with its moons, a moon by itself, the Moon, never the Earth; a planet with none
     of its moons its system's barycentre again; and the Earth alone flown as the Earth and Moon's sky until the Moon's sphere;
+  - the four too small to patch drawn and never searched for;
+  - a craft about Saturn, sent at Titan, entering its sphere.
 - **The Lagrange points** (`tests/mission/lpoints.test.ts`): the Earth and Moon's the Moon page's `lagrange()` to the bit; the
   classic numbers at the mean separation; each point where the potential's gradient vanishes, in a tilted, eccentric pair; how each
   holds a craft against the linearised problem's roots, and Routh's limit, Pluto and Charon over it; the Sun and Earth's 1.5
   million km and 23 days; the pairs a sky holds, each secondary's system at its barycentre (DE440's Earth–Moon barycentre,
   Jupiter's, Saturn's and Pluto's); and the plan in the turning frame, its distances from both bodies the ones flown, its points
-  three degrees of anomaly and two of the frame's turn apart, a closed orbit followed through every turn, and its budget kept;
-  - the four too small to patch drawn and never searched for;
-  - a craft about Saturn, sent at Titan, entering its sphere.
+  three degrees of anomaly and two of the frame's turn apart, a closed orbit followed through every turn, and its budget kept.
+- **The plan in a link** (`tests/mission/link.test.ts`):
+  - 3,000 seeded plans of every kind of start, their numbers' bits drawn at random, read back as the plans written, bit for bit
+    (−0 among them), and written as the same text again;
+  - a plain plan a short line of its own; nothing in a link that a fragment, or a Markdown link round it, chokes on; every
+    spacecraft of the catalogue carried by its own element set and name; a plan read back flying the trajectory it flew;
+  - a node's instant exact as milliseconds from the plan's start, or whole after an @ where that would not come back;
+  - no plan read from another fragment (the Moon page's #lagrange among them); a link refused part by part where it holds what
+    the page could not fly, and one from a newer planner as such; a setting of the view it cannot read dropped alone;
+  - the address written once the plan is still and never more than once a second: once for a handle held two seconds, a change
+    taken back not at all, and never for the link the page was opened with.
 - **The small bodies** (`tests/mission/small.test.ts`):
   - held to their record, its rule and its counts, with Pluto left to DE440;
   - the four flown within their recorded misses of Horizons;
@@ -3211,8 +3248,8 @@ flight says where it stopped.
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (119 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
-  view among the planets, a trip to another body and the Lagrange points as a reader would:
+  In a browser, `verify-mission-ui.js` (135 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  view among the planets, a trip to another body, the Lagrange points and the plan in the link as a reader would:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
   - nodes added, typed, held by their handles, put on the orbit by a click and slid along it;
@@ -3266,7 +3303,32 @@ flight says where it stopped.
     - without the page's own server there is none to pick, and the panel says why;
     - with it, the eight listed, and Juno asked for the hour the plan starts in and flown about Jupiter on its 33-day orbit;
     - not flown in the Earth and Moon's sky;
+  - the plan in the link:
+    - a page opened plain left plain, and the plan written to its address once it changes, with no entry added to the history;
+    - that link opened in a page of its own: the same start, nodes, horizon, orbit wanted and view, flown to the same trajectory to
+      the last digit, the address left as it was opened;
+    - a catalogue spacecraft's link starting the craft from the element set it carries, and saying so; among the planets with 433
+      Eros, the decades and the asteroid fetched, the view on it, and the address not written while they come;
+    - a link that cannot be read, opened or typed into the address, leaving the page as it was and saying which part; a newer
+      planner's said so; a plan's link typed into the address of an open page opened there with no reload;
+    - the Moon page's #lagrange left as it is until the plan changes; a handle held two seconds written once, after it is let go;
+      Copy link putting the link on the clipboard, and saying to copy the address where the clipboard refuses;
   - nothing fetched from anyone else.
+
+  `verify-mission-layout.js` (`npm run mission-layout`, run.js's stage `mission-layout`, alone) asks the console's layout suite's
+  questions of the planner (lib/layout-probe.js's sweeps) at ten sizes
+  from 1440 x 900 to 320 x 568, in light and dark, in ten states (a node, the orbit wanted, the Lagrange points turning, a
+  porkchop, the catalogue searched, the note on a link, the list of bodies, the planets, the search box's list): nothing scrolls
+  sideways, every control is reached and none overlaps another, no text is under 12 px or cut off, every control on a touch screen
+  is 44 px or 24 px with 8 px clear, the header is one row and the view no sliver, and from 900 px the view and the panel share a
+  screen. It found, and the page was changed for: the clock's eight rates and the craft's five kinds wider than a phone (a list
+  there now), the mass figures two by two wider than a 320 px panel, the porkchop taking its width from a box it widened itself,
+  three kinds of control under a finger's size, a body's name not turned back at the view's edge, and the Lagrange points framed by
+  their distance from the centre, which left L2 at a phone view's edge (each now framed inside the view's middle four fifths, by
+  its own depth). `axe-mission.js` (`npm run mission-axe`, the stage `mission-axe`, strict) runs axe-core's rules at five
+  viewports in both schemes in the same states: none fails. It found
+  the panel's headings starting at h3 under the page's h1, and the map view marked an image with its controls inside it, which
+  hid them from a screen reader.
 - **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
   orientation measured at the bake) and to its credit on the page.
@@ -3294,7 +3356,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 171 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 183 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -3345,9 +3407,13 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
 - in the Lagrange points: L5 put where L4 is, the collinear points reckoned from the barycentre, the barycentre on the far side,
   the quartic's middle sign turned, Routh's limit widened, the triangular rate from the imaginary part, a secondary weighed without
   its moons, the Moon's place added unturned; and in the turning frame, every point turned at the plan's start, an ellipse's end
-  anomaly by its share of the period, the time steps left out, and the sky's root listed as a pair.
+  anomaly by its share of the period, the time steps left out, and the sky's root listed as a pair;
+- in the link: −0 written as 0, a node's instant always as an offset, an element set read without its checksums, a newer link read
+  as this one's, the 30th of February taken, the Earth left out by name, an asteroid in the Earth and Moon's sky, a horizon the
+  page does not offer, the default focus written into every link; and the address written as soon as the plan is still however
+  soon after the last, while a handle is still held, or over the link the page was opened with.
 
-Each of the 170 is caught by a named test or suite check, in 27.2 minutes in all (on a machine shared with other work). The one
+Each of the 182 is caught by a named test or suite check, in 55.3 minutes in all (on a machine shared with other work). The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

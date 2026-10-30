@@ -7,7 +7,8 @@
  * drawn where it is an AU out, ×10M), a trip to another body, the one search box (a moon, a comet and an asteroid found and picked,
  * and a trip to the asteroid), a probe from JPL Horizons (absent without the page's own server; with it, Juno's state as Horizons
  * gave it, flown about Jupiter), the Lagrange points of a pair and the view turning with it (the Earth and Moon's, and the Sun and
- * Earth's among the planets), and nothing fetched from anyone. The figures it reads off the page are worked
+ * Earth's among the planets), the plan in the link (written to the address as it changes, opened in a page of its own as the same
+ * plan to the bit, refused where it cannot be read, Copy link), and nothing fetched from anyone. The figures it reads off the page are worked
  * out here apart from the planner (vis-viva, the rocket equation, Hohmann's two burns).
  *
  * The handles are held for real, with the mouse. How much a held handle adds depends on how many frames it is held for, so what is
@@ -988,7 +989,162 @@ function flyby(start, horizonMs) {
     await mark('sun', false);
   }
 
-  console.log('\n15. the page');
+  console.log('\n15. the plan in the link');
+  {
+    /* each link opened in a page of its own, as a reader sent it would open it */
+    const pages = [];
+    const openAt = async url => {
+      const p = await ctx.newPage();
+      p.on('pageerror', e => errs.push('[link] ' + String(e)));
+      p.on('console', m => { if (m.type() === 'error' && !(/^\/api\//.test(new URL(m.location().url || 'about:blank', 'http://x').pathname) && /status of 503/.test(m.text()))) errs.push('[link] console: ' + m.text()); });
+      p.on('request', r => { const u = new URL(r.url()); if (/^https?:$/.test(u.protocol) && u.origin !== srv.origin) away.add(u.hostname); });
+      await p.goto(url, { waitUntil: 'load' });
+      await p.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+      await p.waitForTimeout(600);
+      pages.push(p);
+      return p;
+    };
+    const BASE = srv.url('mission.html?tle=embedded');
+    const hashOf = p => p.evaluate(() => location.hash);
+    /* the address once the plan has been still long enough for it to be written, and stays so */
+    const stable = async p => {
+      let h = await hashOf(p);
+      for (let k = 0; k < 8; k++) { await p.waitForTimeout(1400); const g = await hashOf(p); if (g === h) return g; h = g; }
+      return h;
+    };
+    /* the plan as a page holds it, every number as the shortest decimal that is it (−0 kept) */
+    const state = p => p.evaluate(() => {
+      const m = window.__mission, tr = m.plan.trajectory, s = x => (Object.is(x, -0) ? '-0' : String(x));
+      return { flown: tr ? JSON.stringify(tr.segments) : null, nodes: m.plan.nodes.map(n => [n.t, n.dv.p, n.dv.n, n.dv.r].map(s).join(',')),
+        h: m.plan.horizonDays, start: m.clock.start, focus: m.view.focus, lp: m.view.lpoints, pair: m.view.pair,
+        want: m.target.on && m.target.wanted ? JSON.stringify(m.target.wanted) + m.target.chosen : null, src: { ...m.craft.source, sets: undefined }, mass: JSON.stringify(m.craft.mass), preset: m.craft.preset };
+    });
+    /* hold the selected node's prograde handle out `pull` px for `ms`, the mouse moved there in eight steps */
+    const holdOn = async (p, pull, ms) => {
+      const P = await p.evaluate(() => window.__mission.scene.testPoints()), n = P.nodes[0], h = P.handles.find(x => x.id === 'prograde');
+      const b = await p.locator('#mvcanvas').boundingBox(), len = Math.hypot(h.x - n.x, h.y - n.y), d = { x: (h.x - n.x) / len, y: (h.y - n.y) / len }, a = { x: b.x + h.x, y: b.y + h.y };
+      await p.mouse.move(a.x, a.y);
+      await p.mouse.down();
+      for (let k = 1; k <= 8; k++) await p.mouse.move(a.x + d.x * pull * k / 8, a.y + d.y * pull * k / 8);
+      await p.waitForTimeout(ms);
+      await p.mouse.up();
+    };
+
+    const a = await openAt(BASE);
+    const len0 = await a.evaluate(() => history.length);
+    await a.waitForTimeout(1500);
+    chk('a page opened plain stays plain: nothing is written to its address until the plan changes', (await hashOf(a)) === '', await hashOf(a));
+    /* section 7's flyby, a second burn (at a fraction of a millisecond, its radial −0), a month's horizon, the orbit wanted, and the view
+       on the Moon with the Earth and Moon's Lagrange points */
+    await a.evaluate(t => window.__mission.clock.setStart(t), T_FLY);
+    await a.waitForTimeout(300);
+    const fa = await a.evaluate(() => { const g = window.__mission.plan.trajectory.segments[0]; return { body: g.body, t: g.t0, s: g.s0 }; });
+    const fbA = flyby(fa, 10 * 86400e3);
+    chk('the suite finds the flyby for a link to carry', !!fbA);
+    await a.evaluate(n => {
+      const m = window.__mission;
+      m.plan.add(n.t, n.dv);
+      m.plan.add(n.t + 6 * 86400e3 + 0.25, { p: -12.5, n: 3.125, r: -0 });
+      m.plan.horizonDays = 30;
+      m.target.start();
+      m.target.set({ ha: 52000.5, i: 0.3 });
+      m.view.focus = 'moon'; m.view.pair = 'earth/moon'; m.view.lpoints = true;
+    }, fbA ? fbA.node : { t: T_FLY + 3600e3, dv: { p: 3100, n: 0, r: 0 } });
+    const linkA = await stable(a), A = await state(a);
+    chk('the plan changed, it is written to the address as a link of its own, with no entry added to the history',
+      /^#plan=1&t=20261101T000000Z&src=own&orbit=earth,300,300,28\.5,0,0,0&craft=probe&mass=600,900,315,440&h=30&nodes=[^&;]+;[^&;]+,-12\.5,3\.125,-0&want=earth,[^&]+&focus=moon&pair=earth\/moon&lp=1$/.test(linkA) &&
+      (await a.evaluate(() => history.length)) === len0, linkA);
+    const b = await openAt(BASE + linkA);
+    const B = await state(b);
+    await b.waitForTimeout(1500);
+    chk('opened in a page of its own, the link is the same plan: its start, its nodes to the bit, the horizon, the orbit wanted, the view; flown, the same trajectory to the last digit',
+      B.flown !== null && B.flown === A.flown && B.nodes.join(';') === A.nodes.join(';') && B.h === 30 && B.start === T_FLY && B.want !== null && B.want === A.want &&
+      B.focus === 'moon' && B.lp && B.pair === 'earth/moon', `${B.flown === A.flown ? 'flown the same' : 'flown otherwise'}; nodes ${B.nodes.join(' | ')}`);
+    chk('and that page leaves its address as it was opened', (await hashOf(b)) === linkA, await hashOf(b));
+
+    /* a catalogue spacecraft: the link carries the element set the plan was made on, and GCAT's figures */
+    await a.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Satellite' }).click();
+    await a.fill('#mvsearch', '25544');
+    await a.locator('section.craft .list .row', { hasText: '25544' }).first().click();
+    await a.waitForFunction(() => window.__mission.craft.preset === 'known', null, { timeout: 15000 });
+    const linkS = await stable(a), S = await state(a);
+    const c = await openAt(BASE + linkS);
+    await c.waitForFunction(() => window.__mission.craft.preset === 'known', null, { timeout: 15000 }).catch(() => {});
+    const C = await state(c), sgp4 = await c.locator('#mvsgp4').innerText().catch(() => '');
+    chk('a catalogue spacecraft\'s link carries its name, its element set and GCAT\'s figures: opened, the craft starts from those lines, says so, and flies the same',
+      /&src=sat&sat=25544&name=ISS\+%28ZARYA%29&l1=1\+25544U\+/.test(linkS) && /&craft=known&/.test(linkS) && C.src.kind === 'catalogue' && C.src.linked === true &&
+      C.src.l1 === S.src.l1 && C.src.l2 === S.src.l2 && C.mass === S.mass && C.preset === 'known' && C.flown !== null && C.flown === S.flown && /the element set the link carries/.test(sgp4), sgp4.slice(0, 120));
+
+    /* among the planets, with an asteroid in the sky and the view on it */
+    await a.evaluate(() => window.__mission.view.check('sun', true, () => null));
+    await a.waitForFunction(() => { const m = window.__mission; return m.solar.sky && m.plan.trajectory && m.plan.trajectory.sky === m.solar.sky; }, null, { timeout: 30000 });
+    await a.fill('#mvfind', 'eros');
+    await a.waitForTimeout(250);
+    await a.press('#mvfind', 'Enter');
+    await a.waitForFunction(() => { const m = window.__mission; return m.view.focus === 'sb-433' && m.solar.picked && m.plan.trajectory && m.plan.trajectory.sky === m.solar.sky; }, null, { timeout: 30000 });
+    const linkE = await stable(a), E = await state(a);
+    const d = await openAt(BASE + linkE);
+    const dAt = await hashOf(d);
+    await d.waitForFunction(() => { const m = window.__mission; return m.solar.sky && m.solar.picked && m.solar.picked.id === '433' && m.plan.trajectory && m.plan.trajectory.sky === m.solar.sky; }, null, { timeout: 30000 }).catch(() => {});
+    await d.waitForTimeout(1500);
+    const D = await state(d);
+    chk('among the planets with an asteroid: the link brings the decades, 433 Eros and the view on it, flies the same, and the address is not written while they come',
+      /&sun=1&small=433(&want=[^&]+)?&focus=sb-433/.test(linkE) && D.focus === 'sb-433' && D.flown !== null && D.flown === E.flown && dAt === linkE && (await hashOf(d)) === linkE,
+      linkE.replace(/&l[12]=[^&]+/g, '&l…'));
+
+    /* links the page cannot read */
+    const BAD = '#plan=1&t=20260230T000000Z&src=own&orbit=earth,300,300,28.5,0,0,0&craft=probe&mass=600,900,315,440&h=10';
+    const e = await openAt(BASE + BAD);
+    await e.waitForTimeout(1500);
+    const eNote = await e.locator('#mvlink-note p').innerText().catch(() => ''), eS = await state(e);
+    chk('a link that cannot be read: the page starts as it always does, says so, naming the part, and leaves the address as it was',
+      /\(its start is not one the planner can fly\), so the page starts as it always does\.$/.test(eNote) && eS.nodes.length === 0 && eS.src.kind === 'own' && (await hashOf(e)) === BAD, eNote);
+    await e.click('#mvlink-note button');
+    await e.waitForTimeout(200);
+    chk('Dismiss puts the note away', (await e.locator('#mvlink-note').count()) === 0);
+    /* typed into the address of the open page */
+    await e.evaluate(h => { window.__stayed = true; location.hash = h; }, linkA);
+    await e.waitForTimeout(900);
+    const T1 = await state(e);
+    chk('a plan\'s link typed into the address of an open page is opened there, with no reload: the plan its own page has',
+      (await e.evaluate(() => window.__stayed === true)) && T1.flown === A.flown && T1.nodes.join(';') === A.nodes.join(';'), T1.nodes.length + ' nodes');
+    await e.evaluate(h => { location.hash = h; }, linkA.replace('#plan=1', '#plan=2'));
+    await e.waitForTimeout(600);
+    const T2 = await state(e), t2 = await e.locator('#mvlink-note p').innerText().catch(() => '');
+    chk('a link from a newer planner, typed so, leaves the plan as it was and says why', /newer mission planner than this page.* so the plan is left as it was\.$/.test(t2) && T2.flown === A.flown, t2);
+
+    /* the Moon page's #lagrange */
+    const f = await openAt(srv.url('mission.html?tle=embedded#lagrange'));
+    await f.waitForTimeout(1500);
+    chk('the Moon page\'s #lagrange is left as it is, the points shown, until the plan changes', (await hashOf(f)) === '#lagrange' && (await f.evaluate(() => window.__mission.view.lpoints)), await hashOf(f));
+    await f.click('#mvaddnode');
+    const linkF = await stable(f);
+    chk('then the plan is written in its place, the points shown as they were', /^#plan=1&t=\d{8}T\d{6}Z&src=own&.*&h=10&nodes=0,0,0,0&lp=1$/.test(linkF), linkF);
+
+    /* a handle held: the plan changes every frame, the address once it is let go */
+    await f.evaluate(() => { window.__writes = []; const rs = history.replaceState.bind(history); history.replaceState = (s, t, u) => { window.__writes.push(String(u)); return rs(s, t, u); }; });
+    await holdOn(f, 80, 2000);
+    const during = await f.evaluate(() => window.__writes.length);
+    await f.waitForTimeout(1600);
+    const WR = await f.evaluate(() => ({ writes: window.__writes.slice(), p: window.__mission.plan.nodes[0].dv.p }));
+    chk('a handle held for two seconds, the burn growing every frame: the address is not written as it grows, but once it is let go, with the burn it was let go at',
+      WR.p > 0 && during <= 2 && WR.writes.length >= 1 && WR.writes.length <= 3 && WR.writes[WR.writes.length - 1].includes('&nodes=0,' + WR.p + ',0,0'),
+      `${during} write(s) while held, ${WR.writes.length} in all; prograde ${WR.p} m/s`);
+
+    /* Copy link */
+    await f.evaluate(() => { window.__copied = null; navigator.clipboard.writeText = async t => { window.__copied = t; }; });
+    await f.click('#mvcopy');
+    await f.waitForTimeout(300);
+    const cp = await f.evaluate(() => ({ copied: window.__copied, href: location.href, label: document.getElementById('mvcopy').getAttribute('aria-label') }));
+    chk('Copy link puts the link to the plan on the clipboard, the address the same, and says so', cp.copied === cp.href && /#plan=1&/.test(cp.href) && cp.label === 'Link copied', cp.label);
+    await f.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('refused'); }; });
+    await f.click('#mvcopy');
+    await f.waitForTimeout(300);
+    chk('and where the clipboard refuses it, says to copy the address instead', /Copy the address instead/.test(await f.locator('#mvcopy-failed').innerText().catch(() => '')));
+    for (const p of pages) await p.close();
+  }
+
+  console.log('\n16. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

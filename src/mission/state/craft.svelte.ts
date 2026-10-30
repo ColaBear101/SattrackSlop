@@ -40,7 +40,7 @@ export type ProbeAt = { hour: number } & (
   | { status: 'failed'; why: 'server' | 'upstream' | 'busy' });
 
 export type Source =
-  | { kind: 'catalogue'; satnum: string; name: string; l1: string; l2: string; live: boolean }
+  | { kind: 'catalogue'; satnum: string; name: string; l1: string; l2: string; live: boolean; linked?: boolean }
   | { kind: 'own'; orbit: OwnOrbit }
   | { kind: 'designed'; cid: string; name: string; l1: string; l2: string }
   | { kind: 'lunar'; key: string; name: string; sets: KeplerSet[] }
@@ -109,6 +109,15 @@ class CraftStore {
     this.preset = 'custom';
     this.known = null;
     if (patch.isp !== undefined || patch.thrust !== undefined) this.#baseEngine = { ...this.mass.engine };
+  }
+
+  /** a craft's figures as a link carries them, exactly: under the class preset it names when they are that preset's, else the
+   *  reader's own (whose engine a craft GCAT has no engine for is then given) */
+  restoreMass(preset: PresetId | 'known' | 'custom', m: { dry: number; fuel: number; isp: number; thrust: number }): void {
+    this.forgetKnown();
+    const p = preset === 'known' || preset === 'custom' ? null : PRESETS[preset];
+    if (p && p.dry === m.dry && p.fuel === m.fuel && p.engine.isp === m.isp && p.engine.thrust === m.thrust) this.setPreset(preset as PresetId);
+    else this.setMass(m);
   }
 
   /** whether GCAT has figures to go back to for the craft picked */

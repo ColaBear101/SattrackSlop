@@ -47,7 +47,7 @@
 </script>
 
 <section class="nodes" aria-labelledby="mvnodes-h">
-  <h3 id="mvnodes-h">{W.NODES}</h3>
+  <h2 id="mvnodes-h">{W.NODES}</h2>
   <p class="note">{W.NODES_HINT}</p>
   <ul class="legend">
     {#each W.LEGEND as l (l.axis)}<li><span class="sw" style:background={COLORS[l.axis]}></span>{l.text}</li>{/each}
@@ -105,7 +105,7 @@
         {#if e.short > 0}<p class="note bad" role="alert" id="mvshort">{W.short(e.short)}</p>{/if}
         {#if Number.isFinite(period) && e.seconds > period / 10}<p class="note">{W.LONG_BURN}</p>{/if}
         {#if after}
-          <h4>{W.BURN.after}</h4>
+          <h3>{W.BURN.after}</h3>
           <dl class="sums">
             <div><dt>{W.AFTER_READ.pe}</dt><dd class="mono" id="mvafterpe">{km(after.pe)}</dd></div>
             <div><dt>{W.AFTER_READ.ap}</dt><dd class="mono" id="mvafterap">{km(after.ap)}</dd></div>
@@ -123,7 +123,7 @@
     </div>
   {/if}
 
-  <h4>{W.QUICK}</h4>
+  <h3>{W.QUICK}</h3>
   <p class="note">{W.QUICK_NOTE}</p>
   <div class="quick">
     {#each KINDS as k (k)}
@@ -139,8 +139,8 @@
 
 <style>
   section { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--rule); }
-  h3 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
-  h4 { margin: var(--space-2) 0 0; font: 600 var(--fs-1)/1.3 var(--font-head); color: var(--ink2); }
+  h2 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
+  h3 { margin: var(--space-2) 0 0; font: 600 var(--fs-1)/1.3 var(--font-head); color: var(--ink2); }
   .note { margin: 0; font-size: var(--fs-1); color: var(--ink2); line-height: var(--lh-body); }
   .note:empty { display: none; }
   .bad { color: var(--bad); }
@@ -170,5 +170,5 @@
   .q { display: flex; align-items: center; gap: var(--space-2); }
   .q input { width: 96px; font: inherit; font-size: var(--fs-1); font-family: var(--font-mono); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-1); padding: 2px 6px; min-height: 32px; }
   .u { font-size: var(--fs-0); color: var(--muted); }
-  @media (pointer: coarse) { button, .row, .field input, .q input { min-height: var(--tap); } }
+  @media (pointer: coarse) { button, .row, .check, .field input, .q input { min-height: var(--tap); } }
 </style>

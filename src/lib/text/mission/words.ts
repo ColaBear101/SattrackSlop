@@ -11,6 +11,30 @@ export const BACK_TO_CONSOLE = 'Ground Track Console';
 export const BACK_SHORT = 'Console';
 export const BACK_TITLE = 'Back to the ground-track console';
 
+/* ---- the plan in the link (src/lib/mission/link.ts) ------------------------------------------------------------------------------ */
+export const LINK_COPY = 'Copy link';
+export const LINK_COPY_TITLE = 'Copy a link to this plan. The address carries the plan as it is edited (the craft, its start, ' +
+  'its burns, the bodies it is flown among), so a bookmark or a reload opens it too.';
+export const LINK_COPIED = 'Link copied';
+export const LINK_COPY_FAILED = 'Copy the address instead: it carries this plan.';
+export const LINK_DISMISS = 'Dismiss';
+/** the part of a link that could not be read, as the note names it */
+export const LINK_PARTS = {
+  version: 'its version', start: 'its start', source: 'its craft', craft: 'its mass and engine', horizon: 'how far it is flown',
+  nodes: 'its burns', bodies: 'its bodies', wanted: 'its orbit wanted'
+} as const;
+/** what the page does with a link it cannot read: opened with it, it starts as it always does; given it in the address bar, it
+ *  keeps the plan it has */
+const linkThen = (typed: boolean) => (typed ? 'the plan is left as it was' : 'the page starts as it always does');
+export const linkNewer = (typed: boolean) => `This link was made by a newer mission planner than this page, which cannot read its ` +
+  `plan, so ${linkThen(typed)}.`;
+export const linkBad = (part: keyof typeof LINK_PARTS, typed: boolean) => `This link’s plan could not be read (${LINK_PARTS[part]} ` +
+  `is not one the planner can fly), so ${linkThen(typed)}.`;
+export const linkSmall = (id: string, failed: boolean) => failed
+  ? `The asteroids and comets could not be loaded, so the link’s ${id} is not in the plan. Reload the page to try again.`
+  : `The link’s asteroid or comet, ${id}, is not among the page’s, so the plan is flown without it.`;
+export const linkLunar = (key: string) => `The link’s lunar orbiter, ${key}, is not among the page’s.`;
+
 /** where the two pictures come from: both ship with the page, so drawing them asks nobody for anything */
 export const IMAGERY = 'The Earth is NASA’s Blue Marble. The Moon is the LRO Wide Angle Camera’s global mosaic, 100 m a pixel ' +
   '(NASA/GSFC/Arizona State University), as NASA Moon Trek tiles it.';
@@ -45,8 +69,9 @@ export const PROBE_FAILED = {
 export const PROBE_EARTH_MOON = 'A probe from JPL Horizons is flown among the planets: check the Sun under Bodies.';
 /** a start about a body whose check mark is cleared */
 export const notInPlan = (body: string) => `The craft starts about ${body}, which is not checked: check it under Bodies.`;
-export const fromSgp4 = (epochIso: string, live: boolean) =>
-  `Starts where SGP4 puts it at the plan’s start, from ${live ? 'its current element set' : 'the element set shipped with the page'} ` +
+export const fromSgp4 = (epochIso: string, live: boolean, linked = false) =>
+  `Starts where SGP4 puts it at the plan’s start, from ${linked ? 'the element set the link carries, the one the plan was made on'
+    : live ? 'its current element set' : 'the element set shipped with the page'} ` +
   `(epoch ${epochIso}). From there on it flies two-body arcs, so its drawn orbit drifts from the console’s: the Earth’s bulge ` +
   'turns a low orbit’s plane by a few degrees a day.';
 export const SGP4_REFUSED = 'SGP4 has no position for this spacecraft at the plan’s start: it has decayed by then, or its element set is too old.';
@@ -69,6 +94,9 @@ export const OWN_BAD = 'The periapsis has to be above the surface, and the apoap
 export const DESIGNED_NONE = 'No orbit designed in the console’s planner is stored in this browser. Plan one there and it is listed here.';
 export const DESIGNED_NOTE = 'Read from the console’s planner in this browser, never changed. The planner’s mean elements are flown by SGP4 ' +
   'to the plan’s start, then by two-body arcs.';
+/** a designed orbit a link carries: from the browser the link was made in, not this one's planner */
+export const DESIGNED_LINKED = 'From the link: an orbit designed in the console’s planner where the link was made, as its element set. ' +
+  'Its mean elements are flown by SGP4 to the plan’s start, then by two-body arcs.';
 export const LUNAR_LOADING = 'Loading the lunar orbiters…';
 export const LUNAR_FAILED = 'The lunar orbiters could not be loaded. Reload the page to try again.';
 export const lunarAge = (hours: number, beyond: boolean) => beyond

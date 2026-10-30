@@ -13,12 +13,11 @@
   import { n0 } from './say';
 
   let section: HTMLElement;
-  /* the Earth–Moon page's own address sends the reader here (public/moon.html, to #lagrange): the points shown in the view, and on a
-     wide screen the panel beside it scrolled to them (on a narrow one the view comes first, as the Moon page's did) */
+  /* the Earth–Moon page's own address sends the reader here (public/moon.html, to #lagrange): the points shown in the view (the
+     link's store does that, state/link.svelte.ts), and on a wide screen the panel beside it scrolled to them (on a narrow one the
+     view comes first, as the Moon page's did) */
   onMount(() => {
-    if (location.hash !== '#lagrange') return;
-    view.lpoints = true;
-    if (matchMedia('(min-width: 900px)').matches) section.scrollIntoView({ block: 'nearest' });
+    if (location.hash === '#lagrange' && matchMedia('(min-width: 900px)').matches) section.scrollIntoView({ block: 'nearest' });
   });
 
   const nameOf = (id: string): string => pairs.sky?.bodies[id]?.name ?? id;
@@ -47,7 +46,7 @@
 </script>
 
 <section class="lp" id="mvlp" aria-labelledby="mvlp-h" bind:this={section}>
-  <h3 id="mvlp-h">{W.LP}</h3>
+  <h2 id="mvlp-h">{W.LP}</h2>
   <p class="note">{W.LP_HINT}</p>
   {#if !now}
     <p class="note dim" id="mvlp-none">{W.LP_NONE}</p>
@@ -84,7 +83,7 @@
 
 <style>
   section { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--rule); }
-  h3 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
+  h2 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
   .note { margin: 0; font-size: var(--fs-1); color: var(--ink2); line-height: var(--lh-body); }
   .dim { color: var(--muted); }
   .bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }

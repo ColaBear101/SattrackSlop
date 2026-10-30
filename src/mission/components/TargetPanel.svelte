@@ -40,7 +40,7 @@
 </script>
 
 <section class="wanted" aria-labelledby="mvwanted-h">
-  <h3 id="mvwanted-h">{W.WANTED}</h3>
+  <h2 id="mvwanted-h">{W.WANTED}</h2>
   <p class="note">{W.WANTED_HINT}</p>
   <div class="bar">
     {#if !target.on && elsewhere}
@@ -97,7 +97,7 @@
         <div class="bar"><button type="button" class="primary" id="mvuse" title={W.USE_TITLE} onclick={() => target.use()}>{W.USE}</button></div>
       </div>
       {#if target.usable.length > 1}
-        <h4>{W.ALTERNATIVES}</h4>
+        <h3>{W.ALTERNATIVES}</h3>
         <ul class="list">
           {#each target.usable as a, k (k)}
             <li><button type="button" class="row" aria-current={k === chosenIndex ? 'true' : undefined} onclick={() => { target.chosen = k; }}>
@@ -114,8 +114,8 @@
 
 <style>
   section { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--rule); }
-  h3 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
-  h4 { margin: var(--space-2) 0 0; font: 600 var(--fs-1)/1.3 var(--font-head); color: var(--ink2); }
+  h2 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
+  h3 { margin: var(--space-2) 0 0; font: 600 var(--fs-1)/1.3 var(--font-head); color: var(--ink2); }
   .note { margin: 0; font-size: var(--fs-1); color: var(--ink2); line-height: var(--lh-body); }
   .bad { color: var(--bad); }
   .good { color: var(--good, var(--ink)); }

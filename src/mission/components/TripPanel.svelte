@@ -59,7 +59,7 @@
 </script>
 
 <section class="trip" aria-labelledby="mvtrip-h">
-  <h3 id="mvtrip-h">{W.TRIP}</h3>
+  <h2 id="mvtrip-h">{W.TRIP}</h2>
   <p class="note">{W.TRIP_HINT}</p>
   {#if trip.targets.length}
     <div class="fields">
@@ -132,7 +132,7 @@
   {#if trip.refusal}<p class="note bad" id="mvtrip-refusal">{W.TRIP_REFUSALS[trip.refusal]}</p>{/if}
 
   {#if trip.visits.length}
-    <h4>{W.VISITS}</h4>
+    <h3>{W.VISITS}</h3>
     <ul class="visits" id="mvtrip-visits">
       {#each trip.visits as v, k (k)}
         <li>
@@ -147,9 +147,10 @@
 </section>
 
 <style>
-  section { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--rule); }
-  h3 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
-  h4 { margin: var(--space-2) 0 0; font: 600 var(--fs-1)/1.3 var(--font-head); color: var(--ink2); }
+  /* one column as wide as the panel: the porkchop takes its width from it, so its own width must not widen it */
+  section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--rule); }
+  h2 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
+  h3 { margin: var(--space-2) 0 0; font: 600 var(--fs-1)/1.3 var(--font-head); color: var(--ink2); }
   .note { margin: 0; font-size: var(--fs-1); color: var(--ink2); line-height: var(--lh-body); }
   .bad { color: var(--bad); }
   .dim { color: var(--muted); }
@@ -178,5 +179,5 @@
   .visits { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; font-size: var(--fs-1); color: var(--ink2); }
   .visits li { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); padding: 4px 0; border-top: 1px solid var(--rule); }
   .visits li > span:first-child { color: var(--ink); }
-  @media (pointer: coarse) { button, .field input, .field select { min-height: var(--tap); } }
+  @media (pointer: coarse) { button, .pick, .field input, .field select { min-height: var(--tap); } }
 </style>

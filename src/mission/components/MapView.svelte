@@ -15,6 +15,7 @@
   import { trip } from '../state/trip.svelte';
   import { craft } from '../state/craft.svelte';
   import { pairs } from '../state/pairs.svelte';
+  import { link } from '../state/link.svelte';
   import { dvMag } from '../../lib/mission/node';
   import { BODIES } from '../../lib/mission/bodies';
   import { geometry, transferPath } from '../../lib/mission/wanted';
@@ -66,7 +67,7 @@
     /* the browser tests' way in, only when they ask for it before the page loads (as the console's __GT_TEST__) */
     const w = window as unknown as { __MISSION_TEST__?: boolean; __mission?: unknown };
     if (w.__MISSION_TEST__) {
-      w.__mission = { scene, plan, clock, target, view, solar, trip, pairs };
+      w.__mission = { scene, plan, clock, target, view, solar, trip, pairs, craft, link };
     }
     const mo = new MutationObserver(() => scene?.setColors(colors()));
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -125,9 +126,13 @@
   ];
 </script>
 
-<div class="map" role="img" aria-label={W.VIEW_LABEL}>
-  <canvas bind:this={canvas} id="mvcanvas"></canvas>
-  <div class="labels" bind:this={overlay}></div>
+<div class="map">
+  <!-- the picture is the canvas and its labels alone: the controls over it (the bodies, the focus, the search box) are controls, not
+       part of an image, which would hide them -->
+  <div class="pic" role="img" aria-label={W.VIEW_LABEL}>
+    <canvas bind:this={canvas} id="mvcanvas"></canvas>
+    <div class="labels" bind:this={overlay}></div>
+  </div>
   {#if !view.webgl}<p class="nogl">{W.NO_WEBGL}</p>{/if}
   <div class="focus">
     <BodiesPanel />
@@ -152,6 +157,7 @@
 
 <style>
   .map { position: relative; width: 100%; height: 100%; min-height: 240px; background: var(--void); overflow: hidden; }
+  .pic { position: absolute; inset: 0; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   .labels { position: absolute; inset: 0; pointer-events: none; }
   .labels :global(.mlabel) {
@@ -171,7 +177,8 @@
   /* a label near the view's right edge, put to the left of its point (labels.ts) */
   .labels :global(.mlabel.flip) { margin-left: -8px; }
   .labels :global(.mlabel-node.flip), .labels :global(.mlabel-ghost.flip) { margin-left: -10px; }
-  .focus { position: absolute; top: var(--space-2); left: var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  /* as wide as its controls, and never wider than the view: what does not fit goes to a second row */
+  .focus { position: absolute; top: var(--space-2); left: var(--space-2); max-width: calc(100% - 2 * var(--space-2)); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
   .bodies {
     min-height: 30px; padding: 0 var(--space-2); border: 1px solid rgba(180, 200, 212, .28); border-radius: var(--r-2);
     background: rgba(10, 16, 20, .72); color: #DCE8EE; font: inherit; font-size: var(--fs-1); cursor: pointer;

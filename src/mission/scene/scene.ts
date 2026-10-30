@@ -37,6 +37,8 @@ const TWO_PI = 2 * Math.PI;
  *  drawn there gets the ring */
 const GHOST_INK = '#C5D2D9';
 const GHOST_RING_BELOW = 7;
+/** the share of each half of the view the Lagrange points are framed in when they are shown: room for their names beside them */
+const FIT = 0.8;
 
 export interface SceneColors {
   earthArc: string; moonArc: string; planned: string; marker: string; soi: string; moonOrbit: string;
@@ -255,9 +257,20 @@ export class MissionScene {
   #frameLagrange(): void {
     const ms = this.#lp.markers();
     if (!ms.length) return;
-    const r = Math.max(...ms.map(m => m.at.distanceTo(this.controls.target)));
-    const half = Math.tan(this.camera.fov * Math.PI / 360) * Math.min(1, this.camera.aspect);
-    const need = Math.min(this.controls.maxDistance, r * 1.15 / half);
+    /* the camera's own axes: it is moved along the line it looks down, so each point's offset across the view stays as it is and
+       only its depth changes. A point a distance D back keeps inside the view's middle FIT of each half-width when D is at least
+       its depth toward the camera plus its offset over the half-width's slope; the nearer side's points project wider, so a fit
+       by distance from the centre alone left L2 at the edge of a phone's view */
+    this.camera.updateMatrixWorld();
+    const e = this.camera.matrixWorld.elements;
+    const right = new T.Vector3(e[0], e[1], e[2]), up = new T.Vector3(e[4], e[5], e[6]), back = new T.Vector3(e[8], e[9], e[10]);
+    const tanV = Math.tan(this.camera.fov * Math.PI / 360) * FIT, tanH = tanV * this.camera.aspect;
+    let need = 0;
+    for (const m of ms) {
+      const p = m.at.clone().sub(this.controls.target);
+      need = Math.max(need, p.dot(back) + Math.max(Math.abs(p.dot(right)) / tanH, Math.abs(p.dot(up)) / tanV));
+    }
+    need = Math.min(this.controls.maxDistance, need);
     const d = this.camera.position.clone().sub(this.controls.target);
     if (d.length() >= need) return;
     this.camera.position.copy(this.controls.target).add(d.setLength(need));

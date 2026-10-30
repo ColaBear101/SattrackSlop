@@ -27,7 +27,7 @@
 </script>
 
 <section class="full" aria-labelledby="mvfull-h">
-  <h3 id="mvfull-h">{W.FULL}</h3>
+  <h2 id="mvfull-h">{W.FULL}</h2>
   <p class="note">{W.FULL_HINT}</p>
   <div class="bar">
     <button type="button" id="mvfull-run" disabled={!plan.trajectory || trip.busy !== null} onclick={() => trip.flyFull()}>
@@ -62,7 +62,7 @@
 
 <style>
   section { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--rule); }
-  h3 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
+  h2 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
   .note { margin: 0; font-size: var(--fs-1); color: var(--ink2); line-height: var(--lh-body); }
   .bad { color: var(--bad); }
   .dim { color: var(--muted); }

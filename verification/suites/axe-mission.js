@@ -3,7 +3,7 @@
  *   default (the Burns tab) . a node, its panel open . a tab's "How it works" open . the Target tab, the orbit wanted shown . the
  *   Lagrange tab, the points shown and the view turning with them . the Trip tab with a porkchop . the Craft tab searching the
  *   catalogue . the note on a link the page could not read . the list of bodies open . the Sun's sky, with the planets . the one
- *   search box's list open
+ *   search box's list open . Simple mode: its steps, a step taken and said, its burns tab, its craft tab
  *
  *   npm run build:site && node verification/suites/axe-mission.js [--strict] [--only desktop,phone]
  *
@@ -97,13 +97,15 @@ const VIEWS = [
           await shown('#mvfind');
         }],
         ['search', async () => { await page.fill('#mvfind', 'sat'); await shown('#mvfindlist'); }],
-        /* Simple mode: the flat map with a burn's two parts, and the own orbit in the Moon's plane */
+        /* Simple mode: the flat map and its steps, a step taken and said, a burn's two parts, and the own orbit in the Moon's plane */
         ['simple', async () => {
           await page.keyboard.press('Escape');
           await page.evaluate(() => window.__mission.view.check('sun', false, () => null));
           await page.evaluate(() => scrollTo(0, 0)); await page.click('#mvmode-simple');
-          await page.waitForFunction(() => !!window.__mission.scene.flat, null, { timeout: 15000 }); await tab('Burns'); await shown('#mvnodedv');
+          await page.waitForFunction(() => !!window.__mission.scene.flat, null, { timeout: 15000 }); await shown('#mvsteps');
         }],
+        ['simple-step', async () => { await page.fill('#mvstep-apo-h', '35786'); await page.click('#mvstep-apo'); await shown('#mvstep-said'); }],
+        ['simple-burns', async () => { await tab('Burns'); await shown('#mvnodedv'); }],
         ['simple-craft', async () => { await tab('Craft'); await shown('#mvownplane'); }]
       ];
       for (const [name, go] of states) {

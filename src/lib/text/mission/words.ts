@@ -63,10 +63,69 @@ export const SIMPLE_DV_FIELDS = {
 export const outOfPlane = (n: number) => `This burn also pushes ${Math.round(Math.abs(n)).toLocaleString('en-US')} m/s out of the ` +
   'plane (normal): Full mode edits that part.';
 export const SIMPLE_AFTER_READ = { pe: 'Low point', ap: 'High point', period: 'One lap' } as const;
+/** an orbit's periapsis and apoapsis as the view labels them: KSP's words, or Simple mode's */
+export const APSIS = { pe: 'Pe', ap: 'Ap' } as const;
+export const APSIS_FLAT = { pe: 'Low', ap: 'High' } as const;
 export const SIMPLE_READ = { pe: 'Low point', ap: 'High point', period: 'One lap' } as const;
 export const ownInMoonPlane = (i: number, raan: number) => `In Simple mode your orbit lies in the Moon’s plane, the map’s ` +
   `(inclination ${i.toFixed(1)}°, node ${raan.toFixed(1)}° at the plan’s start).`;
 export const OWN_FLAT_NOTE = 'Heights are above the surface; the low point’s direction and the craft’s place are angles in the plane.';
+
+/* ---- Simple mode's steps (StepsPanel.svelte, state/steps.svelte.ts) ----------------------------------------------------------- */
+export const STEPS = 'Steps';
+export const STEPS_LEAD = 'Pick what the craft does next: the page works out the burn and puts it in after your last one.';
+export const STEPS_HINT = 'Each step works on the orbit the craft is on after the plan’s last burn, and puts in ordinary burns: the ' +
+  'Burns tab shows them, to drag or type, and Full mode shows them in 3D. A burn that speeds the craft up raises the far side of its ' +
+  'orbit; one that slows it down lowers it; so a change of the high point is made at the low point, and of the low point at the ' +
+  'high point. Undo takes out the last step’s burns.';
+export const STEP_TITLES = {
+  apo: 'Change the high point (apoapsis) to',
+  peri: 'Change the low point (periapsis) to',
+  round: 'Make the orbit round',
+  'round-at': 'Move to a round orbit at',
+  down: 'Come down through the air',
+  turn: 'Turn into the Moon’s plane'
+} as const;
+export const STEP_ABOUT = {
+  apo: 'One burn at the next low point.',
+  peri: 'One burn at the next high point.',
+  round: 'One burn, at the high point or the low point.',
+  'round-at': 'Two burns: out or in to the height, then round there.',
+  down: 'Slows the craft at its next high point so its low point is 50 km up, in the air: the plan ends as it comes down.',
+  turn: 'A burn where the two planes cross, out of the map’s plane (normal): the one step that is not flat, and costly low down.'
+} as const;
+export const ROUND_AT = { apo: 'at the high point', peri: 'at the low point' } as const;
+export const STEP_ADD = 'Add';
+export const STEP_UNDO = 'Undo';
+export const STEP_UNDONE = 'Taken out: the plan is as it was before that step.';
+export const STEP_HEIGHT = (title: string) => title + ', km';
+const n0s = (x: number) => Math.round(x).toLocaleString('en-US');
+/** a burn as a step says it: which way, how much, when */
+export const burnSaid = (p: number, dv: number, when: string) => `${p >= 0 ? 'speed up' : 'slow down'} ${n0s(dv)} m/s at ${when}`;
+export const turnSaid = (dv: number, when: string) => `a turn of ${n0s(dv)} m/s out of the plane (normal) at ${when}`;
+export const stepAdded = (burns: readonly string[]) => burns.length === 1 ? `Added: ${burns[0]}.` : `Added ${burns.length} burns: ${burns.join(', then ')}.`;
+/** the orbit after a step, about its body */
+export const nowSaid = (pe: number, ap: number) => !Number.isFinite(ap) ? `Now: low point ${n0s(pe)} km, and no high point: the craft leaves.`
+  : Math.abs(ap - pe) < 1 ? `Now: round at ${n0s(pe)} km.` : `Now: low point ${n0s(pe)} km, high point ${n0s(ap)} km.`;
+export const downSaid = (when: string) => `It comes down through the air at ${when}.`;
+export const FLAT_NOW = 'Now: in the Moon’s plane, flat on the map.';
+/** why a step is not offered now, or could not be taken */
+export const stepWhy = (why: string, body: string): string => {
+  switch (why) {
+    case 'none': return 'No plan is flown yet.';
+    case 'open': return `The orbit after your last burn leaves ${theBody(body)}: it has no high point to work from.`;
+    case 'no-moon': return 'The Moon is not in the plan: its check mark is cleared.';
+    case 'not-earth': return `The orbit after your last burn goes round ${theBody(body)}, not the Earth.`;
+    case 'flat': case 'in-plane': return 'The orbit after your last burn lies in the Moon’s plane already.';
+    case 'no-air': return `${theBody(body).replace(/^t/, 'T')} has no air to come down through.`;
+    case 'down-already': return 'The orbit after your last burn comes down through the air already.';
+    case 'there': return 'The orbit is round at that height already.';
+    case 'bad-height': return 'A height is 0 km or more.';
+    default: return 'No such point lies on the plan after its last burn, before the plan ends.';
+  }
+};
+export const tiltSaid = (deg: number) => `The orbit after your last burn is tilted ${deg.toFixed(1)}° to the Moon’s plane, the map’s, so it ` +
+  'is drawn as seen from above that plane. Turn into the plane (below) to reach the Moon on the map.';
 export const SUMMARY_LABEL = 'The plan at a glance';
 export const SUMMARY_CRAFT_TITLE = 'Where the craft starts, and its mass and engine (the Craft tab)';
 /** the craft a plan starts from, as the summary names it: an orbit of the reader's own, or the spacecraft's name */

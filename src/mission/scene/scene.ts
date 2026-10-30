@@ -248,6 +248,13 @@ export class MissionScene {
   setEncounterWords(f: (t: number, impact: boolean) => string): void { this.#ghostWords = f; this.#rebuildPaths(); this.request(); }
   /** the same for any body, in the Sun's sky: from its name, the instant and whether the craft hits it */
   setBodyWords(f: (name: string, t: number, impact: boolean) => string): void { this.#bodyWords = f; }
+  /** the words an arc's periapsis and apoapsis are labelled with on the view: Pe and Ap, or Simple mode's plain ones */
+  setApsisWords(w: { pe: string; ap: string }): void {
+    if (w.pe === this.#apsisWords.Pe && w.ap === this.#apsisWords.Ap) return;
+    this.#apsisWords = { Pe: w.pe, Ap: w.ap };
+    this.#sync();
+  }
+  #apsisWords: Record<'Pe' | 'Ap', string> = { Pe: 'Pe', Ap: 'Ap' };
 
   /** The Moon drawn or not: its check mark (the plan is then flown about the Earth alone, or among the planets without it). */
   setMoonShown(shown: boolean): void {
@@ -379,7 +386,7 @@ export class MissionScene {
     if (sky) {
       this.#solar = new SolarLayer({
         root: this.scene, camera: this.camera, canvas: this.renderer.domElement, labels: this.labels, ring: this.#ghostRingMat.map!,
-        then: (name, t, impact) => this.#bodyWords(name, t, impact)
+        then: (name, t, impact) => this.#bodyWords(name, t, impact), apsis: kind => this.#apsisWords[kind]
       }, sky, { earthArc: this.#colors.earthArc, moonArc: this.#colors.moonArc, planned: this.#colors.planned, other: this.#colors.marker });
     } else {
       this.#earthGroup.matrix.identity();
@@ -864,7 +871,7 @@ export class MissionScene {
       const r = el.p / (1 + el.e * Math.cos(nu));
       const c = Math.cos(nu), s = Math.sin(nu);
       const rel = { x: r * (c * el.P.x + s * el.Q.x), y: r * (c * el.P.y + s * el.Q.y), z: r * (c * el.P.z + s * el.Q.z) };
-      const id = `apsis-${i}-${kind}`, text = `${kind} ${Math.round(r - B).toLocaleString('en-US')} km`;
+      const id = `apsis-${i}-${kind}`, text = `${this.#apsisWords[kind]} ${Math.round(r - B).toLocaleString('en-US')} km`;
       if (about) {
         const off = toScene(rel);
         this.#moonRelLabels.push({ id, off, g });

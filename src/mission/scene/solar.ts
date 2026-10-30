@@ -52,6 +52,8 @@ export interface SolarHost {
   ring: T.Texture;
   /** the words under a body drawn where it will be as the craft gets there */
   then(name: string, t: number, impact: boolean): string;
+  /** an apsis's word on the view: Pe and Ap, or Simple mode's plain ones */
+  apsis(kind: 'Pe' | 'Ap'): string;
 }
 
 export interface Chunk { group: T.Group; line: T.Line; k0: number }
@@ -432,7 +434,7 @@ export class SolarLayer {
       const r = el.p / (1 + el.e * Math.cos(nu)), c = Math.cos(nu), sn = Math.sin(nu);
       const rel = { x: r * (c * el.P.x + sn * el.Q.x), y: r * (c * el.P.y + sn * el.Q.y), z: r * (c * el.P.z + sn * el.Q.z) };
       const say = g.body === 'sun' ? (r / 149597870.7).toFixed(3) + ' AU' : Math.round(r - B.R).toLocaleString('en-US') + ' km';
-      this.#apses.push({ id: `apsis-${i}-${kind}`, arc: i, rel, t: g.t0 + dt * 1000, text: `${kind} ${say}` });
+      this.#apses.push({ id: `apsis-${i}-${kind}`, arc: i, rel, t: g.t0 + dt * 1000, text: `${this.#host.apsis(kind)} ${say}` });
     }
   }
   #apses: { id: string; arc: number; rel: Vec3; t: number; text: string }[] = [];

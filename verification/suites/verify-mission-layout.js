@@ -157,11 +157,15 @@ function statesFor(page) {
     }, exit: async () => {} },
     { id: 'search', overlay: '#mvfindlist', enter: async () => { await page.fill('#mvfind', 'sat'); await shownSel('#mvfindlist'); await raf2(page); },
       exit: async () => { await page.keyboard.press('Escape'); await page.evaluate(() => window.__mission.view.check('sun', false, () => null)); await page.waitForTimeout(300); } },
-    /* Simple mode: the flat map, its burns tab with a burn's two parts, and its craft tab with the own orbit in the Moon's plane */
+    /* Simple mode: the flat map and its steps, a step taken and said, its burns tab with a burn's two parts, and its craft tab with the
+       own orbit in the Moon's plane */
     { id: 'simple', overlay: null, enter: async () => {
       await page.evaluate(() => scrollTo(0, 0)); await page.click('#mvmode-simple');
-      await waitFor(page, () => !!window.__mission.scene.flat); await tab('Burns'); await shownSel('#mvnodedv'); await raf2(page);
+      await waitFor(page, () => !!window.__mission.scene.flat); await shownSel('#mvsteps'); await raf2(page);
     }, exit: async () => {} },
+    { id: 'simple-step', overlay: null, enter: async () => { await page.fill('#mvstep-apo-h', '35786'); await page.click('#mvstep-apo'); await shownSel('#mvstep-said'); await raf2(page); },
+      exit: async () => {} },
+    { id: 'simple-burns', overlay: null, enter: async () => { await tab('Burns'); await shownSel('#mvnodedv'); await raf2(page); }, exit: async () => {} },
     { id: 'simple-craft', overlay: null, enter: async () => { await tab('Craft'); await shownSel('#mvownplane'); await raf2(page); }, exit: async () => {} }
   ];
 }

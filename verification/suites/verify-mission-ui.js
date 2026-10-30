@@ -1277,8 +1277,8 @@ function flyby(start, horizonMs) {
     await page.waitForTimeout(400);
     const O1 = await own(), T1 = await tabNames(), hash1 = await page.evaluate(() => location.hash);
     const n1 = moonN(O1.start), tilt1 = angleTo(M.vec.cross(O1.s.r, O1.s.v), n1);
-    chk('Simple · 2D: Simple\'s tabs (Burns open), the link says so, and your own orbit is turned into the Moon\'s plane, the map\'s, its heights kept',
-      T1 === 'Burns* Craft' && /&mode=2d$/.test(hash1) && tilt1 < 1e-9 && O1.src.orbit.hp === O0.src.orbit.hp && O1.src.orbit.ha === O0.src.orbit.ha &&
+    chk('Simple · 2D: Simple\'s tabs (Steps open), the link says so, and your own orbit is turned into the Moon\'s plane, the map\'s, its heights kept',
+      T1 === 'Steps* Burns Craft' && /&mode=2d$/.test(hash1) && tilt1 < 1e-9 && O1.src.orbit.hp === O0.src.orbit.hp && O1.src.orbit.ha === O0.src.orbit.ha &&
       Math.abs(O1.src.orbit.i - O0.src.orbit.i) > 0.01 && await page.locator('#mvownplane').count() === 1,
       `${T1}; tilt ${(tilt1 / Math.PI * 180).toExponential(2)}°, i ${O0.src.orbit.i} -> ${O1.src.orbit.i.toFixed(4)}, node ${O1.src.orbit.raan.toFixed(4)}`);
     /* the camera straight above the map, the plane's up at the top, nothing to turn it */
@@ -1368,7 +1368,7 @@ function flyby(start, horizonMs) {
     await page.waitForTimeout(500);
     const back = await own(), C5 = await cam(), nodesB = JSON.stringify((await plan()).nodes.map(n => [n.t, n.dv]));
     chk('the link (mode=2d) reopens the same plan on the flat map: Simple, the same orbit and burns to the bit, the view straight above',
-      /&mode=2d$/.test(linkS) && await page.locator('#mvmode-simple[aria-pressed=true]').count() === 1 && (await tabNames()) === 'Burns* Craft' &&
+      /&mode=2d$/.test(linkS) && await page.locator('#mvmode-simple[aria-pressed=true]').count() === 1 && (await tabNames()) === 'Steps* Burns Craft' &&
       JSON.stringify(back.src) === JSON.stringify(O2.src) && nodesB === nodesS && !!C5.flat && C5.rotate === false && (await page.evaluate(() => location.hash)) === linkS,
       `${await tabNames()}; ${nodesB}`);
     /* and Full mode: the same plan, in 3D again */
@@ -1381,7 +1381,99 @@ function flyby(start, horizonMs) {
       C6.up.join() === '0,1,0' && Math.abs(off - 35) < 0.5, `${off.toFixed(2)}° off`);
   }
 
-  console.log('\n18. the page');
+  console.log('\n18. Simple mode: the steps');
+  {
+    await page.goto('about:blank');
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission && !!window.__mission.plan.trajectory, null, { timeout: 20000 });
+    await page.waitForTimeout(400);
+    await page.click('#mvmode-simple');
+    await page.waitForTimeout(400);
+    const tabNames = () => page.evaluate(() => [...document.querySelectorAll('[role=tab]')].map(t => t.textContent.trim() + (t.getAttribute('aria-selected') === 'true' ? '*' : '')).join(' '));
+    const said = () => text('#mvstep-said');
+    /** the plan's orbit after its last burn, as heights above the Earth, and how the plan ends */
+    const orbit = () => page.evaluate(() => {
+      const tr = window.__mission.plan.trajectory, i = tr.segments.map(g => g.end).lastIndexOf('node'), g = tr.segments[i + 1] || tr.segments[0], R = tr.sky.bodies[g.body].R;
+      return { pe: g.el.rp - R, ap: g.el.ra - R, e: g.el.e, ended: tr.ended };
+    });
+    const step = async (id, wait = 300) => { await page.click('#mvstep-' + id); await page.waitForTimeout(wait); };
+    const steps0 = await page.evaluate(() => [...document.querySelectorAll('#mvsteps .step .t')].map(e => e.textContent.trim()).join(' | '));
+    chk('Simple opens on its Steps: five steps in plain words, no turn into the Moon\'s plane offered to an orbit flat on the map, no note of a tilt',
+      (await tabNames()) === 'Steps* Burns Craft' && steps0 === 'Change the high point (apoapsis) to | Change the low point (periapsis) to | Make the orbit round | Move to a round orbit at | Come down through the air' &&
+      (await page.locator('#mvtilt').count()) === 0, `${await tabNames()}; ${steps0}`);
+    /* vis-viva, worked out here: from the 300 km circle, the burn that puts the far side at 35,786 km, and the one that rounds it there */
+    const RA = RE + 35786, vp = Math.sqrt(MU * (2 / R0 - 2 / (R0 + RA))), va = Math.sqrt(MU * (2 / RA - 2 / (R0 + RA)));
+    const dv1 = (vp - VC) * 1000, dv2 = (Math.sqrt(MU / RA) - va) * 1000, fmt = x => Math.round(x).toLocaleString('en-US');
+    await page.fill('#mvstep-apo-h', '35786');
+    await step('apo');
+    let s = await plan(), o = await orbit(), w = await said();
+    chk('Change the high point to 35,786 km: one burn of ' + fmt(dv1) + ' m/s ahead (vis-viva), selected, the high point there, and said in plain words',
+      s.nodes.length === 1 && s.selected === s.nodes[0].id && Math.abs(s.nodes[0].dv.p - dv1) < 0.5 && s.nodes[0].dv.n === 0 && s.nodes[0].dv.r === 0 && Math.abs(o.ap - 35786) < 1 &&
+      w === `Added: speed up ${fmt(dv1)} m/s at ${w.match(/at (T\+[^.]+)\./)?.[1]}. Now: low point 300 km, high point 35,786 km.` && (await tabNames()) === 'Steps* Burns Craft',
+      `${s.nodes[0] && s.nodes[0].dv.p.toFixed(2)} m/s; "${w}"`);
+    /* the map says the orbit's points in the same words; Full mode in KSP's */
+    const apses = () => page.evaluate(() => [...document.querySelectorAll('.mlabel-apsis')].map(e => e.textContent).sort().join(' | '));
+    const flatWords = await apses();
+    await page.click('#mvmode-full');
+    await page.waitForTimeout(300);
+    const fullWords = await apses();
+    await page.click('#mvmode-simple');
+    await page.waitForTimeout(300);
+    chk('the map labels the orbit\'s points in the same plain words (High, Low), and Full mode in KSP\'s (Ap, Pe)',
+      /^High 35,786 km \| Low 300 km$/.test(flatWords) && /^Ap 35,786 km \| Pe 300 km$/.test(fullWords) && (await tabNames()) === 'Steps* Burns Craft', `${flatWords}; ${fullWords}`);
+    await step('round-apo');
+    s = await plan(); o = await orbit(); w = await said();
+    chk('Make the orbit round at the high point: a second burn of ' + fmt(dv2) + ' m/s there, the orbit round at 35,786 km',
+      s.nodes.length === 2 && Math.abs(s.nodes[1].dv.p - dv2) < 0.5 && Math.abs(o.pe - 35786) < 1 && Math.abs(o.ap - 35786) < 1 && /^Added: speed up [\d,]+ m\/s at T\+.*\. Now: round at 35,786 km\.$/.test(w),
+      `${s.nodes[1] && s.nodes[1].dv.p.toFixed(2)} m/s; "${w}"`);
+    await step('undo');
+    s = await plan(); o = await orbit(); w = await said();
+    chk('Undo takes the last step\'s burn out, and says so: the plan is the first step\'s again', s.nodes.length === 1 && Math.abs(o.ap - 35786) < 1 && o.pe < 301 && w === 'Taken out: the plan is as it was before that step.' &&
+      (await page.locator('#mvstep-undo').count()) === 0, `${s.nodes.length} node(s); "${w}"`);
+    /* from the 300 x 35,786 km orbit to a round one at 2,000 km: the far side brought down, then round there */
+    await page.fill('#mvstep-round-h', '2000');
+    await step('round-at');
+    s = await plan(); o = await orbit(); w = await said();
+    chk('Move to a round orbit at 2,000 km, from 300 x 35,786 km: two burns (slow down at the low point, then speed up at the high), round at 2,000 km',
+      s.nodes.length === 3 && s.nodes[1].dv.p < 0 && s.nodes[2].dv.p > 0 && Math.abs(o.pe - 2000) < 1 && Math.abs(o.ap - 2000) < 1 &&
+      /^Added 2 burns: slow down [\d,]+ m\/s at T\+[^,]+, then speed up [\d,]+ m\/s at T\+.*\. Now: round at 2,000 km\.$/.test(w), `"${w}"`);
+    await step('down');
+    s = await plan(); o = await orbit(); w = await said();
+    chk('Come down through the air: a burn back at the next high point, the low point 50 km up, the plan ending as the craft comes down',
+      s.nodes.length === 4 && s.nodes[3].dv.p < 0 && Math.abs(o.pe - 50) < 1 && o.ended === 'reentry' && /^Added: slow down [\d,]+ m\/s at T\+.*\. Now: low point 50 km, high point 2,000 km\. It comes down through the air at T\+.*\.$/.test(w) &&
+      (await text('#mvsummary-end')).endsWith('enters the atmosphere (120 km)'), `"${w}"`);
+    await step('down');
+    w = await said();
+    chk('a step that cannot be taken says why, in place of what it did: this orbit comes down already, and nothing is added',
+      (await plan()).nodes.length === 4 && w === 'The orbit after your last burn comes down through the air already.' && await page.locator('#mvstep-said.bad').count() === 1, `"${w}"`);
+    /* about the Moon there is no air: the step is not offered, and its reason stands in place of what it does */
+    await page.evaluate(() => window.__mission.plan.clear());
+    await tab('Craft');
+    await page.getByRole('group', { name: 'Around' }).getByRole('button', { name: 'Moon' }).click();
+    await page.waitForTimeout(300);
+    await tab('Steps');
+    const downOff = await page.evaluate(() => ({ off: document.getElementById('mvstep-down').disabled, why: document.querySelector('[aria-labelledby=mvstep-down-t] .about').textContent }));
+    chk('about the Moon, Come down is not offered, and says why where it says what it does', downOff.off && downOff.why === 'The Moon has no air to come down through.', JSON.stringify(downOff));
+    await tab('Craft');
+    await page.getByRole('group', { name: 'Around' }).getByRole('button', { name: 'Earth' }).click();
+    /* a real satellite's orbit is drawn as it is, tilted to the map: the turn into the Moon's plane is offered, out of the plane */
+    await page.getByRole('group', { name: 'Where the craft starts' }).getByRole('button', { name: 'Satellite' }).click();
+    await page.fill('#mvsearch', '25544');
+    await page.locator('section.craft .list .row', { hasText: '25544' }).first().click();
+    await page.waitForTimeout(500);
+    await tab('Steps');
+    const tilt0 = await text('#mvtilt'), deg0 = num((tilt0.match(/tilted ([\d.]+)°/) || [])[1]);
+    const tiltHere = await page.evaluate(() => window.__mission.simple.tilt * 180 / Math.PI);
+    await step('turn', 400);
+    s = await plan(); w = await said();
+    const tilt1 = await page.evaluate(() => window.__mission.simple.tilt * 180 / Math.PI);
+    chk('the ISS on the flat map: tilted to the Moon\'s plane and said so; the turn into it is one burn out of the plane (normal), said so, and after it the orbit is flat on the map',
+      deg0 > 1 && Math.abs(deg0 - tiltHere) < 0.06 && s.nodes.length === 1 && Math.abs(s.nodes[0].dv.n) > 100 && tilt1 < 0.01 &&
+      /^Added: a turn of [\d,]+ m\/s out of the plane \(normal\) at T\+.*\. Now: in the Moon’s plane, flat on the map\.$/.test(w) &&
+      (await page.locator('#mvtilt').count()) === 0 && (await page.locator('#mvstep-turn').count()) === 0, `${deg0}° then ${tilt1.toFixed(4)}°; "${w}"`);
+  }
+
+  console.log('\n19. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

@@ -12,7 +12,7 @@ export type Mode = 'full' | 'simple';
 /** each mode's tabs, in order: the first opens when a mode is chosen */
 export const MODE_TABS: Readonly<Record<Mode, readonly PanelTab[]>> = {
   full: ['burns', 'craft', 'target', 'trip', 'lagrange'],
-  simple: ['burns', 'craft']
+  simple: ['steps', 'burns', 'craft']
 };
 
 class ViewStore {
@@ -37,10 +37,11 @@ class ViewStore {
   mode = $state<Mode>('full');
   simple = $derived(this.mode === 'simple');
 
-  /** A mode chosen: a tab the other mode has no place for gives way to the new mode's first. */
+  /** A mode chosen: Simple opens on its steps; Full keeps the tab shown where it has it, and opens on the burns where it does not. */
   setMode(m: Mode): void {
+    if (m === this.mode) return;
     this.mode = m;
-    if (!MODE_TABS[m].includes(this.tab)) this.tab = MODE_TABS[m][0]!;
+    if (m === 'simple' || !MODE_TABS[m].includes(this.tab)) this.tab = MODE_TABS[m][0]!;
   }
 
   /** The Sun's sky, or the Earth's own: the Sun's check mark. */

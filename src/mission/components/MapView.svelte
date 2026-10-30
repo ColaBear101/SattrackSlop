@@ -17,6 +17,7 @@
   import { pairs } from '../state/pairs.svelte';
   import { link } from '../state/link.svelte';
   import { simple } from '../state/simple.svelte';
+  import { steps } from '../state/steps.svelte';
   import { dvMag } from '../../lib/mission/node';
   import { BODIES } from '../../lib/mission/bodies';
   import { geometry, transferPath } from '../../lib/mission/wanted';
@@ -68,7 +69,7 @@
     /* the browser tests' way in, only when they ask for it before the page loads (as the console's __GT_TEST__) */
     const w = window as unknown as { __MISSION_TEST__?: boolean; __mission?: unknown };
     if (w.__MISSION_TEST__) {
-      w.__mission = { scene, plan, clock, target, view, solar, trip, pairs, craft, link, simple };
+      w.__mission = { scene, plan, clock, target, view, solar, trip, pairs, craft, link, simple, steps };
     }
     const mo = new MutationObserver(() => scene?.setColors(colors()));
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -80,6 +81,7 @@
      view turning with a pair, the Lagrange points and the orbit wanted are Full mode's */
   $effect(() => { const p = view.simple ? simple.plane : null; scene?.setFlat(p ? { n: p.n, up: p.up } : null); });
   $effect(() => { scene?.setNodeAxes(view.simple ? ['p', 'r'] : ['p', 'n', 'r']); });
+  $effect(() => { scene?.setApsisWords(view.simple ? W.APSIS_FLAT : W.APSIS); });
   const turning = $derived(pairs.turning && !view.simple);
   /* the nodes, numbered in time order as the panel lists them; none while the view turns with a pair, whose frame they are not
      edited in */

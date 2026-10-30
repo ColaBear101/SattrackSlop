@@ -14,6 +14,7 @@
   import CraftPanel from './components/CraftPanel.svelte';
   import OrbitReadout from './components/OrbitReadout.svelte';
   import NodePanel from './components/NodePanel.svelte';
+  import StepsPanel from './components/StepsPanel.svelte';
   import TargetPanel from './components/TargetPanel.svelte';
   import TripPanel from './components/TripPanel.svelte';
   import FullPullPanel from './components/FullPullPanel.svelte';
@@ -82,7 +83,8 @@
       <div class="tabs">
         <Tabs tabs={TABS} value={view.tab} label={W.PANEL_TABS} variant="pill" keepMounted onchange={id => { view.tab = id as PanelTab; }}>
           {#snippet children(id)}
-            {#if id === 'burns'}<NodePanel />
+            {#if id === 'steps'}<StepsPanel />
+            {:else if id === 'burns'}<NodePanel />
             {:else if id === 'craft'}<CraftPanel />
             {:else if id === 'target'}<TargetPanel />
             {:else if id === 'trip'}<TripPanel /><FullPullPanel />

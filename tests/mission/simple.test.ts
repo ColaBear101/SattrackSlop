@@ -1,7 +1,11 @@
 /* Simple mode's flat map (src/lib/mission/simple.ts): the plane it lies in, its up, an own orbit turned into it, and how far a plane
-   is tilted from it. */
+   is tilted from it; and the steps worked out there: a round orbit at a height in two burns, down through the air. */
 import { describe, expect, it } from 'vitest';
-import { alignOwn, mapPlane, tiltTo, upIn } from '../../src/lib/mission/simple';
+import { alignOwn, comeDown, DOWN_ALT, mapPlane, roundOrbit, stepArc, tiltTo, upIn } from '../../src/lib/mission/simple';
+import { buildTrajectory, type PlanNode } from '../../src/lib/mission/patched';
+import { hohmannDv } from '../../src/lib/mission/transfer';
+import { dvMag } from '../../src/lib/mission/node';
+import { R_EARTH } from '../../src/lib/mission/bodies';
 import { fromOwn, type OwnOrbit } from '../../src/lib/mission/sources';
 import { moonAt } from '../../src/lib/mission/ephem';
 import { propagate } from '../../src/lib/mission/uv';
@@ -106,5 +110,78 @@ describe('how far a plane is tilted from the map\'s', () => {
     const st = fromOwn(OWN, START)!, flat = fromOwn(alignOwn(OWN, p), START)!;
     expect(tiltTo(angMom(flat.s), p)).toBeLessThan(1e-12);
     expect(tiltTo(angMom(st.s), p)).toBeGreaterThan(1 * DEG);
+  });
+});
+
+describe('the steps worked out on the flat map', () => {
+  const OPTS = { horizonMs: 10 * DAY, moon: moonAt };
+  const flat = (o: Partial<OwnOrbit> = {}) => fromOwn(alignOwn({ ...OWN, ...o }, mapPlane(START, null, moonAt).n), START)!;
+  /** the plan's orbit after its last burn, as heights above the Earth */
+  const after = (st: ReturnType<typeof flat>, nodes: PlanNode[]) => {
+    const tr = buildTrajectory(st, nodes, OPTS), g = stepArc(tr)!;
+    return { tr, pe: g.el.rp - R_EARTH, ap: g.el.ra - R_EARTH, e: g.el.e };
+  };
+
+  it('a round orbit at a height, out from 300 km to 35,786 km: two burns, round there, for what Hohmann\'s two cost', () => {
+    const st = flat(), r = roundOrbit(st, [], OPTS, 35786, moonAt);
+    if (!('nodes' in r)) throw new Error(r.refused);
+    const a = after(st, r.nodes), hm = hohmannDv(GM_EARTH, R_EARTH + 300, R_EARTH + 35786);
+    expect(Math.abs(a.pe - 35786)).toBeLessThan(1);
+    expect(Math.abs(a.ap - 35786)).toBeLessThan(1);
+    expect(Math.abs(dvMag(r.nodes[0].dv) + dvMag(r.nodes[1].dv) - (hm.dv1 + hm.dv2) * 1000)).toBeLessThan(0.1);
+    /* in the plane: speed up twice, nothing out of it or out */
+    for (const n of r.nodes) expect([n.dv.p > 0, n.dv.n, n.dv.r]).toEqual([true, 0, 0]);
+    /* half a transfer apart */
+    expect(Math.abs((r.nodes[1].t - r.nodes[0].t) / 1000 - hm.tof)).toBeLessThan(1);
+  });
+
+  it('in from 35,786 km to 300 km, and from an ellipse to a height between its points: round there each time', () => {
+    const geo = flat({ hp: 35786, ha: 35786 }), down = roundOrbit(geo, [], OPTS, 300, moonAt);
+    if (!('nodes' in down)) throw new Error(down.refused);
+    const a = after(geo, down.nodes), hm = hohmannDv(GM_EARTH, R_EARTH + 300, R_EARTH + 35786);
+    expect([Math.abs(a.pe - 300) < 1, Math.abs(a.ap - 300) < 1]).toEqual([true, true]);
+    for (const n of down.nodes) expect(n.dv.p).toBeLessThan(0);
+    expect(Math.abs(dvMag(down.nodes[0].dv) + dvMag(down.nodes[1].dv) - (hm.dv1 + hm.dv2) * 1000)).toBeLessThan(0.1);
+    const ell = flat({ hp: 300, ha: 20000 });
+    for (const h of [2000, 150]) {
+      const r = roundOrbit(ell, [], OPTS, h, moonAt);
+      if (!('nodes' in r)) throw new Error(r.refused);
+      const b = after(ell, r.nodes);
+      expect([h, Math.abs(b.pe - h) < 1, Math.abs(b.ap - h) < 1]).toEqual([h, true, true]);
+    }
+    /* after a burn already in the plan: from the orbit that burn leaves */
+    const burn: PlanNode = { t: START + 1800e3, dv: { p: 300, n: 0, r: 0 } }, r = roundOrbit(flat(), [burn], OPTS, 5000, moonAt);
+    if (!('nodes' in r)) throw new Error(r.refused);
+    expect(r.nodes[0].t).toBeGreaterThan(burn.t);
+    const c = after(flat(), [burn, ...r.nodes]);
+    expect([Math.abs(c.pe - 5000) < 1, Math.abs(c.ap - 5000) < 1]).toEqual([true, true]);
+  });
+
+  it('refuses a height under the surface, and an orbit round at that height already', () => {
+    expect(roundOrbit(flat(), [], OPTS, -5, moonAt)).toEqual({ refused: 'bad-height' });
+    expect(roundOrbit(flat(), [], OPTS, 300.4, moonAt)).toEqual({ refused: 'there' });
+  });
+
+  it('down through the air: the low point put 50 km up at the next high point, and the plan ends coming down', () => {
+    expect(DOWN_ALT).toBeLessThan(120);
+    for (const o of [{}, { hp: 400, ha: 9000 }, { hp: 35786, ha: 35786 }]) {
+      const st = flat(o), d = comeDown(buildTrajectory(st, [], OPTS), moonAt);
+      if (!('node' in d)) throw new Error(d.refused);
+      const a = after(st, [d.node]);
+      expect(Math.abs(a.pe - DOWN_ALT)).toBeLessThan(1);
+      expect(d.node.dv.p).toBeLessThan(0);
+      expect(a.tr.ended).toBe('reentry');
+    }
+  });
+
+  it('refuses to come down about the Moon, which has no air, and an orbit that comes down through it already', () => {
+    const lunar = fromOwn({ ...OWN, body: 'moon', hp: 100, ha: 100 }, START)!;
+    expect(comeDown(buildTrajectory(lunar, [], OPTS), moonAt)).toEqual({ refused: 'no-air' });
+    const low = flat({ hp: 80, ha: 900 });
+    expect(comeDown(buildTrajectory(low, [], OPTS), moonAt)).toEqual({ refused: 'down-already' });
+    /* from the orbit after the plan's last burn, not its first: a burn back of 150 m/s brings the 300 km circle down already */
+    const back: PlanNode = { t: START + 1800e3, dv: { p: -150, n: 0, r: 0 } }, tr = buildTrajectory(flat(), [back], OPTS);
+    expect(tr.ended).toBe('reentry');
+    expect(comeDown(tr, moonAt)).toEqual({ refused: 'down-already' });
   });
 });

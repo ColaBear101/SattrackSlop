@@ -96,7 +96,15 @@ const VIEWS = [
           await page.waitForFunction(() => { const m = window.__mission; return m.solar.sky && m.plan.trajectory && m.plan.trajectory.sky === m.solar.sky; }, null, { timeout: 45000 });
           await shown('#mvfind');
         }],
-        ['search', async () => { await page.fill('#mvfind', 'sat'); await shown('#mvfindlist'); }]
+        ['search', async () => { await page.fill('#mvfind', 'sat'); await shown('#mvfindlist'); }],
+        /* Simple mode: the flat map with a burn's two parts, and the own orbit in the Moon's plane */
+        ['simple', async () => {
+          await page.keyboard.press('Escape');
+          await page.evaluate(() => window.__mission.view.check('sun', false, () => null));
+          await page.evaluate(() => scrollTo(0, 0)); await page.click('#mvmode-simple');
+          await page.waitForFunction(() => !!window.__mission.scene.flat, null, { timeout: 15000 }); await tab('Burns'); await shown('#mvnodedv');
+        }],
+        ['simple-craft', async () => { await tab('Craft'); await shown('#mvownplane'); }]
       ];
       for (const [name, go] of states) {
         try { await go(); await page.waitForTimeout(250); await scan(name); } catch (e) { errors.push(v.id + '/' + theme + '/' + name + ': could not enter the state: ' + String(e.message).split('\n')[0]); }

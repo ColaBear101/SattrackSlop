@@ -119,6 +119,9 @@ export class NodeGizmo {
   }
 
   setEvents(e: NodeEvents | null): void { this.#events = e; }
+  /** the axes whose handles are drawn and picked: all three, or Simple mode's two in the plane */
+  setAxes(axes: readonly (keyof Dv)[]): void { this.#axes = new Set(axes); this.#host.request(); }
+  #axes: ReadonlySet<keyof Dv> = new Set(['p', 'n', 'r']);
 
   setColors(c: GizmoColors): void {
     this.#nodeMat.color.set(c.node);
@@ -176,7 +179,7 @@ export class NodeGizmo {
       }
     }
     this.#sel = sel;
-    for (const x of this.#handles) x.pt.visible = !!sel;
+    for (const x of this.#handles) x.pt.visible = !!sel && this.#axes.has(x.h.axis);
     this.#stalks.visible = !!sel;
     if (!sel) return;
     const cam = this.#host.camera, h = this.#host.canvas.clientHeight || 1;
@@ -187,8 +190,10 @@ export class NodeGizmo {
       const pull = d?.kind === 'handle' && d.h.id === x.h.id ? Math.max(-HANDLE_PX + 8, Math.min(3 * HANDLE_PX, d.px)) : 0;
       x.at.copy(sel.axes[x.h.axis]).multiplyScalar(x.h.sign * (HANDLE_PX + pull) * perPx).add(sel.at);
       x.pt.position.copy(x.at);
-      /* the stalks about the node, as the node is placed */
-      pos.setXYZ(2 * k, 0, 0, 0); pos.setXYZ(2 * k + 1, x.at.x - sel.at.x, x.at.y - sel.at.y, x.at.z - sel.at.z);
+      /* the stalks about the node, as the node is placed (none for a handle not drawn) */
+      pos.setXYZ(2 * k, 0, 0, 0);
+      if (x.pt.visible) pos.setXYZ(2 * k + 1, x.at.x - sel.at.x, x.at.y - sel.at.y, x.at.z - sel.at.z);
+      else pos.setXYZ(2 * k + 1, 0, 0, 0);
     });
     this.#stalks.position.copy(sel.at);
     pos.needsUpdate = true;
@@ -203,7 +208,7 @@ export class NodeGizmo {
       const s = this.#screen(p.position);
       if (s) nodes.push({ id: m.id, ...s });
     });
-    const handles = this.#sel ? this.#handles.flatMap(x => { const s = this.#screen(x.at); return s ? [{ id: x.h.id as string, ...s }] : []; }) : [];
+    const handles = this.#sel ? this.#handles.flatMap(x => { const s = x.pt.visible ? this.#screen(x.at) : null; return s ? [{ id: x.h.id as string, ...s }] : []; }) : [];
     return { nodes, handles };
   }
 
@@ -251,6 +256,7 @@ export class NodeGizmo {
       const o = this.#screen(sel.at);
       let best: { kind: 'handle'; h: Handle; dir: { x: number; y: number } } | null = null, bd = r;
       for (const hd of this.#handles) {
+        if (!this.#axes.has(hd.h.axis)) continue;
         const s = this.#screen(hd.at);
         if (!s || !o) continue;
         const len = Math.hypot(s.x - o.x, s.y - o.y);

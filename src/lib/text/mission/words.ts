@@ -37,7 +37,36 @@ export const linkLunar = (key: string) => `The link’s lunar orbiter, ${key}, i
 
 /* ---- the panel's tabs, and the plan at a glance (PlanSummary.svelte, src/lib/mission/summary.ts) -------------------------- */
 export const PANEL_TABS = 'The plan, by its parts';
-export const TABS = { burns: 'Burns', craft: 'Craft', target: 'Target', trip: 'Trip', lagrange: 'Lagrange' } as const;
+export const TABS = { steps: 'Steps', burns: 'Burns', craft: 'Craft', target: 'Target', trip: 'Trip', lagrange: 'Lagrange' } as const;
+
+/* ---- Simple mode: the flat map, the burns in its plane (src/lib/mission/simple.ts, state/simple.svelte.ts) ---------------------- */
+export const MODE_LABEL = 'How you plan';
+export const MODES = { simple: 'Simple · 2D', full: 'Full · 3D' } as const;
+export const MODE_TITLES = {
+  simple: 'A flat map seen from above, burns that speed the craft up or slow it down, and steps that put them in for you',
+  full: 'The 3D view you turn, every handle (prograde, normal, radial), the orbit wanted, trips and the Lagrange points'
+} as const;
+export const VIEW_LABEL_FLAT = 'Flat map: the Earth, the Moon and the craft’s path seen from above the Moon’s orbit. Drag to move it, ' +
+  'scroll or pinch to zoom.';
+export const SIMPLE_NODES_LEAD = 'Tap your orbit to put a burn there, then pull its handles out, or type how much to speed up or slow down.';
+export const SIMPLE_NODES_HINT = 'On the flat map a burn has two parts. Speeding up along the path (prograde) raises the far side of the ' +
+  'orbit and slowing down (retrograde) lowers it; pushing out or in (radial) swings the orbit round. Pull a handle out and the burn ' +
+  'grows the longer and further you hold it; Fine, or Shift, gives a tenth of the rate. A burn dragged slides along the orbit.';
+export const SIMPLE_LEGEND = [
+  { axis: 'p', text: 'speed up ● and slow down ○' },
+  { axis: 'r', text: 'out ● and in ○' }
+] as const;
+export const SIMPLE_DV_FIELDS = {
+  p: { label: 'Speed up (prograde)', unit: 'm/s', title: 'Along the path; negative slows the craft down (retrograde)' },
+  r: { label: 'Out (radial)', unit: 'm/s', title: 'Away from the body the craft goes round; negative is in' }
+} as const;
+export const outOfPlane = (n: number) => `This burn also pushes ${Math.round(Math.abs(n)).toLocaleString('en-US')} m/s out of the ` +
+  'plane (normal): Full mode edits that part.';
+export const SIMPLE_AFTER_READ = { pe: 'Low point', ap: 'High point', period: 'One lap' } as const;
+export const SIMPLE_READ = { pe: 'Low point', ap: 'High point', period: 'One lap' } as const;
+export const ownInMoonPlane = (i: number, raan: number) => `In Simple mode your orbit lies in the Moon’s plane, the map’s ` +
+  `(inclination ${i.toFixed(1)}°, node ${raan.toFixed(1)}° at the plan’s start).`;
+export const OWN_FLAT_NOTE = 'Heights are above the surface; the low point’s direction and the craft’s place are angles in the plane.';
 export const SUMMARY_LABEL = 'The plan at a glance';
 export const SUMMARY_CRAFT_TITLE = 'Where the craft starts, and its mass and engine (the Craft tab)';
 /** the craft a plan starts from, as the summary names it: an orbit of the reader's own, or the spacecraft's name */

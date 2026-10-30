@@ -51,6 +51,8 @@ export interface LinkPlan {
   pair: string | null;
   lpoints: boolean;
   turning: boolean;
+  /** how the plan is seen and edited: in 3D (full) or on Simple mode's flat map */
+  mode: 'full' | 'simple';
 }
 
 /** the part of a link that could not be read */
@@ -173,6 +175,7 @@ export function writeLink(p: LinkPlan): string {
   if (p.pair !== null) q.push(['pair', p.pair]);
   if (p.lpoints) q.push(['lp', '1']);
   if (p.turning) q.push(['turn', '1']);
+  if (p.mode === 'simple') q.push(['mode', '2d']);
   return new URLSearchParams(q).toString().replace(SAFE, x => decodeURIComponent(x));
 }
 
@@ -290,7 +293,7 @@ export function readLink(hash: string, o: { horizons: readonly number[] }): Link
       start, source, craft, nodes, horizonDays, ...bodies, wanted,
       focus: focus !== null && FOCUS.test(focus) ? focus : 'earth',
       pair: pair !== null && PAIR.test(pair) ? pair : null,
-      lpoints: q.get('lp') === '1', turning: q.get('turn') === '1'
+      lpoints: q.get('lp') === '1', turning: q.get('turn') === '1', mode: q.get('mode') === '2d' ? 'simple' : 'full'
     }
   };
 }

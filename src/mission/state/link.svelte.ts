@@ -10,7 +10,7 @@ import { hourOf, probeById } from '../../../shared/probes';
 import { craft } from './craft.svelte';
 import { plan } from './plan.svelte';
 import { clock } from './clock.svelte';
-import { view } from './view.svelte';
+import { MODE_TABS, view } from './view.svelte';
 import { target } from './target.svelte';
 import { solar } from './sky.svelte';
 import { catalogue } from './catalogue.svelte';
@@ -41,7 +41,7 @@ function snapshot(): LinkPlan {
     nodes: plan.nodes.map(n => ({ t: n.t, dv: n.dv })), horizonDays: plan.horizonDays,
     sun: view.sun, off: [...view.off], small: solar.picked?.id ?? null,
     wanted: w ? { body: w.body, hp: w.hp, ha: w.ha, i: w.i, raan: w.raan, argp: w.argp, chosen: target.chosen } : null,
-    focus: view.focus, pair: view.pair, lpoints: view.lpoints, turning: view.turning
+    focus: view.focus, pair: view.pair, lpoints: view.lpoints, turning: view.turning, mode: view.mode
   };
 }
 
@@ -67,7 +67,7 @@ class LinkStore {
   /** A fragment applied: a plan's link restores its plan, the Moon page's #lagrange shows the Lagrange points, any other is left
    *  alone. A link the page cannot read leaves the page as it is, and says why; `typed`: given in the address bar, the page up. */
   open(hash: string, typed = false): void {
-    if (hash === '#lagrange') { view.lpoints = true; view.tab = 'lagrange'; return; }
+    if (hash === '#lagrange') { view.setMode('full'); view.lpoints = true; view.tab = 'lagrange'; return; }
     const r = readLink(hash, { horizons: HORIZON_DAYS });
     if (r === null) return;
     if (!r.ok) { this.note = r.why === 'newer' ? { kind: 'newer', typed } : { kind: 'bad', part: r.part, typed }; return; }
@@ -105,8 +105,10 @@ class LinkStore {
     view.pair = p.pair;
     view.lpoints = p.lpoints;
     view.turning = p.turning;
-    /* the panel opens on what the link is about: the Lagrange points shown, the orbit wanted, else the burns */
-    view.tab = p.lpoints ? 'lagrange' : p.wanted ? 'target' : 'burns';
+    /* the panel opens on what the link is about: Simple mode's first tab; the Lagrange points shown, the orbit wanted, else the
+       burns */
+    view.mode = p.mode;
+    view.tab = p.mode === 'simple' ? MODE_TABS.simple[0]! : p.lpoints ? 'lagrange' : p.wanted ? 'target' : 'burns';
     if (p.small) this.#small(p.small);
   }
 

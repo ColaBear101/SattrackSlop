@@ -156,7 +156,13 @@ function statesFor(page) {
       await shownSel('#mvfind'); await page.waitForTimeout(400);
     }, exit: async () => {} },
     { id: 'search', overlay: '#mvfindlist', enter: async () => { await page.fill('#mvfind', 'sat'); await shownSel('#mvfindlist'); await raf2(page); },
-      exit: async () => { await page.keyboard.press('Escape'); await page.evaluate(() => window.__mission.view.check('sun', false, () => null)); await page.waitForTimeout(300); } }
+      exit: async () => { await page.keyboard.press('Escape'); await page.evaluate(() => window.__mission.view.check('sun', false, () => null)); await page.waitForTimeout(300); } },
+    /* Simple mode: the flat map, its burns tab with a burn's two parts, and its craft tab with the own orbit in the Moon's plane */
+    { id: 'simple', overlay: null, enter: async () => {
+      await page.evaluate(() => scrollTo(0, 0)); await page.click('#mvmode-simple');
+      await waitFor(page, () => !!window.__mission.scene.flat); await tab('Burns'); await shownSel('#mvnodedv'); await raf2(page);
+    }, exit: async () => {} },
+    { id: 'simple-craft', overlay: null, enter: async () => { await tab('Craft'); await shownSel('#mvownplane'); await raf2(page); }, exit: async () => {} }
   ];
 }
 
@@ -241,19 +247,21 @@ async function promises(page, size) {
     const q = s => document.querySelector(s), box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
     const bar = q('.bar'), view = q('section.view'), panel = q('aside.panel'), canvas = q('#mvcanvas'), clock = q('.clock');
     const kids = [...bar.children].map(e => box(e));
-    const list = q('[role=tablist]'), sum = q('#mvsummary');
+    const list = q('[role=tablist]'), sum = q('#mvsummary'), mode = q('aside.panel > .mode');
     return {
       bar: box(bar), barRow: kids.every(k => k.t >= box(bar).t - 1 && k.b <= box(bar).b + 1),
       view: box(view), panel: box(panel), canvas: box(canvas), clock: box(clock), ih: innerHeight, sh: document.documentElement.scrollHeight,
       panelScrolls: getComputedStyle(panel).overflowY === 'auto',
       list: box(list), listFits: list.scrollWidth <= list.clientWidth + 1, listScrolls: getComputedStyle(list).overflowX === 'auto',
-      sum: box(sum), sumFirst: panel.firstElementChild === sum
+      sum: box(sum), mode: box(mode), modeFits: mode.scrollWidth <= mode.clientWidth + 1,
+      headFirst: panel.firstElementChild === mode && mode.nextElementSibling === sum
     };
   });
   const wide = size.w >= WIDE;
   chk(5, size.id + ': the header is one row', m.bar.h <= HEADER_MAX && m.barRow, Math.round(m.bar.h) + ' px tall');
-  chk(5, size.id + ': the plan at a glance heads the panel, over the orbit and the tab row, which fits the panel or scrolls in its own box',
-      m.sumFirst && m.sum.b <= m.list.t + 1 && (m.listFits || m.listScrolls), (m.listFits ? 'the tabs fit' : 'the tabs scroll in their row') + ', the summary to ' + Math.round(m.sum.b) + ', the tab row from ' + Math.round(m.list.t));
+  chk(5, size.id + ': the mode (Simple or Full) and the plan at a glance head the panel, the mode in one row, over the orbit and the tab row, which fits the panel or scrolls in its own box',
+      m.headFirst && m.modeFits && m.mode.b <= m.sum.t + 1 && m.sum.b <= m.list.t + 1 && (m.listFits || m.listScrolls),
+      (m.listFits ? 'the tabs fit' : 'the tabs scroll in their row') + ', the mode to ' + Math.round(m.mode.b) + ', the summary to ' + Math.round(m.sum.b) + ', the tab row from ' + Math.round(m.list.t));
   chk(5, size.id + ': the view is no sliver (' + MIN_VIEW.w + ' x ' + MIN_VIEW.h + ' at least)', m.canvas.w >= MIN_VIEW.w && m.canvas.h >= MIN_VIEW.h, Math.round(m.canvas.w) + ' x ' + Math.round(m.canvas.h));
   if (wide) {
     chk(5, size.id + ': wide, the view and the panel share one screen side by side, the page itself does not scroll, and the panel is a box that scrolls on its own',

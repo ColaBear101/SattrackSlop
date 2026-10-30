@@ -2,8 +2,10 @@
   /* The plan's manoeuvre nodes: the list in time order; the selected node's burn typed exactly (prograde, normal and radial out, in
      m/s, and its instant, UTC); what it costs (the Δv, the burn time centred on the node, the propellant, the mass and the Δv left)
      and the orbit it leaves, with a warning when the tank cannot give it, when it is long enough to bend the path, or when the plan
-     never reaches it; and the quick nodes. Everything the handles in the map view do can be done here from the keyboard. */
+     never reaches it; and the quick nodes. Everything the handles in the map view do can be done here from the keyboard. In Simple
+     mode a burn is its two parts in the plane, in plain words, and the quick nodes are the Steps tab's. */
   import { plan } from '../state/plan.svelte';
+  import { view } from '../state/view.svelte';
   import { clock } from '../state/clock.svelte';
   import { dvMag, type Dv } from '../../lib/mission/node';
   import { orbitSummary, type QuickKind, type QuickRefusal } from '../../lib/mission/nodes';
@@ -13,6 +15,11 @@
   import { dur, endSay, km, n0, tplus as tp, utc } from './say';
 
   const KINDS: QuickKind[] = ['circularize-apo', 'circularize-peri', 'apo-to', 'peri-to', 'equator', 'moon-plane'];
+  /* the parts of a burn typed: all three, or Simple mode's two in the plane */
+  const axes = $derived(view.simple ? (['p', 'r'] as const) : (['p', 'n', 'r'] as const));
+  const fields = $derived(view.simple ? W.SIMPLE_DV_FIELDS : W.DV_FIELDS);
+  const legend = $derived(view.simple ? W.SIMPLE_LEGEND : W.LEGEND);
+  const afterRead = $derived(view.simple ? W.SIMPLE_AFTER_READ : W.AFTER_READ);
   const tplus = (t: number) => tp(t, clock.start);
 
   const sel = $derived(plan.ordered.find(o => o.node.id === plan.selected) ?? null);
@@ -49,9 +56,9 @@
 
 <section class="nodes" aria-labelledby="mvnodes-h">
   <h2 id="mvnodes-h">{W.NODES}</h2>
-  <p class="note">{W.NODES_LEAD}</p>
+  <p class="note">{view.simple ? W.SIMPLE_NODES_LEAD : W.NODES_LEAD}</p>
   <ul class="legend">
-    {#each W.LEGEND as l (l.axis)}<li><span class="sw" style:background={COLORS[l.axis]}></span>{l.text}</li>{/each}
+    {#each legend as l (l.axis)}<li><span class="sw" style:background={COLORS[l.axis]}></span>{l.text}</li>{/each}
   </ul>
   <div class="bar">
     <button type="button" id="mvaddnode" title={W.ADD_NODE_TITLE} onclick={() => plan.add(clock.now)}>{W.ADD_NODE}</button>
@@ -76,14 +83,16 @@
 
   {#if sel}
     <div class="editor" aria-label={W.nodeName(sel.number)} role="group">
-      <div class="dv">
-        {#each (['p', 'n', 'r'] as const) as k (k)}
-          <label class="field" title={W.DV_FIELDS[k].title}>
-            <span><span class="sw" style:background={COLORS[k]}></span>{W.DV_FIELDS[k].label}, {W.DV_FIELDS[k].unit}</span>
+      <div class="dv" class:two={view.simple}>
+        {#each axes as k (k)}
+          {@const f = (fields as Record<string, { label: string; unit: string; title: string }>)[k]!}
+          <label class="field" title={f.title}>
+            <span><span class="sw" style:background={COLORS[k]}></span>{f.label}, {f.unit}</span>
             <input id={'mvdv-' + k} type="number" step="0.1" value={sel.node.dv[k].toFixed(1)} onchange={e => setPart(k, e)} />
           </label>
         {/each}
       </div>
+      {#if view.simple && Math.abs(sel.node.dv.n) >= 0.05}<p class="note" id="mvoutofplane">{W.outOfPlane(sel.node.dv.n)}</p>{/if}
       <label class="field wide"><span>{W.NODE_TIME} · {tplus(sel.node.t)}</span>
         <input id="mvnodetime" type="text" inputmode="numeric" spellcheck="false" bind:value={timeText} onchange={setTime} aria-invalid={timeBad} /></label>
       {#if timeBad}<p class="note bad" role="alert">{W.NODE_TIME_BAD}</p>{/if}
@@ -108,10 +117,10 @@
         {#if after}
           <h3>{W.BURN.after}</h3>
           <dl class="sums">
-            <div><dt>{W.AFTER_READ.pe}</dt><dd class="mono" id="mvafterpe">{km(after.pe)}</dd></div>
-            <div><dt>{W.AFTER_READ.ap}</dt><dd class="mono" id="mvafterap">{km(after.ap)}</dd></div>
-            <div><dt>{afterBody ? W.incName(afterBody, true) : W.AFTER_READ.inc}</dt><dd class="mono">{(after.inc * 180 / Math.PI).toFixed(2)}°</dd></div>
-            <div><dt>{W.AFTER_READ.period}</dt><dd class="mono">{dur(after.period)}</dd></div>
+            <div><dt>{afterRead.pe}</dt><dd class="mono" id="mvafterpe">{km(after.pe)}</dd></div>
+            <div><dt>{afterRead.ap}</dt><dd class="mono" id="mvafterap">{km(after.ap)}</dd></div>
+            {#if !view.simple}<div><dt>{afterBody ? W.incName(afterBody, true) : W.AFTER_READ.inc}</dt><dd class="mono">{(after.inc * 180 / Math.PI).toFixed(2)}°</dd></div>{/if}
+            <div><dt>{afterRead.period}</dt><dd class="mono">{dur(after.period)}</dd></div>
           </dl>
         {/if}
       {:else}
@@ -124,6 +133,7 @@
     </div>
   {/if}
 
+  {#if !view.simple}
   <h3>{W.QUICK}</h3>
   <p class="note">{W.QUICK_NOTE}</p>
   <div class="quick">
@@ -136,7 +146,8 @@
     {/each}
   </div>
   <p class="note bad" aria-live="polite" id="mvquickmsg">{refusal ? W.QUICK_REFUSED[refusal] : ''}</p>
-  <How><p class="note">{W.NODES_HINT}</p></How>
+  {/if}
+  <How><p class="note">{view.simple ? W.SIMPLE_NODES_HINT : W.NODES_HINT}</p></How>
 </section>
 
 <style>
@@ -162,6 +173,7 @@
   .row[aria-current='true'] .dim { color: inherit; }
   .editor { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--rule); border-radius: var(--r-2); }
   .dv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+  .dv.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field { display: grid; gap: 2px; font-size: var(--fs-0); color: var(--muted); }
   .field input { font: inherit; font-size: var(--fs-2); font-family: var(--font-mono); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--r-1); padding: 4px 6px; min-height: 32px; min-width: 0; }
   .field input[aria-invalid='true'] { border-color: var(--bad); }

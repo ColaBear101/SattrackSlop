@@ -2,6 +2,7 @@
   /* The orbit the craft is on at the instant shown: what it goes round, its apsides, plane, period and speed. How the plan ends is
      the summary's (PlanSummary.svelte). */
   import { plan } from '../state/plan.svelte';
+  import { view } from '../state/view.svelte';
   import { clock } from '../state/clock.svelte';
   import { segmentAt, craftIn } from '../../lib/mission/patched';
   import { elements } from '../../lib/mission/conic';
@@ -45,10 +46,11 @@
   {#if now}
     <dl>
       <div><dt>{W.READ.around}</dt><dd>{now.name}</dd></div>
-      <div><dt>{W.READ.pe}</dt><dd class="mono" id="mvpe">{km(now.pe)}</dd></div>
-      <div><dt>{W.READ.ap}</dt><dd class="mono" id="mvap">{km(now.ap)}</dd></div>
-      <div><dt>{now.incName}</dt><dd class="mono">{now.inc.toFixed(2)}°</dd></div>
-      <div><dt>{W.READ.period}</dt><dd class="mono">{dur(now.period)}</dd></div>
+      <div><dt>{view.simple ? W.SIMPLE_READ.pe : W.READ.pe}</dt><dd class="mono" id="mvpe">{km(now.pe)}</dd></div>
+      <div><dt>{view.simple ? W.SIMPLE_READ.ap : W.READ.ap}</dt><dd class="mono" id="mvap">{km(now.ap)}</dd></div>
+      <!-- on Simple mode's flat map the plane is the map's: no inclination to read -->
+      {#if !view.simple}<div><dt>{now.incName}</dt><dd class="mono">{now.inc.toFixed(2)}°</dd></div>{/if}
+      <div><dt>{view.simple ? W.SIMPLE_READ.period : W.READ.period}</dt><dd class="mono">{dur(now.period)}</dd></div>
       <div><dt>{W.READ.speed}</dt><dd class="mono">{Math.round(now.speed).toLocaleString('en-US')} m/s</dd></div>
     </dl>
   {/if}

@@ -2,10 +2,12 @@
   /* The mission planner: a header, the map view with its clock over it, and the panel: the plan at a glance and the orbit now, then
      the plan's parts in tabs. Wide: the panel beside the view; narrow: under it, and the clock under the view rather than over it,
      where its two rows would hide the bottom of the Earth; on a tall phone the view stays at the top of the screen as the panel
-     scrolls, so what a burn typed does is in sight. */
+     scrolls, so what a burn typed does is in sight. At the panel's top, how the plan is seen and edited: Simple mode's flat map, its
+     burns in one plane and its steps, or Full mode's 3D view and every tool. */
   import { onMount } from 'svelte';
   import ThemeToggle from '../components/shell/ThemeToggle.svelte';
   import Tabs from '../components/ui/Tabs.svelte';
+  import Segmented from '../components/ui/Segmented.svelte';
   import PlanSummary from './components/PlanSummary.svelte';
   import MapView from './components/MapView.svelte';
   import TimeBar from './components/TimeBar.svelte';
@@ -17,12 +19,13 @@
   import FullPullPanel from './components/FullPullPanel.svelte';
   import LagrangePanel from './components/LagrangePanel.svelte';
   import { link } from './state/link.svelte';
-  import { view, type PanelTab } from './state/view.svelte';
+  import { MODE_TABS, view, type Mode, type PanelTab } from './state/view.svelte';
+  import { simple } from './state/simple.svelte';
   import * as W from '../lib/text/mission/words';
 
   /* a link's plan, before the panels are made (state/link.svelte.ts); once the page is up, the address follows the plan */
   link.open(location.hash);
-  onMount(() => link.watch());
+  onMount(() => { const a = link.watch(), b = simple.watch(); return () => { a(); b(); }; });
 
   let copied = $state<'idle' | 'copied' | 'failed'>('idle');
   let shown = 0;
@@ -31,8 +34,10 @@
     clearTimeout(shown);
     shown = window.setTimeout(() => { copied = 'idle'; }, copied === 'copied' ? 2500 : 6000);
   }
-  /* every tab's panel is kept in the page (keepMounted): a probe's request, a trip's answers and a link's restore run whichever is shown */
-  const TABS = (['burns', 'craft', 'target', 'trip', 'lagrange'] as const).map(id => ({ id, label: W.TABS[id] }));
+  /* every tab's panel is kept in the page (keepMounted): a probe's request, a trip's answers and a link's restore run whichever is
+     shown; each mode its own tabs (view.svelte.ts, MODE_TABS) */
+  const TABS = $derived(MODE_TABS[view.mode].map(id => ({ id, label: W.TABS[id] })));
+  const MODES = (['simple', 'full'] as const).map(m => ({ value: m, label: W.MODES[m], title: W.MODE_TITLES[m], id: 'mvmode-' + m }));
 
   const noteSay = $derived.by((): string => {
     const n = link.note;
@@ -71,6 +76,7 @@
       <div class="clock"><TimeBar /></div>
     </section>
     <aside class="panel">
+      <div class="mode"><Segmented options={MODES} value={view.mode} label={W.MODE_LABEL} onchange={m => view.setMode(m as Mode)} /></div>
       <PlanSummary />
       <div class="readout"><OrbitReadout /></div>
       <div class="tabs">
@@ -123,6 +129,7 @@
   .clock { position: absolute; left: 0; right: 0; bottom: 0; }
   .panel { overflow: auto; background: var(--panel); border-left: 1px solid var(--rule); }
   .readout { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--rule); }
+  .mode { padding: var(--space-3) var(--space-4) 0; }
   /* the tab row: five short names that fit the narrowest panel, scrolling in their own box where they cannot */
   .tabs :global([role='tablist']) { padding: var(--space-2) var(--space-3); background: var(--panel); border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
   .tabs :global([role='tab']) { flex: none; padding: 0 var(--space-2); }

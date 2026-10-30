@@ -32,6 +32,8 @@ import moonMapUrl from '../../assets/mission/moon-lroc-wac-2048.jpg?url';
 
 const U = 1 / R_EARTH;
 const toScene = (v: Vec3): T.Vector3 => new T.Vector3(v.x * U, v.z * U, -v.y * U);
+/** a direction of the planner's frame as the scene draws it, unit */
+const dirOf = (v: Vec3): T.Vector3 => new T.Vector3(v.x, v.z, -v.y).normalize();
 const TWO_PI = 2 * Math.PI;
 /** the Moon on arrival's ring, as its label's ink (MapView's .mlabel-ghost); and the size on screen, px across, below which the Moon
  *  drawn there gets the ring */
@@ -192,6 +194,40 @@ export class MissionScene {
   setNodes(marks: NodeMark[], selected: number | null): void { this.#gizmo.setNodes(marks, selected); }
   /** what the page does when a node is clicked, dragged or added */
   setNodeEvents(e: NodeEvents | null): void { this.#gizmo.setEvents(e); }
+  /** the selected node's handles drawn: every axis, or Simple mode's two in the plane (prograde and radial) */
+  setNodeAxes(axes: readonly ('p' | 'n' | 'r')[]): void { this.#gizmo.setAxes(axes); }
+
+  /** Simple mode's flat map: the camera straight above the plane of unit normal n (the planner's frame), looking down it with the
+   *  plane's up at the top of the view, as far from what it looks at as it was; a drag then pans and the wheel or a pinch zooms, and
+   *  nothing turns it. setFocus, frame and a moving focus move the camera along its own line of sight, so it stays above the plane.
+   *  null: the 3D view, turned by a drag again, from 35° off the plane's normal. */
+  setFlat(f: { n: Vec3; up: Vec3 } | null): void {
+    const was = this.#flat, c = this.controls, cam = this.camera;
+    this.#flat = f;
+    if (!f && !was) return;
+    /* a glide still under way from a turn is spent first, so it does not carry on once the view is set */
+    c.enableDamping = false; c.update(); c.enableDamping = true;
+    const len = cam.position.distanceTo(c.target) || 3.6;
+    if (f) {
+      cam.up.copy(dirOf(f.up));
+      cam.position.copy(c.target).addScaledVector(dirOf(f.n), len);
+      c.enableRotate = false;
+      c.mouseButtons.LEFT = T.MOUSE.PAN;
+      c.touches.ONE = T.TOUCH.PAN;
+    } else if (was) {
+      const tilt = 35 * Math.PI / 180, d = dirOf(was.n).multiplyScalar(Math.cos(tilt)).addScaledVector(dirOf(was.up), -Math.sin(tilt));
+      cam.up.set(0, 1, 0);
+      cam.position.copy(c.target).addScaledVector(d.normalize(), len);
+      c.enableRotate = true;
+      c.mouseButtons.LEFT = T.MOUSE.ROTATE;
+      c.touches.ONE = T.TOUCH.ROTATE;
+    }
+    cam.lookAt(c.target);
+    this.request();
+  }
+  #flat: { n: Vec3; up: Vec3 } | null = null;
+  /** the flat map's plane, or null in 3D: for the browser tests */
+  get flat(): { n: Vec3; up: Vec3 } | null { return this.#flat; }
   /** mode B's orbit wanted to draw, with its handles and the chosen transfer (null: none) */
   setTarget(show: TargetShow | null): void { this.#target.setTarget(show); }
   /** Pull the camera back along its own direction until a sphere of rKm about a body fits the view, with a margin; never in, and

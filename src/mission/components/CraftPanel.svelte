@@ -10,6 +10,7 @@
   import { plan } from '../state/plan.svelte';
   import { probes } from '../state/probes.svelte';
   import { view } from '../state/view.svelte';
+  import { simple } from '../state/simple.svelte';
   import { hourOf, type Probe } from '../../../shared/probes';
   import { PRESET_ORDER, type PresetId } from '../../lib/mission/presets';
   import type { OwnOrbit } from '../../lib/mission/sources';
@@ -121,6 +122,8 @@
   }
   const num = (e: Event) => parseFloat((e.currentTarget as HTMLInputElement).value);
   const ANGLES = ['i', 'raan', 'argp', 'nu'] as const;
+  /* in Simple mode an own orbit lies in the Moon's plane (state/simple.svelte.ts): its plane is not the reader's to set there */
+  const angles = $derived(simple.aligned ? (['argp', 'nu'] as const) : ANGLES);
   const angleMax = (k: (typeof ANGLES)[number]) => k === 'i' ? 180 : 360;
 
   /* ---- mass ----------------------------------------------------------------------------------------------------------- */
@@ -181,7 +184,8 @@
         <span class="u">{W.OWN_FIELDS[k].unit}</span>
       </div>
     {/each}
-    {#each ANGLES as k (k)}
+    {#if simple.aligned}<p class="note" id="mvownplane">{W.ownInMoonPlane(own.i, own.raan)}</p>{/if}
+    {#each angles as k (k)}
       <div class="slider">
         <label for={'mv-' + k}>{W.OWN_FIELDS[k].label}</label>
         <input id={'mv-' + k + '-r'} type="range" min="0" max={angleMax(k)} step="0.1" value={own[k]} aria-label={W.OWN_FIELDS[k].label}
@@ -191,7 +195,7 @@
       </div>
     {/each}
     {#if !info.start}<p class="note bad">{W.OWN_BAD}</p>{/if}
-    <p class="note">{W.OWN_NOTE}</p>
+    <p class="note">{simple.aligned ? W.OWN_FLAT_NOTE : W.OWN_NOTE}</p>
   {:else if kind === 'designed'}
     {#if craft.source.kind === 'designed' && craft.source.cid === ''}
       <p class="picked" id="mvdesigned-linked"><b>{craft.source.name}</b></p>

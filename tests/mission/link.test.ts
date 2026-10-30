@@ -75,14 +75,14 @@ function randomPlan(r: () => number): LinkPlan {
     small: sun && r() < 0.3 ? pick(r, ['433', '1P', '2P', '99942']) : null,
     wanted: w,
     focus: pick(r, ['earth', 'moon', 'craft', 'mars', 'sb-433']), pair: r() < 0.5 ? null : pick(r, ['earth/moon', 'sun/earth', 'pluto/charon']),
-    lpoints: r() < 0.5, turning: r() < 0.3
+    lpoints: r() < 0.5, turning: r() < 0.3, mode: r() < 0.5 ? 'simple' : 'full'
   };
 }
 
 const PLAIN: LinkPlan = {
   start: START, source: { kind: 'own', orbit: { body: 'earth', hp: 300, ha: 300, i: 28.5, raan: 0, argp: 0, nu: 0 } },
   craft: { preset: 'probe', dry: 600, fuel: 900, isp: 315, thrust: 440 }, nodes: [], horizonDays: 10,
-  sun: false, off: [], small: null, wanted: null, focus: 'earth', pair: null, lpoints: false, turning: false
+  sun: false, off: [], small: null, wanted: null, focus: 'earth', pair: null, lpoints: false, turning: false, mode: 'full'
 };
 const PLAIN_LINK = 'plan=1&t=20261030T120000Z&src=own&orbit=earth,300,300,28.5,0,0,0&craft=probe&mass=600,900,315,440&h=10';
 
@@ -99,8 +99,8 @@ describe('the plan in a link', () => {
 
   it('writes only what is not the page\'s own default: a plain plan is a short line anyone can read', () => {
     expect(writeLink(PLAIN)).toBe(PLAIN_LINK);
-    const p = { ...PLAIN, nodes: [{ t: START + 3600e3, dv: { p: 100, n: 0, r: -0 } }], sun: true, off: ['moon'], focus: 'mars', pair: 'sun/earth', lpoints: true, turning: true };
-    expect(writeLink(p)).toBe(PLAIN_LINK + '&nodes=3600000,100,0,-0&sun=1&off=moon&focus=mars&pair=sun/earth&lp=1&turn=1');
+    const p: LinkPlan = { ...PLAIN, nodes: [{ t: START + 3600e3, dv: { p: 100, n: 0, r: -0 } }], sun: true, off: ['moon'], focus: 'mars', pair: 'sun/earth', lpoints: true, turning: true, mode: 'simple' };
+    expect(writeLink(p)).toBe(PLAIN_LINK + '&nodes=3600000,100,0,-0&sun=1&off=moon&focus=mars&pair=sun/earth&lp=1&turn=1&mode=2d');
   });
 
   it('carries a catalogue spacecraft with the element set the plan was made on, in a link with nothing a fragment or a Markdown link chokes on', () => {
@@ -203,8 +203,10 @@ describe('the plan in a link', () => {
   });
 
   it('drops a setting of the view it cannot read, one at a time, and keeps the plan; passes over keys it does not know', () => {
-    const r = read(PLAIN_LINK + '&focus=%3Cb%3E&pair=earth&lp=yes&turn=1&colour=red&v2thing=1');
-    expect(r && r.ok && r.plan).toMatchObject({ focus: 'earth', pair: null, lpoints: false, turning: true, horizonDays: 10 });
+    const r = read(PLAIN_LINK + '&focus=%3Cb%3E&pair=earth&lp=yes&turn=1&colour=red&v2thing=1&mode=3d');
+    expect(r && r.ok && r.plan).toMatchObject({ focus: 'earth', pair: null, lpoints: false, turning: true, horizonDays: 10, mode: 'full' });
+    const r1 = read(PLAIN_LINK + '&mode=2d');
+    expect(r1 && r1.ok && r1.plan.mode).toBe('simple');
     const r2 = read(PLAIN_LINK + '&off=moon,io,moon&sun=1');
     expect(r2 && r2.ok && r2.plan.off).toEqual(['io', 'moon']);
   });

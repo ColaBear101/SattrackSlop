@@ -4,8 +4,16 @@
 export type SkyChoice = 'earth-moon' | 'solar';
 /** a body of the sky by its id ('earth', 'moon', 'sun', 'mars', …), or the craft */
 export type Focus = string;
-/** the panel's tabs (Mission.svelte): the burns, the craft, the orbit wanted, a trip, the Lagrange points */
-export type PanelTab = 'burns' | 'craft' | 'target' | 'trip' | 'lagrange';
+/** the panel's tabs (Mission.svelte): Simple mode's steps; the burns, the craft; Full mode's orbit wanted, trip, Lagrange points */
+export type PanelTab = 'steps' | 'burns' | 'craft' | 'target' | 'trip' | 'lagrange';
+/** how the plan is seen and edited: Full, the 3D view and every handle; Simple, a flat map in one plane, the burns in it, and steps
+ *  that put them in (src/lib/mission/simple.ts). The plan is the same either way */
+export type Mode = 'full' | 'simple';
+/** each mode's tabs, in order: the first opens when a mode is chosen */
+export const MODE_TABS: Readonly<Record<Mode, readonly PanelTab[]>> = {
+  full: ['burns', 'craft', 'target', 'trip', 'lagrange'],
+  simple: ['burns', 'craft']
+};
 
 class ViewStore {
   /** the check marks: the Sun in, and with it the planets and their moons; and the bodies left out, by id (a planet, which takes
@@ -25,6 +33,15 @@ class ViewStore {
   webgl = $state(true);
   /** the panel's tab shown: the burns first; a link opens the tab of what it carries (state/link.svelte.ts) */
   tab = $state<PanelTab>('burns');
+  /** Full or Simple; a link carries it */
+  mode = $state<Mode>('full');
+  simple = $derived(this.mode === 'simple');
+
+  /** A mode chosen: a tab the other mode has no place for gives way to the new mode's first. */
+  setMode(m: Mode): void {
+    this.mode = m;
+    if (!MODE_TABS[m].includes(this.tab)) this.tab = MODE_TABS[m][0]!;
+  }
 
   /** The Sun's sky, or the Earth's own: the Sun's check mark. */
   setSky(s: SkyChoice): void {

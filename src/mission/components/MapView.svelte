@@ -16,6 +16,7 @@
   import { craft } from '../state/craft.svelte';
   import { pairs } from '../state/pairs.svelte';
   import { link } from '../state/link.svelte';
+  import { simple } from '../state/simple.svelte';
   import { dvMag } from '../../lib/mission/node';
   import { BODIES } from '../../lib/mission/bodies';
   import { geometry, transferPath } from '../../lib/mission/wanted';
@@ -67,7 +68,7 @@
     /* the browser tests' way in, only when they ask for it before the page loads (as the console's __GT_TEST__) */
     const w = window as unknown as { __MISSION_TEST__?: boolean; __mission?: unknown };
     if (w.__MISSION_TEST__) {
-      w.__mission = { scene, plan, clock, target, view, solar, trip, pairs, craft, link };
+      w.__mission = { scene, plan, clock, target, view, solar, trip, pairs, craft, link, simple };
     }
     const mo = new MutationObserver(() => scene?.setColors(colors()));
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -75,17 +76,22 @@
   });
 
   $effect(() => { const tr = plan.trajectory; scene?.setTrajectory(tr); });
+  /* Simple mode: the flat map, above the plane the plan's start gives it (state/simple.svelte.ts), and the handles in that plane; the
+     view turning with a pair, the Lagrange points and the orbit wanted are Full mode's */
+  $effect(() => { const p = view.simple ? simple.plane : null; scene?.setFlat(p ? { n: p.n, up: p.up } : null); });
+  $effect(() => { scene?.setNodeAxes(view.simple ? ['p', 'r'] : ['p', 'n', 'r']); });
+  const turning = $derived(pairs.turning && !view.simple);
   /* the nodes, numbered in time order as the panel lists them; none while the view turns with a pair, whose frame they are not
      edited in */
   $effect(() => {
-    if (pairs.turning) { scene?.setNodes([], null); return; }
+    if (turning) { scene?.setNodes([], null); return; }
     const number = new Map(plan.ordered.map(o => [o.node.id, o.number]));
     scene?.setNodes(plan.nodes.map((n, i) => ({ id: n.id, index: i, label: W.nodeLabel(number.get(n.id) ?? i + 1, dvMag(n.dv)) })), plan.selected);
   });
   /* the orbit wanted, about its body as the plan's last arc is at its start, and the chosen transfer's own path to it */
   $effect(() => {
     const w = target.wanted, g = target.departure;
-    if (!target.on || !w || !g || pairs.turning) { scene?.setTarget(null); return; }
+    if (view.simple || !target.on || !w || !g || turning) { scene?.setTarget(null); return; }
     const c = target.pick;
     scene?.setTarget({
       body: w.body,
@@ -96,7 +102,7 @@
   });
   /* a preset, or the ghost shown afresh: the view pulls back until the whole of it is in sight */
   $effect(() => {
-    if (!target.framed) return;
+    if (!target.framed || untrack(() => view.simple)) return;
     const w = untrack(() => target.wanted);
     if (w) scene?.frame(w.body, BODIES[w.body].R + w.ha);
   });
@@ -112,7 +118,7 @@
   $effect(() => { void view.off; untrack(() => solar.refresh()); });
   $effect(() => { const m = view.moon; scene?.setMoonShown(m); });
   /* the Lagrange points of the pair in effect, and the view turned with it */
-  $effect(() => { const p = pairs.pair, show = view.lpoints, turn = pairs.turning; void solar.sky; scene?.setPair(p, show, turn, W.LP_BARY); });
+  $effect(() => { const p = pairs.pair, show = view.lpoints && !view.simple, turn = turning; void solar.sky; scene?.setPair(p, show, turn, W.LP_BARY); });
   const pairSay = $derived(pairs.pair && pairs.sky ? W.pairName(pairs.sky.bodies[pairs.pair.primary]?.name ?? '', pairs.sky.bodies[pairs.pair.secondary]?.name ?? '') : '');
   /* every body of the Sun's sky, and the craft, once it is here */
   const solarFoci = $derived(solar.sky ? [...Object.values(solar.sky.bodies).map(b => ({ value: b.id, label: b.name })), { value: 'craft', label: W.FOCUS_NAMES.craft }] : []);
@@ -129,7 +135,7 @@
 <div class="map">
   <!-- the picture is the canvas and its labels alone: the controls over it (the bodies, the focus, the search box) are controls, not
        part of an image, which would hide them -->
-  <div class="pic" role="img" aria-label={W.VIEW_LABEL}>
+  <div class="pic" role="img" aria-label={view.simple ? W.VIEW_LABEL_FLAT : W.VIEW_LABEL}>
     <canvas bind:this={canvas} id="mvcanvas"></canvas>
     <div class="labels" bind:this={overlay}></div>
   </div>
@@ -144,7 +150,7 @@
     {:else if view.sky === 'earth-moon'}
       <Segmented options={FOCI} value={view.focus} label={W.FOCUS} tone="space" size="sm" onchange={v => (view.focus = v as Focus)} />
     {/if}
-    {#if pairs.turning}<p class="turning" id="mvturning">{W.lpTurning(pairSay)}</p>{/if}
+    {#if turning}<p class="turning" id="mvturning">{W.lpTurning(pairSay)}</p>{/if}
   </div>
   {#if craft.info.start && !plan.flyable}<p class="planets" id="mvplanets" aria-live="polite">{craft.info.start.body === ('sun' as never) ? W.PROBE_EARTH_MOON
     : W.notInPlan(W.theBody(W.FOCUS_NAMES[craft.info.start.body as 'earth' | 'moon'] ?? craft.info.start.body))}</p>

@@ -665,9 +665,13 @@ function flyby(start, horizonMs) {
 
   console.log('\n11. a trip to another body');
   {
-    /* afresh, in the Earth and Moon's sky: the page's 300 km circle */
+    /* afresh, in the Earth and Moon's sky: the page's 300 km circle, from a start of the suite's own. From the page's own start (the
+       hour the suite runs) the way to Mars can pass through the Moon's sphere, and the aiming then runs out of its flights: started
+       every three hours of 2026-10-30, from 06:00 UTC on it passed the Moon at 17,000 to 57,000 km and stopped 45,600 to 221,000 km
+       off Mars; from 00:00 and 03:00 it met no Moon and reached 300 km in 15 flights */
     await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
     await page.waitForFunction(() => !!window.__mission, null, { timeout: 20000 });
+    await page.evaluate(t => window.__mission.clock.setStart(t), Date.UTC(2026, 9, 30));
     await page.waitForTimeout(600);
     const T = () => page.evaluate(() => {
       const m = window.__mission, tr = m.plan.trajectory, t = m.trip;
@@ -1251,7 +1255,133 @@ function flyby(start, horizonMs) {
       want && /&want=/.test(linkW) && !/&lp=1/.test(linkW) && onW === 'Target' && (await selected()) === 'Lagrange', `${onW}, then ${await selected()}`);
   }
 
-  console.log('\n17. the page');
+  console.log('\n17. Simple mode: the flat map, and its burns in one plane');
+  {
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission && !!window.__mission.plan.trajectory, null, { timeout: 20000 });
+    await page.waitForTimeout(500);
+    const tabNames = () => page.evaluate(() => [...document.querySelectorAll('[role=tab]')].map(t => t.textContent.trim() + (t.getAttribute('aria-selected') === 'true' ? '*' : '')).join(' '));
+    /* the Moon's plane at the plan's start, worked out here from the planner's lunar ephemeris built for node */
+    const moonN = t => { const m = M.ephem.moonAt(t); return M.vec.unit(M.vec.cross(m.r, m.v)); };
+    const angleTo = (a, b) => Math.atan2(M.vec.norm(M.vec.cross(a, b)), Math.abs(M.vec.dot(a, b)));
+    const own = () => page.evaluate(() => { const m = window.__mission, st = m.craft.info.start; return { src: JSON.parse(JSON.stringify(m.craft.source)), start: m.clock.start, s: st && JSON.parse(JSON.stringify(st.s)) }; });
+    const cam = () => page.evaluate(() => {
+      const sc = window.__mission.scene, c = sc.camera, d = c.getWorldDirection(c.position.clone()).toArray();
+      return { dir: d, up: c.up.toArray(), target: sc.controls.target.toArray(), dist: c.position.distanceTo(sc.controls.target), rotate: sc.controls.enableRotate, flat: sc.flat };
+    });
+    const cos = (u, v) => u.reduce((a, x, k) => a + x * v[k], 0);
+    /** the direction the camera looks along to see the plane of normal n from above, in the scene's axes */
+    const downOf = n => { const v = toScene(n), l = Math.hypot(...v); return v.map(x => -x / l); };
+    const O0 = await own();
+    await page.click('#mvmode-simple');
+    await page.waitForTimeout(400);
+    const O1 = await own(), T1 = await tabNames(), hash1 = await page.evaluate(() => location.hash);
+    const n1 = moonN(O1.start), tilt1 = angleTo(M.vec.cross(O1.s.r, O1.s.v), n1);
+    chk('Simple · 2D: Simple\'s tabs (Burns open), the link says so, and your own orbit is turned into the Moon\'s plane, the map\'s, its heights kept',
+      T1 === 'Burns* Craft' && /&mode=2d$/.test(hash1) && tilt1 < 1e-9 && O1.src.orbit.hp === O0.src.orbit.hp && O1.src.orbit.ha === O0.src.orbit.ha &&
+      Math.abs(O1.src.orbit.i - O0.src.orbit.i) > 0.01 && await page.locator('#mvownplane').count() === 1,
+      `${T1}; tilt ${(tilt1 / Math.PI * 180).toExponential(2)}°, i ${O0.src.orbit.i} -> ${O1.src.orbit.i.toFixed(4)}, node ${O1.src.orbit.raan.toFixed(4)}`);
+    /* the camera straight above the map, the plane's up at the top, nothing to turn it */
+    const C1 = await cam(), dirDot = cos(C1.dir, downOf(n1)), upDot = cos(C1.up, C1.dir);
+    /* up: the north pole's part in the plane */
+    const pole = M.vec.unit(M.vec.sub({ x: 0, y: 0, z: 1 }, M.vec.scale(n1, n1.z))), poleS = toScene(pole), pl = Math.hypot(...poleS);
+    chk('the map is seen from straight above the Moon\'s plane (looking down its normal), the north pole up the map, turning off',
+      dirDot > 1 - 1e-9 && Math.abs(upDot) < 1e-9 && cos(C1.up, poleS.map(x => x / pl)) > 1 - 1e-9 && C1.rotate === false && !!C1.flat,
+      `cos ${dirDot.toFixed(12)}, up·dir ${upDot.toExponential(1)}, up ${C1.up.map(x => x.toFixed(3))}`);
+    /* a drag over empty space moves the map; the wheel takes it further off; neither turns it */
+    const from = { x: box.x + box.width * 0.12, y: box.y + box.height * 0.85 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (let k = 1; k <= 8; k++) await page.mouse.move(from.x + 12 * k, from.y - 6 * k);
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+    const C2 = await cam();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(700);
+    const C3 = await cam();
+    const moved = Math.hypot(...C2.target.map((x, k) => x - C1.target[k]));
+    chk('a drag over empty space pans the map (what it looks at moves, the view straight above still), the wheel zooms it out, and nothing turns it',
+      moved > 0.05 && cos(C2.dir, C1.dir) > 1 - 1e-9 && cos(C3.dir, C1.dir) > 1 - 1e-9 && C3.dist > C2.dist * 1.04 && (await plan()).nodes.length === 0,
+      `moved ${moved.toFixed(3)}, distance ${C2.dist.toFixed(2)} -> ${C3.dist.toFixed(2)}`);
+    /* a burn put in by a tap on the orbit: its two parts in the plane (the view centred on the Earth again first) */
+    await page.evaluate(() => window.__mission.view.focus = 'moon');
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.__mission.view.focus = 'earth');
+    await page.waitForTimeout(500);
+    let P = await pts();
+    const c = at(P.path[Math.floor(P.path.length / 4)]);
+    await page.mouse.click(c.x, c.y);
+    await page.waitForTimeout(400);
+    P = await pts();
+    const ids = P.handles.map(h => h.id).sort().join();
+    const fields = await page.evaluate(() => ['p', 'n', 'r'].filter(k => !!document.getElementById('mvdv-' + k)).join());
+    const labels = await page.evaluate(() => [...document.querySelectorAll('.editor .dv .field > span')].map(e => e.textContent.trim()).join(' | '));
+    chk('a burn put in by a tap on the orbit has four handles, all in the plane (speed up, slow down, out, in), and two parts to type',
+      (await plan()).nodes.length === 1 && ids === 'prograde,radialIn,radialOut,retrograde' && fields === 'p,r' && labels === 'Speed up (prograde), m/s | Out (radial), m/s',
+      `${(await plan()).nodes.length} node(s); ${ids}; ${fields}; ${labels}`);
+    await page.fill('#mvdv-p', '800');
+    await page.press('#mvdv-p', 'Tab');
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => [...document.querySelectorAll('.editor .sums dt')].map(e => e.textContent.trim()).join());
+    const read = await page.evaluate(() => [...document.querySelectorAll('section.readout dt')].map(e => e.textContent.trim()).join());
+    const quick = await page.locator('#mvq-apo-to').count();
+    chk('in plain words: the orbit after it as its low point, high point and one lap, the orbit now the same, no inclination, no quick nodes (the steps are Simple\'s)',
+      /Low point,High point,One lap$/.test(after) && read === 'Around,Low point,High point,One lap,Speed now' && quick === 0, `${after}; ${read}; quick ${quick}`);
+    /* a burn with a part out of the plane, typed in Full mode, says so in Simple and keeps it */
+    await page.click('#mvmode-full');
+    await page.waitForTimeout(300);
+    const six = (await pts()).handles.length;
+    await page.fill('#mvdv-n', '40');
+    await page.press('#mvdv-n', 'Tab');
+    await page.click('#mvmode-simple');
+    await page.waitForTimeout(300);
+    const note = await text('#mvoutofplane'), kept = (await plan()).nodes[0].dv;
+    chk('back in Full the burn has its six handles; a part out of the plane typed there is kept in Simple and said, not lost',
+      six === 6 && /pushes 40 m\/s out of the plane \(normal\): Full mode edits that part\.$/.test(note) && kept.n === 40 && kept.p === 800, `${six} handles; "${note}"`);
+    await page.click('#mvmode-full');
+    await page.fill('#mvdv-n', '0');
+    await page.press('#mvdv-n', 'Tab');
+    await page.click('#mvmode-simple');
+    /* a new start: the Moon's plane has turned, and the orbit with it */
+    const t2 = O1.start + 9 * 86400e3;
+    await page.evaluate(t => window.__mission.clock.setStart(t), t2);
+    await page.waitForTimeout(400);
+    const O2 = await own(), n2 = moonN(O2.start), tilt2 = angleTo(M.vec.cross(O2.s.r, O2.s.v), n2), C4 = await cam();
+    chk('a new start: the Moon\'s plane has turned, the own orbit with it, and the map is above the new plane',
+      O2.start === t2 && tilt2 < 1e-9 && angleTo(n1, n2) > 1e-4 && cos(C4.dir, downOf(n2)) > 1 - 1e-9 && O2.src.orbit.raan !== O1.src.orbit.raan,
+      `the plane turned ${(angleTo(n1, n2) / Math.PI * 180).toFixed(3)}°; tilt ${(tilt2 / Math.PI * 180).toExponential(2)}°`);
+    /* Full mode's layers are not drawn on the flat map, though they are kept */
+    await page.evaluate(() => { const m = window.__mission; m.view.lpoints = true; m.target.start(); });
+    await page.waitForTimeout(500);
+    const layers = await pts();
+    chk('Full mode\'s layers are not drawn on the flat map: no Lagrange points, no orbit wanted (both kept for Full)',
+      layers.lp.length === 0 && layers.target.length === 0 && await page.evaluate(() => window.__mission.view.lpoints && window.__mission.target.on),
+      `${layers.lp.length} points, ${layers.target.length} target handles`);
+    await page.evaluate(() => { const m = window.__mission; m.view.lpoints = false; m.target.stop(); });
+    /* the link reopens the same plan on the flat map */
+    await page.waitForTimeout(1800);
+    const linkS = await page.evaluate(() => location.hash), nodesS = JSON.stringify((await plan()).nodes.map(n => [n.t, n.dv]));
+    await page.goto('about:blank');
+    await page.goto(srv.url('mission.html?tle=embedded') + linkS, { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission && !!window.__mission.plan.trajectory, null, { timeout: 20000 });
+    await page.waitForTimeout(500);
+    const back = await own(), C5 = await cam(), nodesB = JSON.stringify((await plan()).nodes.map(n => [n.t, n.dv]));
+    chk('the link (mode=2d) reopens the same plan on the flat map: Simple, the same orbit and burns to the bit, the view straight above',
+      /&mode=2d$/.test(linkS) && await page.locator('#mvmode-simple[aria-pressed=true]').count() === 1 && (await tabNames()) === 'Burns* Craft' &&
+      JSON.stringify(back.src) === JSON.stringify(O2.src) && nodesB === nodesS && !!C5.flat && C5.rotate === false && (await page.evaluate(() => location.hash)) === linkS,
+      `${await tabNames()}; ${nodesB}`);
+    /* and Full mode: the same plan, in 3D again */
+    await page.click('#mvmode-full');
+    await page.waitForTimeout(400);
+    const C6 = await cam(), full = await own();
+    const off = Math.acos(Math.min(1, Math.abs(cos(C6.dir, C5.dir)))) / Math.PI * 180;
+    chk('Full · 3D: the same plan (the orbit stays in the Moon\'s plane), its five tabs, the view turning again from 35° off the map\'s normal',
+      JSON.stringify(full.src) === JSON.stringify(O2.src) && (await tabNames()) === 'Burns* Craft Target Trip Lagrange' && C6.rotate === true && C6.flat === null &&
+      C6.up.join() === '0,1,0' && Math.abs(off - 35) < 0.5, `${off.toFixed(2)}° off`);
+  }
+
+  console.log('\n18. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

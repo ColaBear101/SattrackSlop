@@ -3,7 +3,7 @@
  *   default (the Burns tab) . a node, its panel open . a tab's "How it works" open . the Target tab, the orbit wanted shown . the
  *   Lagrange tab, the points shown and the view turning with them . the Trip tab with a porkchop . the Craft tab searching the
  *   catalogue . the note on a link the page could not read . the list of bodies open . the Sun's sky, with the planets . the one
- *   search box's list open . Simple mode: its steps, a step taken and said, its burns tab, its craft tab
+ *   search box's list open . Simple mode: its steps, a step taken and said, the way to the Moon worked out, its burns tab, its craft tab
  *
  *   npm run build:site && node verification/suites/axe-mission.js [--strict] [--only desktop,phone]
  *
@@ -105,6 +105,11 @@ const VIEWS = [
           await page.waitForFunction(() => !!window.__mission.scene.flat, null, { timeout: 15000 }); await shown('#mvsteps');
         }],
         ['simple-step', async () => { await page.fill('#mvstep-apo-h', '35786'); await page.click('#mvstep-apo'); await shown('#mvstep-said'); }],
+        ['simple-moon', async () => {
+          await page.click('#mvstep-moon-go');
+          await page.waitForFunction(() => { const s = window.__mission.steps; return !s.busy && !!s.done && s.done.kind === 'moon-go'; }, null, { timeout: 120000 });
+          await shown('#mvstep-said');
+        }],
         ['simple-burns', async () => { await tab('Burns'); await shown('#mvnodedv'); }],
         ['simple-craft', async () => { await tab('Craft'); await shown('#mvownplane'); }]
       ];

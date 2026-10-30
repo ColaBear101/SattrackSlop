@@ -164,12 +164,12 @@ export function bTarget(bp: BPlane, periAlt: number, incl?: number, B: Pick<Miss
 
 /** Aim a node (the departure burn, usually) at a periapsis height above `body` and, if asked, an inclination to its equator: in the
  *  B-plane first, then on the two goals themselves. A miss (the plan never enters the body's sphere) is aimed in by the closest
- *  approach. `maxFlights` bounds each of its solves (a flight among the planets costs a few milliseconds). */
+ *  approach. `maxFlights` bounds each of its solves (a flight among the planets costs a few milliseconds). `vars`: the parts of the
+ *  burn it moves, all three unless named (Simple mode's flat map moves the two in the orbit's plane, ['p', 'r']). */
 export function aimAt<Id extends string = BodyId>(start: Start<Id>, nodes: readonly PlanNode[], idx: number, body: Id, periAlt: number,
-  incl: number | undefined, opts: PatchOptions<Id>, tol = { alt: 1, incl: 0.05 * Math.PI / 180 }, maxFlights = 6000):
-  RefineResult<Id> & { unreachable?: boolean; reach?: [number, number] } {
+  incl: number | undefined, opts: PatchOptions<Id>, tol = { alt: 1, incl: 0.05 * Math.PI / 180 }, maxFlights = 6000,
+  vars: readonly Var[] = ['p', 'n', 'r']): RefineResult<Id> & { unreachable?: boolean; reach?: [number, number] } {
   const tr0 = buildTrajectory(start, nodes, opts);
-  const vars: Var[] = ['p', 'n', 'r'];
   /* a periapsis alone: the plain solve is quicker (its goal is nearly linear in the prograde component) */
   if (incl === undefined) return refine(start, nodes, idx, vars, [{ kind: 'periselene', value: periAlt, tol: tol.alt, body }], opts, 40, maxFlights);
   let cur = nodes;

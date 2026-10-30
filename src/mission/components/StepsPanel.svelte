@@ -1,7 +1,8 @@
 <script lang="ts">
   /* Simple mode's steps: what the craft does next, in plain words, each put in after the plan's last burn as ordinary burns
      (state/steps.svelte.ts); what the last one did, said, with Undo; a step that cannot be taken now says why in place of what it
-     does. The turn into the Moon's plane, the one step out of the plane, is offered only to an orbit tilted from the map. */
+     does. The turn into the Moon's plane, the one step out of the plane, is offered only to an orbit tilted from the map. The Moon's
+     three: there (its way worked out in the trip's worker, said while it is), staying, and home. */
   import { steps, type StepKind } from '../state/steps.svelte';
   import { plan } from '../state/plan.svelte';
   import { clock } from '../state/clock.svelte';
@@ -10,12 +11,16 @@
   import { dvMag } from '../../lib/mission/node';
   import { orbitSummary } from '../../lib/mission/nodes';
   import { FLAT_TILT } from '../../lib/mission/simple';
+  import { measure } from '../../lib/mission/target';
+  import { atAGlance } from '../../lib/mission/summary';
   import * as W from '../../lib/text/mission/words';
   import How from './How.svelte';
   import { tplus as tp } from './say';
 
   const tplus = (t: number) => tp(t, clock.start);
   const why = (k: StepKind) => { const b = steps.bars[k]; return b ? W.stepWhy(b, steps.arc?.name ?? '') : null; };
+  /* how far the tank falls short of the plan's burns (the plan at a glance's own figure) */
+  const short = $derived(atAGlance(plan.rows, plan.available, plan.trajectory).short);
   const tilted = $derived(view.moon && steps.arc?.g.body === 'earth' && (simple.tilt ?? 0) >= FLAT_TILT ? simple.tilt! * 180 / Math.PI : null);
 
   /* what the last step did, as it stands in the plan now */
@@ -28,17 +33,22 @@
     const os = d.ids.map(id => plan.ordered.find(o => o.node.id === id));
     if (os.some(o => !o)) return '';
     const burns = os.map(o => d.kind === 'turn' ? W.turnSaid(dvMag(o!.node.dv), tplus(o!.node.t)) : W.burnSaid(o!.node.dv.p, dvMag(o!.node.dv), tplus(o!.node.t)));
-    const after = os[os.length - 1]!.row.after;
+    const last = os[os.length - 1]!, after = last.row.after;
     let now = '';
     if (d.kind === 'turn') now = W.FLAT_NOW;
-    else if (after) { const o = orbitSummary(after, tr.sky.bodies[after.body]); now = W.nowSaid(o.pe, o.ap); }
+    else if (d.kind === 'moon-go') {
+      /* the Moon reached after the burn: when its sphere is entered, and the least height passed (or the nearest a miss comes) */
+      const g = tr.segments.find(x => x.body === 'moon' && x.t0 >= last.node.t);
+      now = g ? W.moonSaid(tplus(g.t0), measure(tr, 'periselene', 'moon')) : W.MOON_MISSED;
+    } else if (d.kind === 'home' && tr.ended === 'reentry') now = W.homeSaid(tplus(plan.end));
+    else if (after) { const B = tr.sky.bodies[after.body], o = orbitSummary(after, B); now = W.nowSaid(o.pe, o.ap, B.name); }
     if (d.kind === 'down' && tr.ended === 'reentry') now += ' ' + W.downSaid(tplus(plan.end));
     return W.stepAdded(burns) + (now ? ' ' + now : '');
   });
 </script>
 
 {#snippet add(k: StepKind, label: string = W.STEP_ADD)}
-  <button type="button" id={'mvstep-' + k} disabled={!!steps.bars[k]} onclick={() => steps.run(k)}>{label}</button>
+  <button type="button" id={'mvstep-' + k} disabled={!!steps.bars[k] || !!steps.busy} onclick={() => steps.run(k)}>{label}</button>
 {/snippet}
 
 <section class="steps" aria-labelledby="mvsteps-h" id="mvsteps">
@@ -99,10 +109,36 @@
     </div>
   {/if}
 
+  <h3>{W.MOON_STEPS}</h3>
+  <div class="step" role="group" aria-labelledby="mvstep-moon-go-t">
+    <div class="head">
+      <span class="t" id="mvstep-moon-go-t">{W.STEP_TITLES['moon-go']}</span>
+      <span class="h"><input id="mvstep-pass-h" type="number" min="0" step="10" bind:value={steps.passH} aria-label={W.STEP_HEIGHT(W.STEP_TITLES['moon-go'])} /><span class="u">km</span></span>
+      {@render add('moon-go')}
+    </div>
+    <p class="about" class:why={!!why('moon-go')}>{why('moon-go') ?? W.STEP_ABOUT['moon-go']}</p>
+  </div>
+  <div class="step" role="group" aria-labelledby="mvstep-moon-stay-t">
+    <div class="head">
+      <span class="t" id="mvstep-moon-stay-t">{W.STEP_TITLES['moon-stay']}</span>
+      {@render add('moon-stay')}
+    </div>
+    <p class="about" class:why={!!why('moon-stay')}>{why('moon-stay') ?? W.STEP_ABOUT['moon-stay']}</p>
+  </div>
+  <div class="step" role="group" aria-labelledby="mvstep-home-t">
+    <div class="head">
+      <span class="t" id="mvstep-home-t">{W.STEP_TITLES.home}</span>
+      {@render add('home')}
+    </div>
+    <p class="about" class:why={!!why('home')}>{why('home') ?? W.STEP_ABOUT.home}</p>
+  </div>
+
   <div class="said" aria-live="polite">
-    {#if said}
+    {#if steps.busy}<p class="note" id="mvstep-busy">{W.STEP_BUSY}</p>
+    {:else if said}
       <p class="note" class:bad={!!steps.refused} id="mvstep-said">{said}</p>
       {#if steps.done}<button type="button" class="quiet" id="mvstep-undo" onclick={() => steps.undo()}>{W.STEP_UNDO}</button>{/if}
+      {#if steps.done && short > 0.5}<p class="note bad" id="mvstep-short">{W.stepsShort(short)}</p>{/if}
     {/if}
   </div>
   <How><p class="note">{W.STEPS_HINT}</p></How>
@@ -111,6 +147,7 @@
 <style>
   section { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--rule); }
   h2 { margin: 0; font: 600 var(--fs-2)/1.3 var(--font-head); }
+  h3 { margin: var(--space-2) 0 0; font: 600 var(--fs-1)/1.3 var(--font-head); color: var(--ink2); }
   .note { margin: 0; font-size: var(--fs-1); color: var(--ink2); line-height: var(--lh-body); }
   .warn { padding-left: var(--space-2); border-left: 3px solid var(--warn); }
   .bad { color: var(--bad); }

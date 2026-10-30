@@ -8,7 +8,9 @@
  * and a trip to the asteroid), a probe from JPL Horizons (absent without the page's own server; with it, Juno's state as Horizons
  * gave it, flown about Jupiter), the Lagrange points of a pair and the view turning with it (the Earth and Moon's, and the Sun and
  * Earth's among the planets), the plan in the link (written to the address as it changes, opened in a page of its own as the same
- * plan to the bit, refused where it cannot be read, Copy link), and nothing fetched from anyone. The figures it reads off the page are worked
+ * plan to the bit, refused where it cannot be read, Copy link), the panel's tabs and the plan at a glance, Simple mode (its flat map
+ * in the Moon's plane, a burn's two parts in it, its steps against vis-viva, and to the Moon, round it and home, the plan flown again
+ * here), and nothing fetched from anyone. The figures it reads off the page are worked
  * out here apart from the planner (vis-viva, the rocket equation, Hohmann's two burns).
  *
  * The handles are held for real, with the mouse. How much a held handle adds depends on how many frames it is held for, so what is
@@ -1398,8 +1400,9 @@ function flyby(start, horizonMs) {
     });
     const step = async (id, wait = 300) => { await page.click('#mvstep-' + id); await page.waitForTimeout(wait); };
     const steps0 = await page.evaluate(() => [...document.querySelectorAll('#mvsteps .step .t')].map(e => e.textContent.trim()).join(' | '));
-    chk('Simple opens on its Steps: five steps in plain words, no turn into the Moon\'s plane offered to an orbit flat on the map, no note of a tilt',
-      (await tabNames()) === 'Steps* Burns Craft' && steps0 === 'Change the high point (apoapsis) to | Change the low point (periapsis) to | Make the orbit round | Move to a round orbit at | Come down through the air' &&
+    chk('Simple opens on its Steps: five steps about the orbit and the Moon\'s three, in plain words, no turn into the Moon\'s plane offered to an orbit flat on the map, no note of a tilt',
+      (await tabNames()) === 'Steps* Burns Craft' && steps0 === 'Change the high point (apoapsis) to | Change the low point (periapsis) to | Make the orbit round | Move to a round orbit at | Come down through the air | ' +
+      'Go to the Moon, passing above it at | Stay at the Moon | Come home' &&
       (await page.locator('#mvtilt').count()) === 0, `${await tabNames()}; ${steps0}`);
     /* vis-viva, worked out here: from the 300 km circle, the burn that puts the far side at 35,786 km, and the one that rounds it there */
     const RA = RE + 35786, vp = Math.sqrt(MU * (2 / R0 - 2 / (R0 + RA))), va = Math.sqrt(MU * (2 / RA - 2 / (R0 + RA)));
@@ -1473,7 +1476,71 @@ function flyby(start, horizonMs) {
       (await page.locator('#mvtilt').count()) === 0 && (await page.locator('#mvstep-turn').count()) === 0, `${deg0}° then ${tilt1.toFixed(4)}°; "${w}"`);
   }
 
-  console.log('\n19. the page');
+  console.log('\n19. Simple mode: to the Moon, round it, and home');
+  {
+    await page.goto('about:blank');
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission && !!window.__mission.plan.trajectory, null, { timeout: 20000 });
+    /* a start of the suite's own, as section 11's: the trip is the same whenever the suite runs */
+    await page.evaluate(t => window.__mission.clock.setStart(t), T_FLY);
+    await page.waitForTimeout(300);
+    await page.click('#mvmode-simple');
+    await page.waitForTimeout(400);
+    const said = () => text('#mvstep-said');
+    const why = id => page.evaluate(id => ({ off: document.getElementById('mvstep-' + id).disabled, why: document.querySelector('[aria-labelledby=mvstep-' + id + '-t] .about').textContent }), id);
+    /** the page's plan flown again here, with the planner's own maths built for node */
+    const flown = async () => {
+      const p = await page.evaluate(() => { const m = window.__mission; return { st: JSON.parse(JSON.stringify(m.craft.info.start)), nodes: m.plan.nodes.map(n => ({ t: n.t, dv: { ...n.dv } })), h: m.plan.horizonDays }; });
+      const tr = M.patched.buildTrajectory(p.st, p.nodes, { horizonMs: p.h * 86400e3, moon: M.ephem.moonAt });
+      return { tr, nodes: p.nodes, h: p.h, peri: M.target.measure(tr, 'periselene'), back: M.target.measure(tr, 'return-perigee') };
+    };
+    const stay0 = await why('moon-stay'), home0 = await why('home');
+    chk('from the Earth, Stay and Come home are not offered, and say why where they say what they do',
+      stay0.off && stay0.why === 'The plan does not reach the Moon: go there first.' && home0.off && home0.why === 'Come home starts from an orbit round the Moon: stay there first.',
+      JSON.stringify([stay0, home0]));
+    await page.fill('#mvstep-pass-h', '100');
+    await page.click('#mvstep-moon-go');
+    const busy = await page.locator('#mvstep-busy').count();
+    await page.waitForFunction(() => !window.__mission.steps.busy && !!window.__mission.steps.done, null, { timeout: 120000 });
+    await page.waitForTimeout(300);
+    let F = await flown(), w = await said();
+    const dep = F.nodes[0];
+    chk('Go to the Moon: one burn, in the plane (its normal part 0), worked out in the worker as it says, and flown here it passes 100 km above the Moon',
+      F.nodes.length === 1 && dep.dv.n === 0 && dep.dv.p > 3000 && busy === 1 && Math.abs(F.peri - 100) < 1 &&
+      /^Added: speed up [\d,]+ m\/s at T\+[^.]*\. It reaches the Moon’s sphere at T\+[^.]* and passes 100 km above the Moon\.$/.test(w), `${F.peri.toFixed(2)} km; "${w}"`);
+    await page.click('#mvstep-moon-stay');
+    await page.waitForTimeout(400);
+    F = await flown(); w = await said();
+    const ins = F.nodes[1], lunarArc = F.tr.segments[F.tr.segments.findIndex(g => g.end === 'node' && g.node === 1) + 1];
+    const lp = lunarArc ? [lunarArc.el.rp - R_MOON, lunarArc.el.ra - R_MOON] : [NaN, NaN];
+    chk('Stay at the Moon: a burn back at the closest point, in the plane, and the orbit after it round at 100 km above the Moon',
+      F.nodes.length === 2 && ins.dv.p < 0 && ins.dv.n === 0 && ins.dv.r === 0 && lunarArc && lunarArc.body === 'moon' && Math.abs(lp[0] - 100) < 1 && Math.abs(lp[1] - 100) < 1 &&
+      w === `Added: slow down ${Math.round(Math.hypot(ins.dv.p, ins.dv.n, ins.dv.r)).toLocaleString('en-US')} m/s at ${w.match(/at (T\+[^.]+)\./)?.[1]}. Now: round at 100 km above the Moon.`,
+      `${lp.map(x => x.toFixed(2)).join(' x ')} km; "${w}"`);
+    const stay1 = await why('moon-stay');
+    await page.click('#mvstep-home');
+    await page.waitForTimeout(600);
+    F = await flown(); w = await said();
+    const home = F.nodes[2], end = await text('#mvsummary-end');
+    chk('Come home: one burn ahead, prograde, in the plane, and flown here the craft falls back to a 50 km perigee and comes down through the Earth\'s air',
+      F.nodes.length === 3 && home.dv.p > 700 && home.dv.p < 900 && home.dv.n === 0 && home.dv.r === 0 && Math.abs(F.back - 50) < 1 && F.tr.ended === 'reentry' &&
+      F.tr.segments[F.tr.segments.length - 1].body === 'earth' && F.h >= 30 && /^Added: speed up [\d,]+ m\/s at T\+[^.]*\. It falls back to the Earth and comes down through its air at T\+.*\.$/.test(w) &&
+      end.endsWith('enters the atmosphere (120 km)') && stay1.why === 'The craft goes round the Moon already.', `perigee ${F.back.toFixed(2)} km, ${home.dv.p.toFixed(1)} m/s; "${w}"`);
+    /* the lunar probe's tank cannot give all three: said under the result, as the plan at a glance's figure */
+    const sumShort = num(((await text('#mvsummary-short')).match(/([\d,]+) m\/s short/) || [])[1]);
+    const stepShort = num(((await text('#mvstep-short')).match(/is ([\d,]+) m\/s short/) || [])[1]);
+    chk('the lunar probe\'s tank is short of the three, and the step says by how much, as the plan at a glance does, and what the Craft tab can do',
+      sumShort > 0 && stepShort === sumShort && /The Craft tab sets the craft’s mass and propellant/.test(await text('#mvstep-short')), `${stepShort} m/s`);
+    /* undo the way home: the orbit round the Moon again */
+    await page.click('#mvstep-undo');
+    await page.waitForTimeout(400);
+    F = await flown();
+    const back = await why('home');
+    chk('Undo takes the way home out: the craft goes round the Moon again, and Come home is offered again', F.nodes.length === 2 && !back.off && F.tr.segments[F.tr.segments.length - 1].body === 'moon',
+      `${F.nodes.length} burns, ends about the ${F.tr.segments[F.tr.segments.length - 1].body}`);
+  }
+
+  console.log('\n20. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

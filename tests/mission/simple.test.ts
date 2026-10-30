@@ -1,10 +1,16 @@
 /* Simple mode's flat map (src/lib/mission/simple.ts): the plane it lies in, its up, an own orbit turned into it, and how far a plane
-   is tilted from it; and the steps worked out there: a round orbit at a height in two burns, down through the air. */
+   is tilted from it; and the steps worked out there: a round orbit at a height in two burns, down through the air, home from the
+   Moon; and the aiming at the Moon in the plane. */
 import { describe, expect, it } from 'vitest';
-import { alignOwn, comeDown, DOWN_ALT, mapPlane, roundOrbit, stepArc, tiltTo, upIn } from '../../src/lib/mission/simple';
+import { alignOwn, comeDown, DOWN_ALT, HOME_ALT, homeFrom, mapPlane, roundOrbit, stepArc, tiltTo, upIn } from '../../src/lib/mission/simple';
+import { aimAt, measure } from '../../src/lib/mission/target';
+import { lambertAlong } from '../../src/lib/mission/lambert';
+import { dvComponents, nodeFrame } from '../../src/lib/mission/node';
+import { sub } from '../../src/lib/mission/vec';
 import { buildTrajectory, type PlanNode } from '../../src/lib/mission/patched';
 import { hohmannDv } from '../../src/lib/mission/transfer';
 import { dvMag } from '../../src/lib/mission/node';
+import { GM_MOON } from '../../src/lib/mission/bodies';
 import { R_EARTH } from '../../src/lib/mission/bodies';
 import { fromOwn, type OwnOrbit } from '../../src/lib/mission/sources';
 import { moonAt } from '../../src/lib/mission/ephem';
@@ -183,5 +189,81 @@ describe('the steps worked out on the flat map', () => {
     const back: PlanNode = { t: START + 1800e3, dv: { p: -150, n: 0, r: 0 } }, tr = buildTrajectory(flat(), [back], OPTS);
     expect(tr.ended).toBe('reentry');
     expect(comeDown(tr, moonAt)).toEqual({ refused: 'down-already' });
+  });
+});
+
+describe('home from the Moon', () => {
+  const OPTS = { horizonMs: 30 * DAY, moon: moonAt };
+  const lunar = (t: number, o: Partial<OwnOrbit> = {}, n = mapPlane(t, null, moonAt).n) =>
+    fromOwn(alignOwn({ body: 'moon', hp: 100, ha: 100, i: 0, raan: 0, argp: 0, nu: 0, ...o }, n), t)!;
+  const period = 2 * Math.PI * Math.sqrt((1737.4 + 100) ** 3 / GM_MOON) * 1000;
+
+  it('from a 100 km orbit in the Moon\'s plane: one burn ahead within a lap, in the plane, back to a 50 km perigee in the Earth\'s air', () => {
+    expect(HOME_ALT).toBeLessThan(120);
+    for (const t of [START, START + 8.25 * DAY, Date.UTC(2027, 3, 3), Date.UTC(2031, 6, 19, 18)]) {
+      for (const nu of [0, 90, 180, 270]) {
+        const st = lunar(t, { nu }), r = homeFrom(st, [], OPTS, moonAt);
+        if (!('node' in r)) throw new Error(`${new Date(t).toISOString()} ${nu}: ${r.refused}`);
+        const tr = buildTrajectory(st, [r.node], OPTS);
+        expect([r.node.dv.n, r.node.dv.r]).toEqual([0, 0]);
+        /* patched conics' prograde way home from 100 km: about 0.8 km/s (the retrograde one, the craft going round the Earth the
+           other way, costs nearer 1 km/s) */
+        expect(r.node.dv.p).toBeGreaterThan(700);
+        expect(r.node.dv.p).toBeLessThan(900);
+        expect(r.node.t).toBeGreaterThanOrEqual(t);
+        expect(r.node.t - t).toBeLessThan(period);
+        expect(Math.abs(measure(tr, 'return-perigee') - HOME_ALT)).toBeLessThan(1);
+        expect(tr.ended).toBe('reentry');
+        expect(tr.segments[tr.segments.length - 1]!.body).toBe('earth');
+      }
+    }
+  });
+
+  it('from an orbit going round the Moon the other way, and after a burn already in the plan (never at its instant)', () => {
+    const t = START + 3 * DAY, n = mapPlane(t, null, moonAt).n;
+    const retro = lunar(t, { nu: 45 }, { x: -n.x, y: -n.y, z: -n.z }), r = homeFrom(retro, [], OPTS, moonAt);
+    if (!('node' in r)) throw new Error(r.refused);
+    const tr = buildTrajectory(retro, [r.node], OPTS);
+    expect([Math.abs(measure(tr, 'return-perigee') - HOME_ALT) < 1, tr.ended]).toEqual([true, 'reentry']);
+    /* a burn that raises the orbit's far side first: home from the orbit it leaves */
+    const st = lunar(t), raise: PlanNode = { t: t + 600e3, dv: { p: 60, n: 0, r: 0 } }, h = homeFrom(st, [raise], OPTS, moonAt);
+    if (!('node' in h)) throw new Error(h.refused);
+    expect(h.node.t).toBeGreaterThan(raise.t + 999);
+    const tr2 = buildTrajectory(st, [raise, h.node], OPTS);
+    expect([Math.abs(measure(tr2, 'return-perigee') - HOME_ALT) < 1, tr2.ended]).toEqual([true, 'reentry']);
+  });
+
+  it('refuses from an orbit not about the Moon, from one leaving it, and from one whose plane is square to the Moon\'s motion', () => {
+    expect(homeFrom(fromOwn(OWN, START)!, [], OPTS, moonAt)).toEqual({ refused: 'not-moon' });
+    const st = lunar(START), away: PlanNode = { t: START + 600e3, dv: { p: 1500, n: 0, r: 0 } };
+    expect(homeFrom(st, [away], OPTS, moonAt)).toEqual({ refused: 'open' });
+    /* the plane's normal along the Moon's velocity: no way out in it goes against the Moon's motion */
+    const m = moonAt(START), square = lunar(START, {}, unit(m.v));
+    expect(homeFrom(square, [], OPTS, moonAt)).toEqual({ refused: 'tilted' });
+  });
+});
+
+describe('the aiming at the Moon in the plane', () => {
+  it('moves only the two parts of the burn in the orbit\'s plane, and still passes 100 km above the Moon', () => {
+    const OPTS = { horizonMs: 10 * DAY, moon: moonAt };
+    const n = mapPlane(START, null, moonAt).n, st = fromOwn(alignOwn(OWN, n), START)!;
+    /* the cheapest of a revolution's departures on a 3.2-day Lambert transfer to the Moon's centre, its normal part let go */
+    const P = 2 * Math.PI * Math.sqrt((R_EARTH + 300) ** 3 / GM_EARTH) * 1000;
+    let best: PlanNode | null = null;
+    for (let k = 0; k < 60; k++) {
+      const t = START + Math.round(k / 60 * P), c = propagate(st.s, (t - START) / 1000, GM_EARTH)!, tof = 3.2 * 86400;
+      const sol = lambertAlong(c.r, moonAt(t + tof * 1000).r, tof, GM_EARTH, cross(c.r, c.v));
+      if (!sol) continue;
+      const dv = dvComponents(nodeFrame(c), sub(sol.v1, c.v));
+      if (!best || dvMag(dv) < dvMag(best.dv)) best = { t, dv: { p: dv.p, n: 0, r: dv.r } };
+    }
+    const aimed = aimAt(st, [best!], 0, 'moon', 100, undefined, OPTS, undefined, 6000, ['p', 'r']);
+    expect(aimed.converged).toBe(true);
+    expect(aimed.nodes[0]!.dv.n).toBe(0);
+    const tr = buildTrajectory(st, aimed.nodes, OPTS);
+    expect(Math.abs(measure(tr, 'periselene') - 100)).toBeLessThan(1);
+    /* the whole burn moved, all three parts, as Full mode aims it: the normal part is no longer 0 */
+    const full = aimAt(st, [best!], 0, 'moon', 100, undefined, OPTS);
+    expect(full.nodes[0]!.dv.n).not.toBe(0);
   });
 });

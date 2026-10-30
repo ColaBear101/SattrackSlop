@@ -2474,8 +2474,8 @@ itself is there.
 
 ##### The panel: the plan at a glance, and its parts in tabs
 
-The panel beside the view (under it on a phone) opens with the plan at a glance (`PlanSummary.svelte`, `src/lib/mission/summary.ts`,
-its figures the plan's own accounts):
+The panel beside the view (under it on a phone) opens with how the plan is seen and edited, *Simple · 2D* or *Full · 3D* (below),
+then the plan at a glance (`PlanSummary.svelte`, `src/lib/mission/summary.ts`, its figures the plan's own accounts):
 - the craft: an orbit of the reader's own or the spacecraft's name, and the preset of its mass and engine; pressed, it opens the
   Craft tab;
 - the Δv the burns the plan reaches ask of the tank, and a bar of their share of it; past the tank, the bar and the words in red,
@@ -2498,6 +2498,44 @@ is shown): **Burns** (the nodes, their editor and the quick nodes; open first), 
 
 Before the tabs the panel was one scroll: 3,512 px in an 847 px window, on a phone a page of 4,470 px, the craft, where a plan
 starts, three screens down, and about 900 words of explanation before the controls.
+
+##### Simple mode: a flat map, and steps in plain words
+
+*Simple · 2D* (`view.mode`; a link carries `mode=2d`) is another way to see and edit the same plan, not other physics: the Moon is
+the real one, and a plan flies the same in either mode. Its tabs are **Steps** (open first), **Burns** and **Craft**; Full mode's
+Target, Trip and Lagrange keep their state, not drawn on the flat map.
+- **The flat map** (`src/lib/mission/simple.ts`, `state/simple.svelte.ts`):
+  - its plane is the Moon's orbit at the plan's start (its r × v) when the Moon is in the plan, else the start orbit's own;
+  - it is seen from straight above, the north pole up it, so an orbit going round with the Moon goes anticlockwise. The scene's
+    `setFlat` turns OrbitControls' turning off: a drag pans, and the wheel or a pinch zooms. Back in Full the view turns again from
+    35° off the plane;
+  - an orbit of the reader's own is kept in that plane: its inclination and node follow it as the mode is chosen and the start
+    moves (from 2026-10-30 the Moon's plane turns 0.074° in nine days). A real satellite's flies as it is, drawn tilted, with how
+    far.
+- **Burns in the plane:**
+  - the selected burn's four handles: speed up and slow down, out and in;
+  - the Burns tab types the two parts. A normal part typed in Full is kept and said;
+  - the orbit reads as its low point, high point and one lap, and the map labels Low and High where Full says Pe and Ap.
+- **Steps** (`StepsPanel.svelte`, `state/steps.svelte.ts`): each is worked out on the orbit after the plan's last burn and put in
+  as ordinary burns. It is said in plain words (*Added: speed up 2,426 m/s at T+01:30:31. Now: low point 300 km, high point
+  35,786 km.*), with Undo:
+  - change the high point (at the next low point) or the low point (at the next high point) to a height; make the orbit round at
+    either;
+  - move to a round orbit at a height: two quick nodes, the second on the plan flown with the first (`roundOrbit`), Hohmann's two
+    for a circle;
+  - come down through the air: the low point put 50 km up at the next high point (`comeDown`);
+  - turn into the Moon's plane, offered only to an orbit tilted from the map: the one step out of the plane, said so;
+  - the Moon: go there, passing above it at a height. That is the trip's porkchop and aiming in its worker, with the departure's
+    normal part let go and the aiming done in the plane (`aimAt`'s `vars`, `['p', 'r']`);
+  - stay there, in a round orbit at that height (the trip's insertion);
+  - come home (`homeFrom`): one prograde burn that leaves the Moon against its motion. Beyond the Moon's pull the craft keeps
+    v∞ = |V| − v_a along −V turned into the orbit's plane, V the Moon's velocity at the burn. The burn is θ∞ = acos(−1/e) before
+    that asymptote, and its prograde part is then solved for a perigee of 50 km in the Earth's air. From a 100 km lunar orbit at
+    four dates it is 775 to 796 m/s, and the perigee comes out at 49.7 to 50.0 km (the solve stops within a kilometre). Taking V
+    as it is when the craft reaches the edge of the Moon's sphere instead cost 6 to 9 m/s more.
+
+  A step that cannot be taken says why in place of what it does. A tank short of the plan's burns is said under the result: the
+  default lunar probe's 2,831 m/s does not take it to the Moon, round it and home (about 4,700 m/s from 300 km).
 
 ##### The craft's mass and engine
 
@@ -3172,7 +3210,7 @@ flight says where it stopped.
 
 ##### What is checked
 
-`tests/mission/` (210 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (225 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -3238,6 +3276,19 @@ flight says where it stopped.
   three degrees of anomaly and two of the frame's turn apart, a closed orbit followed through every turn, and its budget kept.
 - **The plan at a glance** (`tests/mission/summary.test.ts`): the burns the plan reaches counted at the tank's own figures, a node
   before the plan starts not; how far short the tank falls; and the end and its instant from the trajectory's last arc.
+- **Simple mode** (`tests/mission/simple.test.ts`):
+  - the flat map's plane: the Moon's (normal to its r and v at four dates, 18 to 29 degrees from the equator), the start's with the
+    Moon cleared, the equator's for a fall straight down; its up the pole seen in it; an orbit going round with the Moon
+    anticlockwise on it;
+  - an own orbit turned into the plane: its normal the plane's to 1e-12 for 200 planes and the Moon's, about either body, its
+    heights and phase kept; and the tilt, in radians, the same either way round;
+  - a round orbit at a height, out to 35,786 km and in to 300 km, for Hohmann's two within 0.1 m/s and half a transfer apart; from an
+    ellipse and after a burn; refused under the surface and when round there already;
+  - down through the air from three orbits, ending in re-entry; refused about the Moon and for an orbit coming down already;
+  - home from a 100 km lunar orbit at four dates and four phases: in the plane, 700 to 900 m/s, within a lap, a perigee of 50 km to
+    1 km, ending in re-entry; from a retrograde orbit and after a burn; refused for an orbit not about the Moon, leaving it, or
+    square to its motion;
+  - the aiming in the plane: 100 km above the Moon with the normal part left at 0, where Full mode's aiming moves it.
 - **The plan in a link** (`tests/mission/link.test.ts`):
   - 3,000 seeded plans of every kind of start, their numbers' bits drawn at random, read back as the plans written, bit for bit
     (−0 among them), and written as the same text again;
@@ -3277,9 +3328,10 @@ flight says where it stopped.
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (144 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
-  view among the planets, a trip to another body, the Lagrange points, the plan in the link and the panel's tabs as a reader would,
-  opening each tab before its controls:
+  In a browser, `verify-mission-ui.js` (170 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  view among the planets, a trip to another body (from a start of its own, 2026-10-30 00:00 UTC: from 06:00 UTC that day on, the
+  way to Mars passed through the Moon's sphere and its aiming ran out of flights), the Lagrange points, the plan in the link, the
+  panel's tabs and Simple mode as a reader would, opening each tab before its controls:
   - GCAT's figures for a satellite and a lunar orbiter picked: a count of engines, Zarya, and a CubeSat with no engine. Then a
     preset and a typed figure in their place;
   - nodes added, typed, held by their handles, put on the orbit by a click and slid along it;
@@ -3351,13 +3403,23 @@ flight says where it stopped.
       opening the Craft tab;
     - "How it works" folded until pressed; a node put in by a click on the orbit opening Burns from another tab; a link opening the
       tab of what it carries;
+  - Simple mode:
+    - the flat map straight above the Moon's plane worked out here, the pole up it, turning off; a drag panning and the wheel
+      zooming, nothing turning it; an own orbit turned into the plane, and again for a new start;
+    - a burn tapped onto the orbit with four handles and two parts in plain words; a normal part typed in Full kept and said; Full's
+      layers not drawn; the link reopening the plan in Simple to the bit, and Full in 3D again;
+    - the steps against vis-viva worked out here (2,426 m/s to put the high point at 35,786 km, then round there), the map's Low and
+      High, Undo, a round orbit at 2,000 km from the ellipse left, down through the air with the summary's end, a refusal and a step
+      not offered, each saying why, and the ISS tilted to the Moon's plane and turned into it out of the plane;
+    - to the Moon, round it and home from 2026-11-01: each burn in the plane, and the plan flown again here passing 100 km above the
+      Moon, round at 100 km, and back to a 50 km perigee in the air; the tank's shortfall as the summary says it; Undo;
   - nothing fetched from anyone else.
 
   `verify-mission-layout.js` (`npm run mission-layout`, run.js's stage `mission-layout`, alone) asks the console's layout suite's
   questions of the planner (lib/layout-probe.js's sweeps) at ten sizes
-  from 1440 x 900 to 320 x 568, in light and dark, in eleven states (a node, a tab's "How it works", the Target tab's orbit
+  from 1440 x 900 to 320 x 568, in light and dark, in sixteen states (a node, a tab's "How it works", the Target tab's orbit
   wanted, the Lagrange tab turning, the Trip tab's porkchop, the Craft tab's catalogue searched, the note on a link, the list of
-  bodies, the planets, the search box's list): nothing scrolls sideways, every control is reached and none overlaps another, no
+  bodies, the planets, the search box's list, and Simple mode's steps, a step said, the way to the Moon, its Burns and its Craft): nothing scrolls sideways, every control is reached and none overlaps another, no
   text is under 12 px or cut off, every control on a touch screen is 44 px or 24 px with 8 px clear, the header is one row and the
   view no sliver, the plan at a glance over a tab row that fits, from 900 px the view and the panel share a screen and the tab row
   stays at the panel's top, and on a screen 700 px tall the view stays at its top as the page scrolls. It found, and the page was
@@ -3366,9 +3428,10 @@ flight says where it stopped.
   finger's size, a body's name not turned back at the view's edge, the Lagrange points framed by their distance from the centre,
   which left L2 at a phone view's edge (each now framed inside the view's middle four fifths, by its own depth), and the clock in
   two rows running over the panel on a short phone (the view now as tall as the map and the clock together). `axe-mission.js` (`npm run mission-axe`, the stage `mission-axe`, strict) runs axe-core's rules at five
-  viewports in both schemes in the same states: none fails. It found
+  viewports in both schemes in the same states (160): none fails. It found
   the panel's headings starting at h3 under the page's h1, and the map view marked an image with its controls inside it, which
-  hid them from a screen reader.
+  hid them from a screen reader; and, once Simple mode put a burn the tank cannot give in the selected row, its red on that row's
+  inverted ground at 2.7:1 and 2.4:1 (now the other theme's red, 6.4:1 and 5.6:1).
 - **The Moon's face and its map:** the IAU rotation goes there and back through the classic `toFixed`, and its sub-Earth point
   stays within the librations for a year. The shipped map is held to its record (size, SHA-256, every tile once, the
   orientation measured at the bake) and to its credit on the page.
@@ -3396,7 +3459,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 187 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 200 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -3453,9 +3516,13 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   page does not offer, the default focus written into every link; and the address written as soon as the plan is still however
   soon after the last, while a handle is still held, or over the link the page was opened with;
 - in the plan at a glance: a shortfall never said, the tank's share capped at a full one, the end read off the first arc, and a
-  node never reached counted as a burn.
+  node never reached counted as a burn;
+- in Simple mode: the map seen from below, its up not the pole, an own orbit's node from atan2's arguments swapped, the tilt half
+  a turn for an orbit going the other way or in degrees, a round orbit's second burn at the wrong point, the steps worked from the
+  plan's first orbit, down to 150 km, the way home turned the wrong way, v∞ with the Moon's speed added, home to 150 km, no refusal
+  for a plane square to the Moon's motion, and the aiming in the plane moving the normal part too.
 
-Each of the 186 is caught by a named test or suite check, in 18.3 minutes in all (on a machine shared with other work). The one
+Each of the 199 is caught by a named test or suite check, in 27.4 minutes in all (the planner's browser suites running beside it). The one
 marked equivalent goes through, as it must: it inverts a first guess that the check after it corrects.
 
 A run that fails without naming a test counts as missed too. vitest, stopped at its first failure, can write its report before

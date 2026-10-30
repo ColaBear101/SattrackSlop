@@ -165,6 +165,12 @@ function statesFor(page) {
     }, exit: async () => {} },
     { id: 'simple-step', overlay: null, enter: async () => { await page.fill('#mvstep-apo-h', '35786'); await page.click('#mvstep-apo'); await shownSel('#mvstep-said'); await raf2(page); },
       exit: async () => {} },
+    /* the way to the Moon worked out in the trip's worker, and said */
+    { id: 'simple-moon', overlay: null, enter: async () => {
+      await page.click('#mvstep-moon-go');
+      await waitFor(page, () => { const s = window.__mission.steps; return !s.busy && !!s.done && s.done.kind === 'moon-go'; }, undefined, 120000);
+      await shownSel('#mvstep-said'); await raf2(page);
+    }, exit: async () => {} },
     { id: 'simple-burns', overlay: null, enter: async () => { await tab('Burns'); await shownSel('#mvnodedv'); await raf2(page); }, exit: async () => {} },
     { id: 'simple-craft', overlay: null, enter: async () => { await tab('Craft'); await shownSel('#mvownplane'); await raf2(page); }, exit: async () => {} }
   ];

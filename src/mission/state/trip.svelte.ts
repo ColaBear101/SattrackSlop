@@ -263,8 +263,9 @@ class TripStore {
 
   /* ---- the aiming ---- */
   /** Aim the trip's departure at the periapsis height (and inclination) asked at the body, in the worker; the trip's insertion goes,
-   *  as the arrival it was worked out for does. */
-  async aim(): Promise<void> {
+   *  as the arrival it was worked out for does. In the plane: the burn's two parts in its orbit's plane moved, its normal part left
+   *  as it is (Simple mode's flat map). */
+  async aim(o: { inPlane?: boolean } = {}): Promise<void> {
     this.refusal = null;
     const st = craft.info.start, tr = plan.trajectory;
     if (!st || !tr || this.depId === null || plan.indexOf(this.depId) < 0) { this.refusal = 'no-departure'; return; }
@@ -274,7 +275,7 @@ class TripStore {
     this.busy = 'aim';
     const a = await this.#ask({ id: 0, kind: 'aim', sky: data, start: st as unknown as Start<string>, nodes: nodes.map(n => ({ t: n.t, dv: { ...n.dv } })), idx,
       body: this.to, periAlt: this.alt, incl: this.incl === null ? null : this.incl * DEG, horizonMs: opts.horizonMs,
-      maxSegments: opts.maxSegments ?? 12, maxFlights: data ? 1500 : 6000 });
+      maxSegments: opts.maxSegments ?? 12, maxFlights: data ? 1500 : 6000, vars: o.inPlane ? ['p', 'r'] : undefined });
     this.busy = null;
     if (!('aim' in a)) { this.refusal = 'failed'; return; }
     if (plan.indexOf(id) >= 0) plan.setDv(id, a.aim.nodes[idx]!.dv);

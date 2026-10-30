@@ -6,14 +6,18 @@
      - an orbit of the reader's own turned into that plane: its inclination and node from the plane's normal, its size, shape and
        place on it kept;
      - how far an orbit's plane is tilted from the map's;
-     - two of the Steps tab's steps, each after the plan's last burn as the quick nodes are: a round orbit at a height, in two burns
-       (out or in to it, then round there), and down through the air, the low point put 50 km up.
+     - the Steps tab's steps worked out here, each after the plan's last burn as the quick nodes are: a round orbit at a height, in two
+       burns (out or in to it, then round there); down through the air, the low point put 50 km up; and home from an orbit about
+       the Moon, one burn that leaves it against the Moon's motion so the craft falls back into the Earth's air.
    The map is a way of seeing the plan, not other physics: the Moon is the real one, and a plan flies the same seen either way. */
 import type { State, Vec3 } from '../types';
 import type { OwnOrbit } from './sources';
 import type { MoonEphemeris } from './ephem';
 import { buildTrajectory, type PatchOptions, type PlanNode, type Start, type Trajectory } from './patched';
-import { afterLastNode, quickNode, type QuickRefusal } from './nodes';
+import { afterLastNode, quickNode, timeAtAnomaly, type QuickRefusal } from './nodes';
+import { nuOfDirection } from './conic';
+import { propagate } from './uv';
+import { refine } from './target';
 import { cross, dot, norm, scale, sub, unit } from './vec';
 
 export interface MapPlane {
@@ -114,4 +118,52 @@ export function comeDown(tr: Trajectory, moon: MoonEphemeris): { node: PlanNode 
   if (g.el.rp < B.floor) return { refused: 'down-already' };
   const q = quickNode(tr, 'peri-to', { height: DOWN_ALT, moon });
   return 'refused' in q ? q : { node: q.node };
+}
+
+/** the perigee a craft is sent home to from the Moon, km above the Earth: in its air, so the plan ends coming down through it */
+export const HOME_ALT = 50;
+/** why there is no way home: the orbit after the plan's last burn not about the Moon, or open; its plane too far (over 60°) from the
+ *  Moon's motion to leave against it; or none found */
+export type HomeRefusal = 'not-moon' | 'open' | 'tilted' | 'no-return';
+
+/** Home from an orbit about the Moon: one burn, prograde, at the point of the plan's orbit after its last burn from which the craft
+ *  leaves the Moon against the Moon's own motion about the Earth, so it falls back to the Earth, its perigee `alt` km up. The first
+ *  guess is patched conics' geometry. Beyond the Moon's pull the craft keeps v∞ = |V| − v_a: V the Moon's velocity about the Earth,
+ *  v_a the speed at apogee of an orbit from the Moon's distance down to that perigee. It keeps it along −V turned into the orbit's
+ *  plane, V as it is at the burn. (V as it is when the craft reaches the edge of the Moon's sphere, some 18 hours and 10° of the
+ *  Moon's orbit on, was tried: from 100 km at four dates it put the burn 3 minutes later and cost 6 to 9 m/s more, the solve
+ *  setting the perigee either way.) The burn is θ∞ = acos(−1/e) before that asymptote along the orbit (e = 1 + r v∞²/μ, r the
+ *  radius there), and is √(v∞² + 2μ/r) − v. The burn's place is found again for the guessed burn's own instant until it stands
+ *  still; then its prograde part alone is solved (refine) for the perigee. Never at the very instant of the burn before it, as the
+ *  quick nodes are not. */
+export function homeFrom(start: Start, nodes: readonly PlanNode[], opts: PatchOptions, moon: MoonEphemeris, alt = HOME_ALT):
+  { node: PlanNode } | { refused: HomeRefusal } {
+  const tr = buildTrajectory(start, nodes, opts), at = afterLastNode(tr), g = tr.segments[at];
+  if (!g || g.body !== 'moon') return { refused: 'not-moon' };
+  if (!(g.el.e < 1)) return { refused: 'open' };
+  const E = tr.sky.bodies.earth, M = tr.sky.bodies.moon, el = g.el, h = unit(el.h);
+  const from = at > 0 ? g.t0 + 1000 : g.t0;
+  let tb = from, node: PlanNode | null = null;
+  for (let k = 0; k < 6; k++) {
+    const s = propagate(g.s0, (tb - g.t0) / 1000, M.mu);
+    if (!s) return { refused: 'no-return' };
+    const m0 = moon(tb), rm = norm(m0.r);
+    const vinf = norm(m0.v) - Math.sqrt(2 * E.mu * (E.R + alt) / (rm * (rm + E.R + alt)));
+    if (!(vinf > 0)) return { refused: 'no-return' };
+    const r = norm(s.r), e = 1 + r * vinf * vinf / M.mu;
+    const back = scale(unit(m0.v), -1), u0 = sub(back, scale(h, dot(back, h)));
+    if (norm(u0) < 0.5) return { refused: 'tilted' };
+    const u = unit(u0), th = Math.acos(-1 / e);
+    const p = sub(scale(u, Math.cos(th)), scale(cross(h, u), Math.sin(th)));
+    const t = timeAtAnomaly(g, nuOfDirection(el, p), from);
+    const sb = t === null ? null : propagate(g.s0, (t - g.t0) / 1000, M.mu);
+    if (t === null || !sb) return { refused: 'no-return' };
+    node = { t, dv: { p: (Math.sqrt(vinf * vinf + 2 * M.mu / norm(sb.r)) - norm(sb.v)) * 1000, n: 0, r: 0 } };
+    if (Math.abs(t - tb) < 1000) break;
+    tb = t;
+  }
+  if (!node) return { refused: 'no-return' };
+  const all = [...nodes, node];
+  const fit = refine(start, all, all.length - 1, ['p'], [{ kind: 'return-perigee', value: alt, tol: 1 }], opts);
+  return fit.converged ? { node: fit.nodes[all.length - 1]! } : { refused: 'no-return' };
 }

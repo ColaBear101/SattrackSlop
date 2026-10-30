@@ -30,7 +30,9 @@ export type TripAsk =
   | ({ id: number; kind: 'planets'; sky: SkyData; from: string; to: string; park: { r: number; mu: number }; capture: { r: number; mu: number } } & Window)
   /** a node of the plan aimed at a periapsis (and an inclination) at a body */
   | { id: number; kind: 'aim'; sky: SkyData | null; start: Start<string>; nodes: PlanNode[]; idx: number; body: string; periAlt: number;
-      incl: number | null; horizonMs: number; maxSegments: number; maxFlights: number }
+      incl: number | null; horizonMs: number; maxSegments: number; maxFlights: number;
+      /** the parts of the burn the aiming moves: all three, or the two in the orbit's plane (Simple mode) */
+      vars?: ('p' | 'n' | 'r')[] }
   /** the plan flown again with every body's pull (fullpull.ts), the bodies its visits are about watched, within a budget of steps */
   | { id: number; kind: 'full'; sky: SkyData | null; alone: boolean; start: Start<string>; nodes: PlanNode[]; horizonMs: number; watch: string[];
       maxSteps: number; marks: { t: number; about: string }[] };
@@ -89,7 +91,7 @@ ctx.onmessage = e => {
     } else {
       const opts = (a.sky ? { horizonMs: a.horizonMs, maxSegments: a.maxSegments, sky: skyOf(a.sky) }
         : { horizonMs: a.horizonMs, maxSegments: a.maxSegments, moon: moonAt }) as PatchOptions<string>;
-      const r = aimAt(a.start, a.nodes, a.idx, a.body, a.periAlt, a.incl ?? undefined, opts, undefined, a.maxFlights);
+      const r = aimAt(a.start, a.nodes, a.idx, a.body, a.periAlt, a.incl ?? undefined, opts, undefined, a.maxFlights, a.vars);
       ctx.postMessage({ id: a.id, aim: { nodes: r.nodes, converged: r.converged, flights: r.flights ?? 0, unreachable: !!r.unreachable, reach: r.reach ?? null } });
     }
   } catch (err) {

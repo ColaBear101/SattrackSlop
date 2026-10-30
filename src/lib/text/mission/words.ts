@@ -84,7 +84,10 @@ export const STEP_TITLES = {
   round: 'Make the orbit round',
   'round-at': 'Move to a round orbit at',
   down: 'Come down through the air',
-  turn: 'Turn into the Moon’s plane'
+  turn: 'Turn into the Moon’s plane',
+  'moon-go': 'Go to the Moon, passing above it at',
+  'moon-stay': 'Stay at the Moon',
+  home: 'Come home'
 } as const;
 export const STEP_ABOUT = {
   apo: 'One burn at the next low point.',
@@ -92,8 +95,13 @@ export const STEP_ABOUT = {
   round: 'One burn, at the high point or the low point.',
   'round-at': 'Two burns: out or in to the height, then round there.',
   down: 'Slows the craft at its next high point so its low point is 50 km up, in the air: the plan ends as it comes down.',
-  turn: 'A burn where the two planes cross, out of the map’s plane (normal): the one step that is not flat, and costly low down.'
+  turn: 'A burn where the two planes cross, out of the map’s plane (normal): the one step that is not flat, and costly low down.',
+  'moon-go': 'One burn at the cheapest time in the next two days, aimed so the craft flies past the Moon at that height.',
+  'moon-stay': 'One burn as the craft passes closest, slowing it into a round orbit at that height.',
+  home: 'One burn that leaves the Moon against its motion, so the craft falls back into the Earth’s air (a 50 km perigee).'
 } as const;
+export const MOON_STEPS = 'The Moon';
+export const STEP_BUSY = 'Working out the way to the Moon…';
 export const ROUND_AT = { apo: 'at the high point', peri: 'at the low point' } as const;
 export const STEP_ADD = 'Add';
 export const STEP_UNDO = 'Undo';
@@ -104,9 +112,21 @@ const n0s = (x: number) => Math.round(x).toLocaleString('en-US');
 export const burnSaid = (p: number, dv: number, when: string) => `${p >= 0 ? 'speed up' : 'slow down'} ${n0s(dv)} m/s at ${when}`;
 export const turnSaid = (dv: number, when: string) => `a turn of ${n0s(dv)} m/s out of the plane (normal) at ${when}`;
 export const stepAdded = (burns: readonly string[]) => burns.length === 1 ? `Added: ${burns[0]}.` : `Added ${burns.length} burns: ${burns.join(', then ')}.`;
-/** the orbit after a step, about its body */
-export const nowSaid = (pe: number, ap: number) => !Number.isFinite(ap) ? `Now: low point ${n0s(pe)} km, and no high point: the craft leaves.`
-  : Math.abs(ap - pe) < 1 ? `Now: round at ${n0s(pe)} km.` : `Now: low point ${n0s(pe)} km, high point ${n0s(ap)} km.`;
+/** the orbit after a step, about its body (named when it is not the Earth) */
+export const nowSaid = (pe: number, ap: number, about = 'Earth') => {
+  const of = about === 'Earth' ? '' : ' above ' + theBody(about);
+  return !Number.isFinite(ap) ? `Now: low point ${n0s(pe)} km${of}, and no high point: the craft leaves.`
+    : Math.abs(ap - pe) < 1 ? `Now: round at ${n0s(pe)} km${of}.` : `Now: low point ${n0s(pe)} km, high point ${n0s(ap)} km${of}.`;
+};
+/** the Moon reached on the way there: when the craft enters its sphere, and how high it passes (or that it hits it) */
+export const moonSaid = (when: string, h: number) => h > 0 ? `It reaches the Moon’s sphere at ${when} and passes ${n0s(h)} km above the Moon.`
+  : `It reaches the Moon’s sphere at ${when} and hits the Moon.`;
+export const homeSaid = (when: string) => `It falls back to the Earth and comes down through its air at ${when}.`;
+export const MOON_MISSED = 'It does not reach the Moon’s sphere.';
+/** the tank short of the plan's burns, said under a step's result: what the Craft tab can do about it */
+export const stepsShort = (short: number) => `The tank is ${n0s(short)} m/s short of the plan’s burns. The Craft tab sets the craft’s ` +
+  'mass and propellant: more propellant, or a lighter craft, gives it more. (A real craft leaves a low orbit for the Moon on a rocket ' +
+  'stage of its own.)';
 export const downSaid = (when: string) => `It comes down through the air at ${when}.`;
 export const FLAT_NOW = 'Now: in the Moon’s plane, flat on the map.';
 /** why a step is not offered now, or could not be taken */
@@ -115,12 +135,19 @@ export const stepWhy = (why: string, body: string): string => {
     case 'none': return 'No plan is flown yet.';
     case 'open': return `The orbit after your last burn leaves ${theBody(body)}: it has no high point to work from.`;
     case 'no-moon': return 'The Moon is not in the plan: its check mark is cleared.';
-    case 'not-earth': return `The orbit after your last burn goes round ${theBody(body)}, not the Earth.`;
+    case 'not-earth': return `The orbit after your last burn is about ${theBody(body)}, not the Earth.`;
     case 'flat': case 'in-plane': return 'The orbit after your last burn lies in the Moon’s plane already.';
     case 'no-air': return `${theBody(body).replace(/^t/, 'T')} has no air to come down through.`;
     case 'down-already': return 'The orbit after your last burn comes down through the air already.';
     case 'there': return 'The orbit is round at that height already.';
     case 'bad-height': return 'A height is 0 km or more.';
+    case 'tilted': return 'The orbit after your last burn is tilted to the Moon’s plane: turn into it first.';
+    case 'no-arrival': return 'The plan does not reach the Moon: go there first.';
+    case 'in-orbit': return 'The craft goes round the Moon already.';
+    case 'not-moon': return 'Come home starts from an orbit round the Moon: stay there first.';
+    case 'square': return 'This orbit’s plane is too far from the Moon’s motion to leave against it.';
+    case 'no-return': return 'No way home was found from this orbit.';
+    case 'no-orbit': case 'no-cell': case 'no-departure': case 'beyond': case 'failed': return 'The way to the Moon could not be worked out from this orbit.';
     default: return 'No such point lies on the plan after its last burn, before the plan ends.';
   }
 };

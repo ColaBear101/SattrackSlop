@@ -171,6 +171,10 @@
   .row { display: grid; grid-template-columns: 1fr auto auto; gap: var(--space-3); width: 100%; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 0; background: none; text-align: left; }
   .row[aria-current='true'] { background: var(--sel-bg); color: var(--sel-ink); }
   .row[aria-current='true'] .dim { color: inherit; }
+  /* a burn the tank cannot give, on the selected row, whose ground is the ink's (dark in the light theme, light in the dark): the other
+     theme's red, which reads on it (6.4:1 and 5.6:1, where the theme's own gave 2.7:1 and 2.4:1) */
+  .row[aria-current='true'] .bad { color: #F2776B; }
+  :global(:root[data-theme='dark']) .row[aria-current='true'] .bad { color: #B3261E; }
   .editor { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--rule); border-radius: var(--r-2); }
   .dv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
   .dv.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }

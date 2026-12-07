@@ -17,6 +17,8 @@ export const CACHE_CONTROL = {
   tleGone: 'public, s-maxage=3600',
   historyOk: 'public, s-maxage=43200, stale-while-revalidate=86400',
   historyNone: 'public, s-maxage=3600',
+  /** a spacecraft's state at an hour does not change; Horizons's predicts can, so a day */
+  horizons: 'public, s-maxage=86400',
   noStore: 'no-store'
 } as const;
 
@@ -29,6 +31,7 @@ export const OutcomeSchema = t.Union([
 export const TriedSchema = t.Object({ src: t.String(), outcome: OutcomeSchema, status: t.Optional(t.Number()) });
 
 export const BadNoradSchema = t.Object({ error: t.Literal('bad_norad') });
+export const BadProbeSchema = t.Object({ error: t.Literal('bad_probe') });
 export const RateLimitedSchema = t.Object({ error: t.Literal('rate_limited') });
 export const UpstreamUnavailableSchema = t.Object({ error: t.Literal('upstream_unavailable'), tried: t.Array(TriedSchema) });
 export const UpstreamTimeoutSchema = t.Object({ error: t.Literal('upstream_timeout') });

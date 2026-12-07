@@ -7,7 +7,7 @@
  *   PORT (3001)  HOST (127.0.0.1)  NODE_ENV  SERVE_STATIC=1  - the rest is in server/config.ts
  *
  * Outside production it also serves OpenAPI docs at /api/docs (registered here, never in server/app.ts, so a
- * production bundle of the API does not carry them) and honours UPSTREAM_CELESTRAK / UPSTREAM_MIRROR. An unset
+ * production bundle of the API does not carry them) and honours UPSTREAM_CELESTRAK / UPSTREAM_MIRROR / UPSTREAM_HORIZONS. An unset
  * NODE_ENV counts as development: SET NODE_ENV=production WHEN DEPLOYING. With SERVE_STATIC=1 it serves dist/ too, so one process is
  * the whole site: put Caddy or nginx in front for TLS and set TRUST_PROXY=1 so the rate limiter sees real clients.
  *
@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { Elysia } from 'elysia';
 import { node } from '@elysia/node';
 import { createApi } from './server/app.js';
-import { CELESTRAK_BASE, ConfigError, MIRROR_BASE, loadConfig } from './server/config.js';
+import { CELESTRAK_BASE, ConfigError, HORIZONS_BASE, MIRROR_BASE, loadConfig } from './server/config.js';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string };
 const env = { GT_VERSION: pkg.version, ...process.env };
@@ -68,6 +68,7 @@ app.listen({ port: config.port, hostname: config.host }, server => {
   const note: string[] = [config.production ? 'production' : 'development'];
   if (config.celestrakBase !== CELESTRAK_BASE) note.push('CelesTrak -> ' + config.celestrakBase);
   if (config.mirrorBase !== MIRROR_BASE) note.push('mirror -> ' + config.mirrorBase);
+  if (config.horizonsBase !== HORIZONS_BASE) note.push('Horizons -> ' + config.horizonsBase);
   if (config.serveStatic) note.push('serving dist/');
   if (!config.production) note.push('docs at /api/docs');
   console.log('[api] listening on http://' + server.hostname + ':' + server.port + ' (' + note.join(', ') + ')');

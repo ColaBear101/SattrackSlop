@@ -6,7 +6,8 @@
  *   - the assignment snapshot, ?tle=embedded: KNACKSAT-2 reads 899.7 s over 2 passes, from the DOM
  *   - a visitor's load (no test flag) fetches no test surface, no third-party host, and throws nothing
  *   - with the flag, the test surface appears and exposes the live analysis the page is showing
- *   - the Moon pages are served and unchanged (hash-checked in tests/moon; here: they answer 200)
+ *   - the Moon pages are served: the lunar track console unchanged and the Earth–Moon page's stub (both held in
+ *     tests/moon; here: they answer 200)
  *
  * The README's headline figures are reproducible only from this URL, so it is guarded here and not just
  * in the baseline: the gate proves the numbers, this proves the page shows them.

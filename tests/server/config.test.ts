@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CELESTRAK_BASE, ConfigError, MIRROR_BASE, REPO_URL, loadConfig } from '../../server/config.js';
+import { CELESTRAK_BASE, ConfigError, HORIZONS_BASE, MIRROR_BASE, REPO_URL, loadConfig } from '../../server/config.js';
 
 describe('loadConfig', () => {
   it('has the defaults the brief names', () => {
@@ -9,7 +9,9 @@ describe('loadConfig', () => {
       tleTtlMs: 10_800_000, historyTtlMs: 43_200_000, tleTimeoutMs: 8000, historyTimeoutMs: 70_000,
       rateTlePerMin: 60, rateHistoryPerMin: 10, trustProxy: false, corsOrigins: [],
       celestrakBase: CELESTRAK_BASE, mirrorBase: MIRROR_BASE, tleCacheMax: 512, historyCacheMax: 48,
-      tleMaxBytes: 64 * 1024, historyMaxBytes: 2 * 1024 * 1024, contact: REPO_URL, version: '0.0.0'
+      tleMaxBytes: 64 * 1024, historyMaxBytes: 2 * 1024 * 1024, contact: REPO_URL, version: '0.0.0',
+      horizonsBase: HORIZONS_BASE, horizonsTtlMs: 21_600_000, horizonsTimeoutMs: 30_000, rateHorizonsPerMin: 6, horizonsCacheMax: 256,
+      horizonsMaxBytes: 64 * 1024
     });
     expect(c.userAgent).toBe('sattrackslop-api/0.0.0 (+' + REPO_URL + ')');
   });
@@ -18,12 +20,14 @@ describe('loadConfig', () => {
     const c = loadConfig({
       PORT: '8080', HOST: '0.0.0.0', SERVE_STATIC: '1', NODE_ENV: 'production', GT_CONTACT: 'ops@example.org', GT_VERSION: '2.3.4',
       TLE_TTL_S: '60', HISTORY_TTL_S: '120', TLE_TIMEOUT_MS: '500', HISTORY_TIMEOUT_MS: '900',
-      RATE_TLE_PER_MIN: '5', RATE_HISTORY_PER_MIN: '2', TRUST_PROXY: 'true', CORS_ORIGINS: 'https://a.example, https://b.example/'
+      RATE_TLE_PER_MIN: '5', RATE_HISTORY_PER_MIN: '2', TRUST_PROXY: 'true', CORS_ORIGINS: 'https://a.example, https://b.example/',
+      HORIZONS_TTL_S: '30', HORIZONS_TIMEOUT_MS: '700', RATE_HORIZONS_PER_MIN: '3'
     });
     expect(c).toMatchObject({
       port: 8080, host: '0.0.0.0', serveStatic: true, production: true, contact: 'ops@example.org', version: '2.3.4',
       tleTtlMs: 60_000, historyTtlMs: 120_000, tleTimeoutMs: 500, historyTimeoutMs: 900,
-      rateTlePerMin: 5, rateHistoryPerMin: 2, trustProxy: true, corsOrigins: ['https://a.example', 'https://b.example']
+      rateTlePerMin: 5, rateHistoryPerMin: 2, trustProxy: true, corsOrigins: ['https://a.example', 'https://b.example'],
+      horizonsTtlMs: 30_000, horizonsTimeoutMs: 700, rateHorizonsPerMin: 3
     });
     expect(c.userAgent).toBe('sattrackslop-api/2.3.4 (+ops@example.org)');
   });
@@ -49,13 +53,14 @@ describe('loadConfig', () => {
   });
 
   describe('upstream overrides are for development only', () => {
-    const env = { UPSTREAM_CELESTRAK: 'http://127.0.0.1:9999/some/path', UPSTREAM_MIRROR: 'http://localhost:8888' };
+    const env = { UPSTREAM_CELESTRAK: 'http://127.0.0.1:9999/some/path', UPSTREAM_MIRROR: 'http://localhost:8888', UPSTREAM_HORIZONS: 'http://127.0.0.1:7777/api' };
 
     it('are honoured when NODE_ENV is not "production" (unset, development, test), reduced to an origin', () => {
       for (const nodeEnv of [undefined, 'development', 'test']) {
         const c = loadConfig({ ...env, NODE_ENV: nodeEnv });
         expect(c.celestrakBase, String(nodeEnv)).toBe('http://127.0.0.1:9999');
         expect(c.mirrorBase, String(nodeEnv)).toBe('http://localhost:8888');
+        expect(c.horizonsBase, String(nodeEnv)).toBe('http://127.0.0.1:7777');
       }
     });
 
@@ -63,6 +68,7 @@ describe('loadConfig', () => {
       const c = loadConfig({ ...env, NODE_ENV: 'production' });
       expect(c.celestrakBase).toBe(CELESTRAK_BASE);
       expect(c.mirrorBase).toBe(MIRROR_BASE);
+      expect(c.horizonsBase).toBe(HORIZONS_BASE);
     });
 
     it('are ignored in production even when they are garbage (nothing to be wrong about)', () => {

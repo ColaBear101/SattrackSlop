@@ -608,9 +608,10 @@ async function structureChecks(page, size) {
   chk(5, size.id + ': the report\'s navigation is sticky (stuck at the top of the screen after a jump) and the heading it jumps to is below it, not under it',
       !!jump && jump.pos === 'sticky' && jump.navTop === 0 && jump.headingTop >= jump.navBottom && jump.headingBottom <= jump.vh,
       jump ? 'nav ' + jump.navTop + '..' + jump.navBottom + ' px, #sec-life heading at ' + jump.headingTop + '..' + jump.headingBottom + ' px (section top ' + jump.secTop + ')' : 'no navigation');
-  const moon = h => h === 'moon-track.html' || h === 'moon.html';
-  chk(5, size.id + ': the Moon pages are linked from the report\'s navigation and from the footer',
-      !!m.nav && !!m.footer && ['moon-track.html', 'moon.html'].every(h => m.nav.links.includes(h) && m.footer.includes(h)), 'nav: ' + (m.nav ? m.nav.links.filter(moon).join(' ') : 'none') + '; footer: ' + (m.footer ? m.footer.filter(moon).join(' ') : 'none'));
+  /* the lunar track console, and the mission planner the Earth-Moon page was folded into (CHANGES-FROM-LEGACY.md, L70) */
+  const moon = h => h === 'moon-track.html' || h === 'mission.html';
+  chk(5, size.id + ': the lunar track console and the mission planner are linked from the report\'s navigation and from the footer',
+      !!m.nav && !!m.footer && ['moon-track.html', 'mission.html'].every(h => m.nav.links.includes(h) && m.footer.includes(h)), 'nav: ' + (m.nav ? m.nav.links.filter(moon).join(' ') : 'none') + '; footer: ' + (m.footer ? m.footer.filter(moon).join(' ') : 'none'));
   return m;
 }
 

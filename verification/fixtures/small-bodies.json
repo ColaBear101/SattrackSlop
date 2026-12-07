@@ -1,0 +1,186 @@
+{
+  "baked": "2026-10-29",
+  "rule": "numbered asteroids with H <= 11; numbered asteroids with q <= 1.3 AU and H <= 18; numbered periodic comets (P), not their fragments; not 134340 Pluto",
+  "sources": {
+    "numbered": {
+      "url": "https://ssd.jpl.nasa.gov/dat/ELEMENTS.NUMBR.gz",
+      "bytes": 38335582,
+      "sha256": "d1a7d130c013b917eae89e200fecb2e69d918caf8156615c80a23708c007ce4b"
+    },
+    "comets": {
+      "url": "https://ssd.jpl.nasa.gov/dat/ELEMENTS.COMET",
+      "bytes": 522305,
+      "sha256": "5f8681090c7c6be952684474f3d6f16b50dc40d8379b726b717c307aa32e6906"
+    },
+    "sbdb": {
+      "bright": {
+        "url": "https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes%2Cdiameter%2CGM%2Calbedo&sb-kind=a&sb-ns=n&sb-cdata=%7B%22AND%22%3A%5B%22H%7CLE%7C11%22%5D%7D",
+        "bytes": 72642,
+        "sha256": "511fcaa6616f800a4c5c6876239793fe2eeb9e72417a05c0d07edb0c72e5153d",
+        "rows": 2545
+      },
+      "neo": {
+        "url": "https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes%2Cdiameter%2CGM%2Calbedo&sb-kind=a&sb-ns=n&sb-group=neo&sb-cdata=%7B%22AND%22%3A%5B%22H%7CLE%7C18%22%5D%7D",
+        "bytes": 28078,
+        "sha256": "6adde2ae5d49df4cfce099aa999dc5d47f04ad499df9d50be92a269fa689928c",
+        "rows": 1010
+      },
+      "comets": {
+        "url": "https://ssd-api.jpl.nasa.gov/sbdb_query.api?fields=pdes%2Cdiameter%2CGM%2Calbedo&sb-kind=c&sb-ns=n",
+        "bytes": 15040,
+        "sha256": "ef33f87917b16b149415477d5b132daaf43558afc37bb4c6cd2e0336f28a6996",
+        "rows": 610
+      }
+    },
+    "horizons": {
+      "1": {
+        "bytes": 6655,
+        "sha256": "125df0296d5936e02704e7964a7bfd524c212be4cffe2f99cb5a1e93fe3c64b3"
+      },
+      "433": {
+        "bytes": 6656,
+        "sha256": "543722135cd9ff0991e090379876c48f5a8fed2fbf537798f99fc9da6981b543"
+      },
+      "3200": {
+        "bytes": 7066,
+        "sha256": "25cbfb21249efccf3a253828e7f453ac1e3389f72065ef0ff3741d852f97a27d"
+      },
+      "2P": {
+        "bytes": 6984,
+        "sha256": "3ffa3a98ea6b593567ce01d8292afa7a46eb3d2a224a509bf761eeee246b42db"
+      }
+    }
+  },
+  "counts": {
+    "asteroids": 2542,
+    "nea": 1010,
+    "comets": 497,
+    "total": 4049
+  },
+  "sizes": {
+    "m": 13,
+    "d": 1883,
+    "h": 1751,
+    "x": 402
+  },
+  "assumed": {
+    "albedo": 0.14,
+    "asteroidDensity": 2000,
+    "cometDensity": 500,
+    "cometDiameter": 3
+  },
+  "files": [
+    {
+      "file": "data/small-bodies.json",
+      "bytes": 509294,
+      "sha256": "427e6e636385fd6f3d1e69f887e84a2b054dfd6e5a9d71d90bed4b09b9648dd7"
+    },
+    {
+      "file": "verification/fixtures/small-bodies-horizons.json",
+      "bytes": 1250,
+      "sha256": "42a6a0ae86c90622339fa3976482f994e1b63b2b81cd146759470b003e1bb4e8"
+    }
+  ],
+  "checks": [
+    {
+      "id": "1",
+      "name": "1 Ceres",
+      "epoch": 2461200.5,
+      "target": "1 Ceres (A801 AA)",
+      "solution": null,
+      "misses": [
+        {
+          "days": 0,
+          "km": 14.1
+        },
+        {
+          "days": 30,
+          "km": 341.9
+        },
+        {
+          "days": 365.25,
+          "km": 100781.8
+        },
+        {
+          "days": 3652.5,
+          "km": 6122180.1
+        }
+      ]
+    },
+    {
+      "id": "433",
+      "name": "433 Eros",
+      "epoch": 2461200.5,
+      "target": "433 Eros (A898 PA)",
+      "solution": null,
+      "misses": [
+        {
+          "days": 0,
+          "km": 19.2
+        },
+        {
+          "days": 30,
+          "km": 383.2
+        },
+        {
+          "days": 365.25,
+          "km": 32141.1
+        },
+        {
+          "days": 3652.5,
+          "km": 319875.7
+        }
+      ]
+    },
+    {
+      "id": "3200",
+      "name": "3200 Phaethon",
+      "epoch": 2461200.5,
+      "target": "3200 Phaethon (1983 TB)",
+      "solution": null,
+      "misses": [
+        {
+          "days": 0,
+          "km": 26
+        },
+        {
+          "days": 30,
+          "km": 218.7
+        },
+        {
+          "days": 365.25,
+          "km": 34179.2
+        },
+        {
+          "days": 3652.5,
+          "km": 203015.5
+        }
+      ]
+    },
+    {
+      "id": "2P",
+      "name": "2P/Encke",
+      "epoch": 2460462.5,
+      "target": "2P/Encke",
+      "solution": null,
+      "misses": [
+        {
+          "days": 0,
+          "km": 34.5
+        },
+        {
+          "days": 30,
+          "km": 426.4
+        },
+        {
+          "days": 365.25,
+          "km": 53844.2
+        },
+        {
+          "days": 3652.5,
+          "km": 2029609.1
+        }
+      ]
+    }
+  ]
+}

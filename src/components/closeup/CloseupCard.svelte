@@ -232,10 +232,31 @@
       lastDrawn = d; lastFlown = k;
     });
   });
+
+  /* The controls over the globe (the camera row, and Full screen and Layers under it, top right) and this card (bottom left) share its
+     box. Where the card reaches across under them, its top stops 8 px below them, so a press on Free or Satellite is never the card's;
+     elsewhere it may stand as tall as the box. The sixth camera (L89) made the row long enough to reach over the card in a globe under
+     about 700 px wide, and in the planner's drawer up to 1024 px the controls sit under the clock. Measured, since the row is as long as
+     the observer's name and a touch screen's buttons are taller; on a phone the controls are a strip along the box's foot, and the
+     card's own rule stands it above them. */
+  let cardEl: HTMLElement | undefined = $state();
+  let clear = $state(0);
+  $effect(() => {
+    const k = cardEl, ctl = host.querySelector<HTMLElement>('.controls');
+    if (!k || !ctl) return;
+    const fit = () => {
+      const b = host.getBoundingClientRect(), c = ctl.getBoundingClientRect(), r = k.getBoundingClientRect();
+      clear = c.width > 0 && c.top - b.top < b.height / 2 && c.left < r.right ? Math.ceil(c.bottom - b.top) + 8 : 0;
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(host); ro.observe(ctl);
+    fit();
+    return () => ro.disconnect();
+  });
 </script>
 
 {#if open}
-  <section class="closecard" class:folded aria-label={CARD_LABEL}>
+  <section class="closecard" class:folded aria-label={CARD_LABEL} bind:this={cardEl} style:--clear={clear ? clear + 'px' : null}>
     <div class="head">
       <b class="nm">{entry?.name ?? '—'}</b>
       <span class="acts">
@@ -297,7 +318,7 @@
   /* the same dark glass as the controls over the globe; space has no light mode */
   .closecard {
     position: absolute; left: var(--space-3); bottom: calc(var(--space-3) + var(--tbar, 0px)); z-index: 2; display: flex; flex-direction: column; gap: 4px;
-    width: min(340px, calc(100% - 2 * var(--space-3))); max-height: calc(100% - 2 * var(--space-3) - var(--tbar, 0px)); overflow-y: auto; padding: 10px 12px;
+    width: min(340px, calc(100% - 2 * var(--space-3))); max-height: calc(100% - var(--clear, var(--space-3)) - var(--space-3) - var(--tbar, 0px)); overflow-y: auto; padding: 10px 12px;
     border-radius: 4px; background: rgba(10, 16, 20, .78); border: 1px solid rgba(180, 200, 212, .28); backdrop-filter: blur(6px);
     color: #DCE8EE; font-size: var(--fs-1); line-height: 1.4;
   }

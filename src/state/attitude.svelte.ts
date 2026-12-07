@@ -1,7 +1,7 @@
 /* How the reader flies each model in the close-up, kept only in this browser (CHANGES-FROM-LEGACY.md, L77).
  *
- * New in the rebuild. In the close-up's chunk, which reads it the first time the Close-up camera is pressed: a visit that never opens
- * the "How it flies" panel reads one key and writes nothing. The record is lib/models/attitude-record.ts's, by model (a registry id,
+ * New in the rebuild. In the close-up's chunk, which reads it the first time the Close-up or the Onboard camera is pressed: a visit
+ * that never opens the "How it flies" panel reads one key and writes nothing. The record is lib/models/attitude-record.ts's, by model (a registry id,
  * or ownId for a model a reader kept). It is written only by a change in the panel: a slider as it is let go (while it moves, the model
  * follows it from memory), a choice or a number at once. A model set back to its own attitude has its entry deleted, and the last one
  * deleted takes the key with it. Under the assignment snapshot (?tle=embedded), which keeps nothing, or where the browser keeps nothing

@@ -362,11 +362,12 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
          which the page reads as "no API here"; the request was made all the same) */
       const apiPaths = w.reqs.filter(u => isApi(srv, u)).map(u => new URL(u).pathname);
       chk('the page, live, asks its own cache API for the element set (/api/tle/<n>): the control for group 4, where under ?tle=embedded it must not', apiPaths.some(p => /^\/api\/tle\//.test(p)), apiPaths.join(' ') || 'none');
-      chk('the AR chunk is not requested (a fine pointer has no finger to use it with)', count(w, 'chunk') === 0, 'chunk requests: ' + count(w, 'chunk'));
+      chk('the AR chunk is not requested (a fine pointer is offered the desktop\'s AR, L90, whose chunk is fetched at its first press, not before)', count(w, 'chunk') === 0, 'chunk requests: ' + count(w, 'chunk'));
       chk('the test surface chunk is not requested', count(w, 'surface') === 0, 'surface requests: ' + count(w, 'surface'));
       const win = await w.page.evaluate(n => n.map(k => k + ':' + typeof window[k]), FACADE);
       chk('nothing of the facade is on the window (' + FACADE.join(', ') + ')', win.every(s => /:undefined$/.test(s)), win.filter(s => !/:undefined$/.test(s)).join(' ') || 'all undefined');
-      chk('#arbtn is not visible, and the AR view is not in the page at all', !(await visible(w.page, '#arbtn')) && (await w.page.evaluate(() => document.getElementById('arview') === null)));
+      /* L90: a desktop is offered AR, the sky drawn on the screen and looked round with the mouse; the view comes in at the press, so until then it is not in the page */
+      chk('#arbtn is visible (the desktop\'s AR, L90), and the AR view is not in the page at all until it is pressed', (await visible(w.page, '#arbtn')) && (await w.page.evaluate(() => document.getElementById('arview') === null)));
       const hosts = [...new Set(w.reqs.map(u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.origin !== srv.origin ? x.hostname : null; } catch (e) { return null; } }).filter(Boolean))];
       chk('no host is contacted but the two element-set sources the page asks when no cache API answers (CelesTrak and its mirror)', hosts.every(h => ELEMENT_SET_HOSTS.includes(h)),
         hosts.join(', ') || 'none');
@@ -586,15 +587,27 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
 
   /* ---- 6. the AR view ------------------------------------------------------------------------------------------------------------------- */
   if (want(6)) await group(6, async () => {
-    console.log('\n6. The AR view, offered only where a finger is the primary pointer');
+    console.log('\n6. The AR view: through the camera where a finger is the primary pointer, and on a desktop (L90) as a sky drawn on the screen, its chunk fetched at the press');
     {
       const w = await visit(browser);
       await w.page.goto(srv.page, { waitUntil: 'load' });
       await answerOn(w);
       const idled = await until(w.page, () => window.__v.res.some(r => /\/assets\/plannerui-/.test(r.url)));      // the browser has idled: whatever idle brings has been asked for
       await w.page.waitForTimeout(400);
-      chk('desktop (fine pointer): #arbtn is not visible, the AR chunk is never requested, and there is no AR view in the page', idled && !(await visible(w.page, '#arbtn')) && count(w, 'chunk') === 0 && (await w.page.evaluate(() => document.getElementById('arview') === null)),
+      chk('desktop (fine pointer): #arbtn is visible (L90), the AR chunk is not requested before it is pressed, and there is no AR view in the page', idled && (await visible(w.page, '#arbtn')) && count(w, 'chunk') === 0 && (await w.page.evaluate(() => document.getElementById('arview') === null)),
         'chunk requests ' + count(w, 'chunk'));
+      /* the press: the chunk once, and the view opened as the mouse-look sky - no camera's picture, the hint for a mouse, nothing asked for */
+      await w.page.click('#arbtn');
+      const up = await until(w.page, () => { const v = document.getElementById('arview'); return !!v && !v.hidden && v.dataset.state === 'running'; }, undefined, 20000);
+      const desk = await w.page.evaluate(() => { const v = document.getElementById('arview'); return v ? { look: v.dataset.look, video: getComputedStyle(document.getElementById('ar-video')).display,
+        said: document.getElementById('ar-status').textContent, north: document.getElementById('ar-north').textContent,
+        /* L91: with no camera's picture the sky canvas is painted, every pixel opaque, not left clear over black */
+        painted: (() => { const c = document.getElementById('ar-sky'), x = c.getContext('2d'); return [[0.5, 0.02], [0.1, 0.5], [0.9, 0.98]].every(([u, w]) => x.getImageData(Math.floor(c.width * u), Math.floor(c.height * w), 1, 1).data[3] === 255); })() } : null; });
+      chk('desktop: a press on #arbtn fetches the AR chunk once and opens the sky looked round with the mouse (data-look "mouse", running, no camera picture, the mouse\'s hint, north not from a compass, and a drawn sky painted over the whole view, L91)',
+        up && !!desk && desk.painted && desk.look === 'mouse' && desk.video === 'none' && /^Drag to look around/.test(desk.said) && /^true north/.test(desk.north) && count(w, 'chunk') === 1, JSON.stringify(desk) + ', chunk requests ' + count(w, 'chunk'));
+      await w.page.keyboard.press('Escape');
+      const back = await w.page.evaluate(() => ({ hidden: document.getElementById('arview').hidden, focus: document.activeElement && document.activeElement.id }));
+      chk('...and Escape closes it, the focus back on #arbtn', back.hidden && back.focus === 'arbtn', JSON.stringify(back));
       await w.ctx.close();
     }
     /* A touch laptop: the primary pointer is a mouse and a touch screen is also attached. The page reads the PRIMARY pointer ("never a touch laptop,
@@ -606,8 +619,8 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
       const idled = await until(w.page, () => window.__v.res.some(r => /\/assets\/plannerui-/.test(r.url)));
       await w.page.waitForTimeout(400);
       const mq = await w.page.evaluate(() => ({ any: matchMedia('(any-pointer: coarse)').matches, primary: matchMedia('(pointer: coarse)').matches }));
-      chk('touch laptop (a mouse is the primary pointer, a touch screen is also there: (any-pointer: coarse) true, (pointer: coarse) false): #arbtn is not visible, the AR chunk is never requested, no AR view in the page',
-        mq.any === true && mq.primary === false && idled && !(await visible(w.page, '#arbtn')) && count(w, 'chunk') === 0 && (await w.page.evaluate(() => document.getElementById('arview') === null)), JSON.stringify(mq) + ', chunk requests ' + count(w, 'chunk'));
+      chk('touch laptop (a mouse is the primary pointer, a touch screen is also there: (any-pointer: coarse) true, (pointer: coarse) false): a desktop - #arbtn is the desktop\'s (L90), the AR chunk is not requested before a press, no AR view in the page',
+        mq.any === true && mq.primary === false && idled && (await visible(w.page, '#arbtn')) && count(w, 'chunk') === 0 && (await w.page.evaluate(() => document.getElementById('arview') === null)), JSON.stringify(mq) + ', chunk requests ' + count(w, 'chunk'));
       await w.ctx.close();
     }
     /* Tablets, in both orientations: a finger is the primary pointer, whatever the width, so the view is offered and its chunk fetched once. (Playwright's

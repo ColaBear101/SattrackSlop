@@ -26,7 +26,7 @@ type Any = any;
 /** What the controller exposes (arview.ts is moved verbatim and carries no types of its own). */
 export interface ArViewApi {
   init(o: { provider: unknown; root: HTMLElement; opener: HTMLElement; radarOpener?: HTMLElement | null }): boolean;
-  open(o?: { mode?: 'ar' | 'radar' }): void;
+  open(o?: { mode?: 'ar' | 'radar'; look?: 'mouse' }): void;
   close(): void;
   project(az: number, el: number): { x: number; y: number; on: boolean; front: boolean } | null;
   readonly isOpen: boolean;
@@ -101,6 +101,9 @@ function provider(chunk: Chunk) {
       if (!app.applySite(place, { persist: true, remember: true, where: place.where })) throw new Error('that location did not make sense');
       return place;
     }),
+    /* the star catalogue for the drawn sky (L91): the globe's own sky data, a chunk of its own, asked for the first time the view draws a
+       sky dark enough for stars with no camera's picture */
+    stars: () => import('../../scene/sky-data').then(d => d.STAR_DATA),
     onOpen: () => { globe.cancelPick(); globe.cover(true); },
     onClose: () => globe.cover(false)
   };
@@ -117,6 +120,10 @@ class ArSession {
   /** Offered where the view can be used: not gated on a secure page or on the APIs being there - over http, or with no sensors, the tap says why,
    *  the way Use my location does. */
   get offered(): boolean { return this.ready && this.coarse; }
+  /** The desktop's AR (L90): where the primary pointer is fine, the same view as a sky drawn on the screen, looked round with the mouse. Nothing
+   *  is asked for, so nothing has to be done inside the click: the chunk is fetched at the first press, never before, and the first screen
+   *  does not pay for it. */
+  get desk(): boolean { return !this.coarse; }
 
   private starting: Promise<boolean> | null = null;
 
@@ -154,6 +161,13 @@ class ArSession {
   /** The radar view: the same tap, the same sensors, and no camera asked for (the controller is told, and never calls getUserMedia). */
   openRadar(): void {
     try { this.ui?.open({ mode: 'radar' }); } catch (e) { console.error(e); }
+  }
+
+  /** The desktop's press: the view brought up if it is not, then opened as the mouse-look sky. */
+  openDesk(): void {
+    void this.start().then(ok => {
+      try { if (ok) this.ui?.open({ look: 'mouse' }); } catch (e) { console.error(e); }
+    });
   }
 
   /** Follow the pointer type, and bring the view up when there is a finger to use it with. */

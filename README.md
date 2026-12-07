@@ -694,13 +694,14 @@ Run it yourself, on the rebuilt page: `npm run build:shims` once, then
 
 #### The view from the spacecraft
 
-The camera control has five positions — Free, Satellite, Bangkok, Close-up, POV — but only two
+The camera control has six positions — Free, Satellite, Bangkok, Close-up, Onboard, POV — but only two
 kinds of camera. The first three are the *same* camera: a point at a fixed distance from the Earth's centre,
 looking at the Earth's centre, differing only in how the bearing is chosen. "Satellite" therefore
 shows the Earth from the spacecraft's **direction**, which is not the same thing as showing it from
 the spacecraft. At 4.2 Earth radii out, the spacecraft is a dot in the middle of the frame.
-Close-up is POV's camera with its aim made an orbit round the craft (see **The close-up**). *AR*, which
-a touch screen has in the stage's row of tabs and not among these, is not a sixth: it leaves the
+Close-up is POV's camera with its aim made an orbit round the craft (see **The close-up**), and Onboard
+is POV's camera fixed to the craft as its own camera is (see **The onboard camera**). *AR*, which
+a touch screen has in the stage's row of tabs and not among these, is not a seventh: it leaves the
 globe for the phone's own camera (see **The sky through the phone**).
 
 **POV** sits on the spacecraft, facing **along-track** by default: forward along the horizontal part
@@ -737,6 +738,9 @@ Four things were not obvious until the view existed:
 - **The atmosphere is a back-faced additive shell at 1.022 Earth radii.** That is 140 km altitude,
   so a POV camera on a decaying object is *inside* it, where a rim glow becomes a full-frame wash.
   It is dropped below 1.03.
+
+The orbit's path is not drawn in POV (L88): from on board the ring runs through the camera, a line
+straight up the middle of the picture that reads as something in the view.
 
 `cam0` — the free camera's bearing and distance — is never written while POV is on, so leaving the
 mode restores the previous camera exactly rather than stranding it wherever the spacecraft was.
@@ -1032,6 +1036,26 @@ kept per model in `gt.attitude`, and only once you change something; a model of 
 setting with it when it is removed or replaced. A private window, or the snapshot under
 `?tle=embedded`, keeps the setting for the visit only, and says so.
 
+##### The onboard camera
+
+*Onboard*, between Close-up and POV in the camera row (L89), looks through the spacecraft's own camera:
+from where it sits on the model, the way it points, with its lens, and turning as the spacecraft
+turns, so the view is whatever the close-up's model faces as it flies (its spin, or what you set in
+*How it flies*). KNACKSAT-2's is the lens in the round opening on its marked side, with a 17-degree
+field across the picture's width; as the satellite turns slowly about its long axis, the view sweeps
+from the black sky to the Earth's limb, the ground under it and round again, 2 degrees a second. A
+spacecraft with no camera of its own looks straight down from its middle through the same lens.
+Dragging, the wheel and a pinch do nothing here, since the camera is fixed to the craft, and the
+marker, the orbit, the line of sight and the key are not drawn; the clock's FOV line reads the
+camera's lens (at an instant the propagator refuses there is no spacecraft to be on, and the free
+camera stands in with no FOV line, as for POV). It flies the model the close-up would show: your
+own, if you have kept one for that spacecraft (with no spin, as the close-up flies it), and as you
+set it in *How it flies*. Fixed among the stars, the spacecraft is held where the camera first looked
+from it, and the close-up opened next holds it there too; set any other way, even in another tab,
+the hold goes, and fixed among the stars again it is held where it is then. The camera's aim comes
+with the close-up's code, fetched at the first press of either button; until it is in, the view
+looks straight down from the spacecraft through the ordinary 42-degree lens, with no FOV line.
+
 ##### Your own model
 
 For any spacecraft, *Your model…* on the close-up's card takes a .glb, or a .gltf that carries its
@@ -1113,13 +1137,20 @@ headline and the countdown, for which the page leaves 72 px at its end. On the o
   "6 h" and "24 h", for trail length, window step and window length, with nothing to say which was
   which. The old page kept them from then on, and on a phone put the camera and trail captions above
   their rows. In the rebuilt page the window's start, its steps and its length are in the Window
-  popover, under the headings "Window opens" and "Span". The camera and trail captions are drawn
-  from 720 px up (but not from 901 to 1100 px wide with the planner's drawer open, where there is no
-  room for them; there the observer's button holds at most 6em of its name, and up to 1000 px the
-  camera buttons draw in their sides; elsewhere it holds at most 9em, and on a phone 7em) and left out on a screen 520 px tall or less. On a phone they are left out too,
-  and the controls are a strip along the foot of the globe, the camera row across its width and the
-  trail row beside the Layers button. Without a caption the buttons name themselves: Free,
-  Satellite, Bangkok, Close-up, POV; Off, 30 m, 1 orbit, 6 h, 24 h.
+  popover, under the headings "Window opens" and "Span". The camera's caption is drawn from 720 px
+  up (the trail's went into the Layers panel with the trail, L80), but not from 901 to 1124 px wide
+  with the planner's drawer open, where there is no room for it; there the observer's button holds at
+  most 6em of its name, up to 1000 px the camera buttons draw in their sides, and up to 1024 px,
+  since the sixth camera (L89), the controls sit under the clock, where in a window up to 800 px tall
+  the globe's key keeps only the rows of the layer that asked for it (on a touch screen up to 640 px
+  it is not shown while the elements are); elsewhere the observer's button holds at most 9em, and
+  below 760 px 7em, as on a phone; the widths count a classic scrollbar, which a media query
+  includes. The close-up's card stops below the controls wherever it reaches across under them, so
+  it never covers a camera button. The caption is left out on a screen 520 px tall or less, and on a
+  phone, where the controls are a strip along the foot of the globe, the camera row across its width
+  and Full screen and Layers under it; each camera button is as wide as its name, a finger's 44 px at
+  least, and the observer's name gives way first. Without a caption the buttons name themselves:
+  Free, Satellite, Bangkok, Close-up, Onboard, POV.
 
 No text on the page is smaller than 11 px. What is set in HTML comes from a type scale whose floor
 is 12 px; the labels drawn into the sky plot, the map and the decay chart, and the AR view's
@@ -1206,14 +1237,22 @@ L5, L17, L21, L26 and L35 are the ones this section describes).
 The console says when a pass happens and where to look — "68° NE" — and outdoors that still
 leaves the reader turning a compass bearing into a direction in the sky. On a phone or a tablet
 the stage's row of tabs has one more button, **AR**, which does it for them: the rear camera's
-picture, full screen, with the sky drawn over it where the phone points. It is offered where the
-primary pointer is a finger, `(pointer: coarse)`, and not under a mouse, so the desktop console is
-unchanged. It is not a camera position of the globe, and sits at the right of the row of tabs
+picture, full screen, with the sky drawn over it where the phone points. It is offered that way
+where the primary pointer is a finger, `(pointer: coarse)`. It is not a camera position of the globe, and sits at the right of the row of tabs
 rather than among the camera buttons, so it is there on the Map tab too. Beside it a second
 button, **Radar**, opens the same view with no camera (**The radar view**, below).
 
+Under a mouse (L90) the same button opens the same view with no camera and no sensors: the sky,
+the pass, the spacecraft and the radar drawn over a painted sky (L91, below), opening on the spacecraft
+while it is up, else on the top of its next pass, else south. A drag turns the view, the wheel
+fits the lens, the arrow keys turn it 5° (1° with Shift), and Escape closes it. North is true
+north, with no compass to correct, so the North row says the view is turned by hand. Nothing is
+asked for, so the view's chunk is fetched at the first press, never before. The Radar button,
+which follows a phone, stays a phone's.
+
 Drawn over the picture, back to front: the ground below the horizon, lightly shaded; elevation
-rings every 15° and meridians every 30°; the horizon with a tick every 10°; the 5° mask, dashed;
+rings every 15° and meridians every 30°; the horizon with a tick every 10° (the 5° mask, once drawn
+dashed above it, is not drawn since L92, nor the radar's ring since L93; the Target row says when the spacecraft is under it);
 the compass points; the Sun; the current or next pass, with a mark every minute (or as many
 minutes as keep it to fifteen marks) on the observer's clock, its direction of travel and its
 highest point; the spacecraft; and, when the thing to find is off the screen, an arrow on the edge
@@ -1252,9 +1291,22 @@ Only a secure page gets either: Chrome delivers orientation events only to one, 
 does not even define `DeviceOrientationEvent` over http. An https page qualifies, and so does
 localhost; `file://` did too, but the Earth console no longer opens from disk. A copy of the page
 served over plain http from a laptop to a phone does not qualify, and says so, with the https
-address. Every refusal has its sentence, and a refused camera is not fatal — the sky is drawn on
-black and says why: declined, no rear camera, in use by another app, or only a front camera (whose
-picture would be of the reader, under a sky drawn for the direction behind the phone). A declined
+address. Every refusal has its sentence, and a refused camera is not fatal — a drawn sky stands in
+for the picture and the view says why: declined, no rear camera, in use by another app, or only a front camera (whose
+picture would be of the reader, under a sky drawn for the direction behind the phone).
+
+The drawn sky (L91, `src/lib/ar/skypaint.ts`) is what the view paints behind its lines whenever there
+is no camera's picture, on a phone and under a mouse alike: the air coloured for the Sun's height at
+the observer and the instant shown (blue by day, deepest overhead, pale at the horizon and bright
+round the Sun; the orange and violet of twilight, warm on the Sun's side; night), the ground below
+the horizon lit to match, and once the Sun is well down the page's own star catalogue (the globe's
+sky data, HYG to V 5.5, fetched the first time a dark enough sky is drawn), placed by sidereal time
+without precession (a third of a degree) and faded into the twilight and the murk at the horizon.
+The Moon (L92) is drawn in it too, by day and by night: from the Moon pages' ephemeris
+(`lib/core/moon`, fetched the first time a drawn sky is painted), seen from the observer with its
+parallax (up to a degree), its disc at its true size, its phase the ephemeris's lit share, and its
+lit side turned to the Sun as the screen shows it, with its name beside it.
+It is a picture, not a measurement; Snap takes it with the rest. A declined
 motion prompt on an iPhone comes back only once Safari has been closed and reopened, and the
 sentence says that. A camera that answers after the view has been closed is stopped at once.
 
@@ -1372,9 +1424,9 @@ console draws for the selected pass (`src/components/rail/draw-sky.ts`) with the
 Passes tab.
 
 What is on it: a disc of dark glass, so that it reads over a daylit sky and over a black one; rings
-at 30° and 60°, spokes every 45°, the mask as a pink dashed ring, the horizon as the rim, and N, E,
+at 30° and 60°, spokes every 45°, the horizon as the rim (the mask's pink dashed ring is not drawn since L93), and N, E,
 S and W round it. The pass is the one the picture draws, the current one or the next: its line in the
-pass's colour (gold, `#E8BC5A`), the stretch already flown faint, its two ends on the mask ring
+pass's colour (gold, `#E8BC5A`), the stretch already flown faint, its two ends at 5° up
 labelled AOS and LOS, and its highest point a small ring. The spacecraft is a dot in the pass's
 colour once it has cleared the mask and cyan between the mask and the horizon, and the only solid
 dot on the plot, so that the ring is not taken for it; nothing is drawn for one below the horizon,
@@ -1415,7 +1467,7 @@ the status line is. On a short phone with Align open, and the three or four line
 that says the phone is not where the observer is, the room for labels is so squeezed that they fall
 back to the whole screen; the radar is then left out, and not drawn under the status line, where
 there is least room for it. On an iPhone that is still *finding north* the camera's azimuth means
-nothing, so the radar has no crosshair then, as the picture draws only the horizon, the mask and
+nothing, so the radar has no crosshair then, as the picture draws only the horizon and
 the rings; the disc, the pass and the spacecraft are drawn all the same, since none of them depends
 on where the phone points, and the reader can see where to look while tipping the phone towards
 flat.
@@ -1596,7 +1648,7 @@ view's pixel ratio, which is the device's up to 2 (780 × 1688 on a 390 × 844 s
 and the same at 3): the camera's picture laid as
 `object-fit: cover` lays it, cropped to the screen's shape and not letterboxed, the sky over it and
 the radar at its box. Without a camera picture (the radar view, or a camera that is declined or in
-use) it is a PNG of the sky, where it is drawn, and the radar on the dark ground `#05090C`. A strip
+use) it is a PNG of the sky as drawn (in the AR view over the drawn sky, L91) and the radar, on the dark ground `#05090C` where nothing is painted. A strip
 of three lines of light text on a dark band goes along the foot: the spacecraft and where it was
 ("KNACKSAT-2 · 122° ESE · 30.7° up · 670 km", or how far below the horizon); the observer's name,
 coordinates and the view's instant in UTC ("Bangkok · 13.75° N 100.52° E · 09-13 08:00:40Z · sim
@@ -2592,7 +2644,9 @@ build (`GT_TARGET=new` or `legacy`).
 
 `verification/suites/verify-planner-ui.js` (`npm run planner-ui`) drives the planner's own screen the way a
 student does: the form, the notes, the fixes, the saved list, twelve viewport sizes in both colour
-schemes, and the Professor’s section on catalogue spacecraft (eight real ones, eleven awkward sets
+schemes (and, on the rebuilt page, the globe's key, the close-up's card and the camera row against the
+controls over the globe in the drawer, mouse and touch, with and without a scrollbar: group 9b, L89),
+and the Professor’s section on catalogue spacecraft (eight real ones, eleven awkward sets
 through the picker, and the section hidden for a designed orbit, with the planner off, in the
 snapshot and when its build throws). `verification/fixtures/behaviours.json` traces each of the seventy
 behaviours it holds to the checks that prove it, and `node verification/tools/check-behaviours.js` keeps
@@ -4012,9 +4066,13 @@ npm run realism      # the realistic surface, the rebuilt page only: nothing of 
                      # against their ranges, and leaving it puts the old scene back exactly
 npm run closeup      # the close-up camera and its models, the rebuilt page only: the camera row,
                      # the pass, the renderer put back after each frame, the ISS and the Chinese
-                     # station, and how a model flies (read from the drawn frame)
+                     # station, how a model flies (read from the drawn frame), the onboard
+                     # camera (its lens, turn, roll and place, the wheel, a drag and a pinch,
+                     # the close-up's turn and hold, the hold among the stars and another tab's
+                     # change, the view before its aim is in), and the orbit's path in POV
 npm run models       # a reader's own model, the rebuilt page only: every refusal, a kept model
-                     # across a reload, Remove, and Forget taking the database
+                     # across a reload (and the onboard camera flying it), Remove, and Forget
+                     # taking the database
 npm run catcolour    # the catalogue's colours, the rebuilt page only: the default's colours value
                      # for value, each colouring, its key and hover, a reload and Forget
 npm run layout       # the rebuilt console at twelve sizes, light and dark: nothing scrolls

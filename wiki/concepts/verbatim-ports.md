@@ -4,7 +4,7 @@ title: "Verbatim ports"
 tags: [architecture, verification]
 sources: [claude-md-project-instructions, changes-from-legacy]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # Verbatim ports
@@ -32,6 +32,8 @@ Markers usually carry the ledger row (see [[change-ledger]]) that justifies them
 | `src/lib/core/moon.ts`, `orbitviz.ts` | `CHANGED` / `CHANGED (L75)` | L75 (CHANGES-FROM-LEGACY.md#L124) |
 | `orbit3d.ts` | `CHANGED (L76)` | L76 (CHANGES-FROM-LEGACY.md#L125) |
 | `orbit3d.ts` | `CHANGED (L79)` | L79 (CHANGES-FROM-LEGACY.md#L128) |
+| `orbit3d.ts` | `CHANGED (L88)` | L88 (CHANGES-FROM-LEGACY.md#L137) |
+| `orbit3d.ts` | `CHANGED (L89)` | L89 (CHANGES-FROM-LEGACY.md#L138) |
 
 ## Ways of not editing a port
 

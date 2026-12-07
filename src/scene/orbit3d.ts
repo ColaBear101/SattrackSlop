@@ -28,6 +28,15 @@
  *      Both are null by default, and then nothing is written that the old file did not write.
  *   7. the observer's pin and its access circle switched off (L79): `siteOn`, true by default, set by showSite; the pin's group and
  *      the dashed circle are hidden while it is false, and setSat no longer shows the circle again over the switch.
+ *   8. the orbit's path hidden in POV (L88): `povPath`, false by default; from the spacecraft the ring is a line straight up through
+ *      the camera. The old file drew it, and showPovPath(true) (the test surface's) draws it again.
+ *   9. the onboard camera (L89): a sixth mode, `onboard`, POV's place with the spacecraft's own camera's aim and lens, which the
+ *      close-up's chunk hands in (setOnboardAim: the craft's pose, the camera's mounting on the model, its field of view); the drag,
+ *      the wheel and a pinch do nothing while it is on (the camera is fixed to the craft, and cam0 is never written), and the marker,
+ *      its name, the orbit and the line of sight are hidden as in the close-up; the clock's FOV line reads its lens. Until that chunk
+ *      has handed the aim in (its first press, or a fetch that failed), the camera looks straight down at the base lens, never POV's
+ *      last view, and the FOV line is not shown; nor is it on a frame with no position (an instant SGP4 refuses), where the free
+ *      camera stands in, as it does for POV.
  * While none of them is on, nothing else is touched: the geometry, the shaders, the palette and every figure are the old file's, which is what the pixel and
  * scene-inventory comparison against the old page (verification/gate/ab3d.js) holds to.
  */
@@ -78,6 +87,9 @@ const BASE_FOV = 42;                             // what the other three modes u
 let close = false;
 const close0 = { yaw: 35, pitch: -18, dist: 0, min: 0.5, max: 5000 };
 let onClose = null, craft = null;
+let onboard = false, onOnboard = null, onboardAim = null;   // CHANGED (L89): the spacecraft's own camera
+const onboardWait = { yaw: 0, pitch: -89 };     // CHANGED (L89): until its aim is handed in, straight down (aimPov's base lens), not POV's
+let povPath = false;                             // CHANGED (L88): the orbit's path drawn in POV (the old file's), off
 let dragging = false, lastPt = null, pinch0 = 0, travel = 0, downPt = null;
 let nearCull = [];                               // points too close to the camera to be useful
 let onPick = null, onFollow = null, onSite = null, onPov = null, started = false, fovOn = true;
@@ -395,7 +407,7 @@ function lean(){
   return !!c && (c.saveData === true || /2g|3g/.test(c.effectiveType || ''));
 }
 function texNeed(){
-  if(pov || close) return Infinity;               // CHANGED (L72): the close-up's lens is the POV camera's place
+  if(pov || close || onboard) return Infinity;    // CHANGED (L72, L89): the close-up's and the onboard camera's lenses are POV's place
   const cv = renderer && renderer.domElement;
   /* The layout's height times the pixel ratio rather than canvas.height: the
      buffer is sized in tick(), and the page asks for its surface before the
@@ -793,6 +805,7 @@ function setFollowState(v){
   if(v && siteLock){ siteLock = false; if(onSite) onSite(false); }
   if(v && pov){ pov = false; if(onPov) onPov(false); }
   if(v && close) setCloseState(false);           // CHANGED (L72)
+  if(v && onboard) setOnboardState(false);       // CHANGED (L89)
   if(onFollow) onFollow(v);                      // the button must track the camera
 }
 // Holding a ground site needs a mode, not a one-shot aim: the scene is inertial,
@@ -805,6 +818,7 @@ function setSiteState(v){
     if(follow){ follow = false; if(onFollow) onFollow(false); }
     if(pov){ pov = false; if(onPov) onPov(false); }
     if(close) setCloseState(false);              // CHANGED (L72)
+    if(onboard) setOnboardState(false);          // CHANGED (L89)
     cam0.lat = GT.OBS.lat + 6;
     cam0.dist = Math.min(cam0.dist, 4.2);
   }
@@ -823,6 +837,7 @@ function setPovState(v){
     if(follow){ follow = false; if(onFollow) onFollow(false); }
     if(siteLock){ siteLock = false; if(onSite) onSite(false); }
     if(close) setCloseState(false);              // CHANGED (L72)
+    if(onboard) setOnboardState(false);          // CHANGED (L89)
     pov0.yaw = 0; pov0.pitch = 0;                // re-entering re-centres on the track ahead
   }
   if(onPov) onPov(v);
@@ -837,9 +852,23 @@ function setCloseState(v){
     if(follow){ follow = false; if(onFollow) onFollow(false); }
     if(siteLock){ siteLock = false; if(onSite) onSite(false); }
     if(pov){ pov = false; if(onPov) onPov(false); }
+    if(onboard) setOnboardState(false);          // CHANGED (L89)
     close0.yaw = 35; close0.pitch = -18;
   }
   if(onClose) onClose(v);
+}
+/* CHANGED (L89): the onboard camera's switch, exclusive with the others like the close-up's, and like it hiding the access ring. */
+function setOnboardState(v){
+  if(onboard === v) return;
+  onboard = v;
+  if(v){
+    if(follow){ follow = false; if(onFollow) onFollow(false); }
+    if(siteLock){ siteLock = false; if(onSite) onSite(false); }
+    if(pov){ pov = false; if(onPov) onPov(false); }
+    if(close) setCloseState(false);
+  }
+  if(fovRing) fovRing.visible = fovOn && !pov && !close && !onboard;   // after setCloseState, whose own line does not know of this mode
+  if(onOnboard) onOnboard(v);
 }
 
 /* Ground sample distance at the boresight: how much ground one rendered pixel
@@ -1201,7 +1230,7 @@ function updateFov(pv, gmst){
   }
   fovRing.geometry.attributes.position.needsUpdate = true;
   fovRing.geometry.computeBoundingSphere();
-  fovRing.visible = fovOn && !pov && !close;     // from the spacecraft the ring is just a line under the camera (CHANGED, L72: and beside it)
+  fovRing.visible = fovOn && !pov && !close && !onboard;   // from the spacecraft the ring is just a line under the camera (CHANGED, L72, L89: and beside it)
 }
 
 /* ---- input ---------------------------------------------------------------- */
@@ -1221,7 +1250,9 @@ function bindInput(canvas){
     if(e.touches && e.touches.length === 2 && pinch0){
       const d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX,
                            e.touches[0].clientY-e.touches[1].clientY);
-      if(close){                                 // CHANGED (L72): the close-up's pinch is its range
+      if(onboard){
+        /* CHANGED (L89): the onboard camera is fixed to the craft: a pinch changes nothing, and never the free camera's range */
+      } else if(close){                          // CHANGED (L72): the close-up's pinch is its range
         close0.dist = Math.max(close0.min, Math.min(close0.max, close0.dist * pinch0/d));
       } else if(pov){
         pov0.fov = Math.max(8, Math.min(90, pov0.fov * pinch0/d));
@@ -1236,7 +1267,9 @@ function bindInput(canvas){
       /* A drag drops the other camera modes, because moving the camera IS
          leaving them. In POV it is not: looking around is what the mode is for,
          so the drag turns the head and stays aboard. */
-      if(pov || close){
+      if(onboard){
+        /* CHANGED (L89): the onboard camera is fixed to the craft: a drag turns nothing */
+      } else if(pov || close){
         /* Pitch stops just short of +-90: straight down and straight up are
            gimbal poles, where yaw and roll collapse onto each other and the
            view tumbles. 89 reaches nadir for all practical purposes without
@@ -1269,7 +1302,8 @@ function bindInput(canvas){
     /* There is no range to change from inside the spacecraft, so in POV the
        wheel is a lens instead: 8 deg is a long telephoto on the limb, 90 deg
        takes in the whole horizon. */
-    if(close) close0.dist = Math.max(close0.min, Math.min(close0.max, close0.dist * (1 + Math.sign(e.deltaY)*0.12)));   // CHANGED (L72)
+    if(onboard){ /* CHANGED (L89): the onboard camera's lens is the camera's own */ }
+    else if(close) close0.dist = Math.max(close0.min, Math.min(close0.max, close0.dist * (1 + Math.sign(e.deltaY)*0.12)));   // CHANGED (L72)
     else if(pov) pov0.fov = Math.max(8, Math.min(90, pov0.fov * (1 + Math.sign(e.deltaY)*0.09)));
     else    cam0.dist = Math.max(1.25, Math.min(28, cam0.dist * (1 + Math.sign(e.deltaY)*0.12)));
     e.preventDefault();
@@ -1372,7 +1406,7 @@ function tick(ts){
   }
   /* The marker sits exactly where the POV camera does, so drawing it fills the
      frame with the inside of a sprite. */
-  satDot.visible = satHalo.visible = !!satPos && !pov && !close;   // CHANGED (L72): the close-up draws the craft itself
+  satDot.visible = satHalo.visible = !!satPos && !pov && !close && !onboard;   // CHANGED (L72, L89): the close-up draws the craft itself
 
   /* Altitude is the number people actually want, so it is drawn whenever there
      is a spacecraft - not only when the planet is hidden. R(+) still is, because
@@ -1431,8 +1465,8 @@ function tick(ts){
 
   // line of sight, drawn only while the pass is actually up
   const seen = satPos && el >= GT.MASK;
-  contactLine.visible = !!seen && !close;         // CHANGED (L72): from beside the craft both lines start at the lens
-  if(orbitLine && curRec) orbitLine.visible = !close;
+  contactLine.visible = !!seen && !close && !onboard;   // CHANGED (L72, L89): from beside the craft both lines start at the lens
+  if(orbitLine && curRec) orbitLine.visible = !close && !onboard && !(pov && !povPath);   // CHANGED (L88): and in POV, unless asked
   /* ...and the marker turns orange with it, the flat map's rule exactly: cyan
      is the spacecraft, orange is the spacecraft in view from the site. */
   const mc = seen ? markHot : markCold;
@@ -1448,8 +1482,9 @@ function tick(ts){
   }
 
   // camera
-  if((pov || close) && satPos){                   // CHANGED (L72)
-    aimPov(satPos, satVel, close ? close0 : pov0);
+  if((pov || close || onboard) && satPos){        // CHANGED (L72, L89)
+    if(onboard && onboardAim) onboardAim(cam, satPos, satVel, sunVec(simTime), simTime);   // CHANGED (L89): the craft's own camera
+    else aimPov(satPos, satVel, close ? close0 : onboard ? onboardWait : pov0);   // CHANGED (L72, L89)
   } else {
     if(siteLock){
       cam0.lon = GT.OBS.lon + gmst*DEG;           // ride the Earth's rotation
@@ -1468,7 +1503,7 @@ function tick(ts){
   /* The atmosphere is a back-faced additive shell at 1.022: from outside it
      draws a rim, from inside it washes the whole frame. A POV camera on
      anything below about 140 km altitude is inside it. */
-  if(atmo) atmo.visible = earthOn && !((pov || close) && cam.position.length() < 1.03);   // CHANGED (L72)
+  if(atmo) atmo.visible = earthOn && !((pov || close || onboard) && cam.position.length() < 1.03);   // CHANGED (L72, L89)
 
   // world-sized markers balloon as you zoom in; scale them with distance so they
   // stay roughly constant on screen
@@ -1476,7 +1511,7 @@ function tick(ts){
      POV, where the camera is at the spacecraft. Left as it was, the site pin and
      the 2158-point cloud would render at whatever size the free camera happened
      to be the last time it was used. */
-  const camR = (pov || close) ? cam.position.length() : cam0.dist;   // CHANGED (L72)
+  const camR = (pov || close || onboard) ? cam.position.length() : cam0.dist;   // CHANGED (L72, L89)
   const mk = Math.max(0.30, Math.min(2.4, camR/4.2));
   satDot.scale.setScalar(mk); satHalo.scale.setScalar(mk);
   if(bkkDot) bkkDot.scale.setScalar(mk);
@@ -1597,7 +1632,7 @@ function paintLabels(satPos, el){
      degenerate - it lands on the near plane and skitters around the frame with
      every sub-pixel of camera motion. There is also nothing to label: you are
      inside the thing. Hide it. */
-  place(labels.name, (pov || close) ? null : satPos, true);   // CHANGED (L72)
+  place(labels.name, (pov || close || onboard) ? null : satPos, true);   // CHANGED (L72, L89)
   place(labels.earth, labels.earth ? labels.earth.__vec : null, false);
   place(labels.alt, labels.alt ? labels.alt.__vec : null, true);
   /* R(+) and the altitude both lie ALONG the radius vector, and the default
@@ -1639,8 +1674,8 @@ function paintLabels(satPos, el){
      the form anyone who has held a camera reads instantly, where 42 degrees
      means nothing. */
   if(labels.fov){
-    if(pov){
-      const v = pov0.fov;
+    if(pov || (onboard && onboardAim && satPos)){  // CHANGED (L89): and the onboard camera's lens, the craft's own, once it is in and aimed
+      const v = onboard ? cam.fov : pov0.fov;      // CHANGED (L89)
       const h = 2*Math.atan(Math.tan(v*RAD/2) * cam.aspect)*DEG;
       const f = 36 / (2*Math.tan(h*RAD/2));
       labels.fov.textContent = h.toFixed(1)+'° × '+v.toFixed(1)+'°';
@@ -1719,6 +1754,7 @@ const Orbit3D = {
     onPick = opts.onPick; onFollow = opts.onFollow; onSite = opts.onSite;
     onPov = opts.onPov;
     onClose = opts.onClose;                       // CHANGED (L72)
+    onOnboard = opts.onOnboard;                   // CHANGED (L89)
     started = true;
     requestAnimationFrame(tick);
     return true;
@@ -1735,7 +1771,7 @@ const Orbit3D = {
   setPlaying(p){ playing = p; },
   setFollow(f){ setFollowState(!!f); },
   get follow(){ return follow; },
-  showFov(v){ fovOn = !!v; if(fovRing) fovRing.visible = fovOn && !pov && !close; },   // CHANGED (L72)
+  showFov(v){ fovOn = !!v; if(fovRing) fovRing.visible = fovOn && !pov && !close && !onboard; },   // CHANGED (L72, L89)
   /* Hiding the planet is how you actually look at an orbit: the geometry stops
      being occluded by the thing it goes around. */
   /* Exposed alongside scene and camera so a check can force a frame and read
@@ -1804,7 +1840,14 @@ const Orbit3D = {
   setClose(v){ setCloseState(!!v); },
   get close(){ return close; },
   setCraft(c){ craft = c || null; },
-  freeCam(){ setFollowState(false); setSiteState(false); setPovState(false); setCloseState(false); },   // CHANGED (L72): and the close-up
+  /* CHANGED (L89): the onboard camera, and its aim (cam, satPos, satVel, sunDir, simTime) => void, from the close-up's chunk */
+  setOnboard(v){ setOnboardState(!!v); },
+  get onboard(){ return onboard; },
+  setOnboardAim(f){ onboardAim = typeof f === 'function' ? f : null; },
+  /* CHANGED (L88): the orbit's path in POV, off; on, as the old file drew it */
+  showPovPath(v){ povPath = !!v; },
+  get povPath(){ return povPath; },
+  freeCam(){ setFollowState(false); setSiteState(false); setPovState(false); setCloseState(false); setOnboardState(false); },   // CHANGED (L72, L89): and the close-up and the onboard camera
   // stop drawing while something covers the globe; the camera mode is kept
   suspend(v){ suspended = !!v; },
   get suspended(){ return suspended; },

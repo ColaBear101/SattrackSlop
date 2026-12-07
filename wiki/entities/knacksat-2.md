@@ -5,7 +5,7 @@ title: "KNACKSAT-2"
 tags: [earth-console, orbital-mechanics]
 sources: [readme-overview-and-assignment]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # KNACKSAT-2
@@ -49,13 +49,13 @@ The assignment asks for a satellite from [[celestrak]]'s Earth Resources group, 
 - One of two spacecraft with a built-in 3D model in the close-up camera, the other being the ISS (README.md#L22) — see [[close-up-camera]].
 - Its passes and total can be reproduced exactly with [[assignment-snapshot-tle-embedded]] and the observer reset to Bangkok (README.md#L369-L375).
 - The 1 s brute-force check counts 899 s in 2 runs against the page's 899.7 s (README.md#L674-L675) — see [[independent-reference-checks]].
-- The README has a later section on KNACKSAT-2 under orbital decay (README.md#L2136), outside this page's source range; see [[orbital-decay-forecast]].
+- The README has a later section on KNACKSAT-2 under orbital decay (README.md#L2180), outside this page's source range; see [[orbital-decay-forecast]].
 
 ## Remaining life
 
-From the decay section (README.md#L2136-L2152): mean altitude 362.9 km, decay rate −0.289 km/day, fitted density trend −0.24 %/day, fixed-atmosphere estimate 2027-02-11, and **2027-04-16 with the solar trend**. Because the backtest says such estimates run about two months early, the page moves the date by the 63-day median and gives June 2027 under it. See [[orbital-decay-forecast]] and [[readme-decay-and-planner]].
+From the decay section (README.md#L2180-L2196): mean altitude 362.9 km, decay rate −0.289 km/day, fitted density trend −0.24 %/day, fixed-atmosphere estimate 2027-02-11, and **2027-04-16 with the solar trend**. Because the backtest says such estimates run about two months early, the page moves the date by the 63-day median and gives June 2027 under it. See [[orbital-decay-forecast]] and [[readme-decay-and-planner]].
 
-**Open question (`open-question`):** the README cites an independent SGP4 B* run reaching 120 km on **2027-06-09** as "landing within a day of the trend model's figure when both were run on the same element set" (README.md#L2147-L2149). The trend figure in the table directly above is 2027-04-16, about 54 days earlier, and 2027-04-16 + 63 days is 2027-06-18, not within a day either. The sentence may refer to a trend run on a different element set that the README does not show. Unresolved.
+**Open question (`open-question`):** the README cites an independent SGP4 B* run reaching 120 km on **2027-06-09** as "landing within a day of the trend model's figure when both were run on the same element set" (README.md#L2191-L2193). The trend figure in the table directly above is 2027-04-16, about 54 days earlier, and 2027-04-16 + 63 days is 2027-06-18, not within a day either. The sentence may refer to a trend run on a different element set that the README does not show. Unresolved.
 
 ## Related
 

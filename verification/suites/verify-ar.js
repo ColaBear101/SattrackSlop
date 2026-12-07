@@ -699,10 +699,10 @@ async function partB(browser, port){
   chk('precondition: a touch-screen context matches (pointer: coarse)', offer.coarse);
   chk('the AR button is offered on a touch screen, inside ' + (NEW ? "the row of the stage's tabs" : 'the camera row') + ', clear of every other control, and a tap at its centre reaches it',
       offer.shown && offer.inside && offer.reach && !offer.over.length, offer.over.length ? 'under or over: ' + offer.over.join(', ') : '');
-  /* the old page's four camera modes; the rebuilt page's fifth is the close-up, before POV (CHANGES-FROM-LEGACY.md, L72), and the AR button
-     is still none of them */
-  chk("...beside the camera group rather than in it: the camera modes (" + (NEW ? 'five, the close-up before POV' : 'four') + "), one pressed, POV the last of them and the group's end rounded",
-      offer.cams.length === (NEW ? 5 : 4) && offer.cams.filter(s => /=true$/.test(s)).length === 1 && offer.povLast === 'pov' && offer.povEnd && offer.apart
+  /* the old page's four camera modes; the rebuilt page's fifth is the close-up, before POV (CHANGES-FROM-LEGACY.md, L72), its sixth the onboard
+     camera, between the close-up and POV (L89), and the AR button is still none of them */
+  chk("...beside the camera group rather than in it: the camera modes (" + (NEW ? 'six, the close-up and the onboard camera before POV' : 'four') + "), one pressed, POV the last of them and the group's end rounded",
+      offer.cams.length === (NEW ? 6 : 4) && offer.cams.filter(s => /=true$/.test(s)).length === 1 && offer.povLast === 'pov' && offer.povEnd && offer.apart
       && offer.endR === END_R, offer.cams.join(' ') + ", the group's end radius " + offer.endR + ' (want ' + END_R + ')');
   /* The rebuilt page has the map on a tab beside the globe, and the button is in the row of the tabs, so it must be there with either showing
      (the old page shows both, and there is nothing to switch). */
@@ -1164,12 +1164,16 @@ async function partB(browser, port){
   await page.tap('#ar-retry');
   await camLive(page);
   const camAgain = await page.evaluate(() => ({ calls: __ar.calls.map(c => c.what + ':' + c.evt), cam: ARView.probe.camera }));
-  chk('camera declined: the sky is drawn on black, the spacecraft still marked, and Try again asks inside its own tap',
-      r.q.state === 'running' && /^Camera access was declined — the sky is drawn on black instead/.test(r.q.message) && r.q.marker && r.q.marker.on
+  /* L91: with no camera's picture the rebuilt page paints a sky behind the lines (skypaint.ts) where the old page left black, and says so */
+  const INSTEAD = NEW ? 'a drawn sky is shown instead' : 'the sky is drawn on black instead';
+  chk(NEW ? 'camera declined: a drawn sky is painted behind the lines (L91), the spacecraft still marked, and Try again asks inside its own tap'
+          : 'camera declined: the sky is drawn on black, the spacecraft still marked, and Try again asks inside its own tap',
+      r.q.state === 'running' && r.q.message.startsWith('Camera access was declined — ' + INSTEAD) && r.q.marker && r.q.marker.on
+      && (!NEW || (!!r.q.backdrop && isFinite(r.q.backdrop.sunEl)))
       && r.retry && camAgain.calls[0] === 'camera:click' && camAgain.cam === 'live', camAgain.calls.join(' ') + ' → ' + camAgain.cam);
   await reset();
   r = await refuse({ camera: 'NotFoundError' }, 'aim', () => /^No camera on the back/.test(ARView.probe.message));
-  chk('...no rear camera: said, and nothing to try again', r.q.message === 'No camera on the back of this device — the sky is drawn on black instead.' && !r.retry);
+  chk('...no rear camera: said, and nothing to try again', r.q.message === 'No camera on the back of this device — ' + INSTEAD + '.' && !r.retry);
   await reset();
   r = await refuse({ camera: 'NotReadableError' }, 'aim', () => /^The camera is in use/.test(ARView.probe.message) && !document.getElementById('ar-retry').hidden);
   chk('...a camera in use elsewhere: said, with Try again', /^The camera is in use by another app/.test(r.q.message) && r.retry);
@@ -1180,7 +1184,7 @@ async function partB(browser, port){
       /^The only camera offered faces you/.test(r.q.message) && r.ended && r.q.camera === 'front', r.q.camera);
   await reset();
   r = await refuse({ noCam: true }, 'aim', () => /^This browser gives pages no camera/.test(ARView.probe.message));
-  chk('...no camera for pages at all', r.q.message === 'This browser gives pages no camera — the sky is drawn on black instead.');
+  chk('...no camera for pages at all', r.q.message === 'This browser gives pages no camera — ' + INSTEAD + '.');
   await reset();
   /* The 3 s run from when both prompts are answered, which on a busy machine
      the camera can take a second over, so the failure is waited for - and must
@@ -1292,8 +1296,10 @@ async function partIOS(browser, port){
     __feed({ type: 'deviceorientation', a: (a.a + c) % 360, b: a.b, g: a.g, h: 0, acc: 10 }); }, C);
   await until(page, () => { const q = ARView.probe; return q.state === 'finding' && q.drawn.horizon && /^Finding north/.test(q.message); });
   const f0 = await probe(page), n0 = await page.evaluate(() => document.getElementById('ar-north').textContent);
-  chk('an iPhone held upright from the start is finding north: horizon and mask drawn, nothing that needs a bearing',
-      f0.state === 'finding' && f0.source === 'ios' && !f0.marker && f0.drawn.horizon && f0.drawn.mask && !f0.drawn.craft && !f0.drawn.compass
+  /* L92: the rebuilt page no longer draws the 5° mask over the AR sky; the old page did */
+  chk(NEW ? 'an iPhone held upright from the start is finding north: horizon drawn and no mask line (L92), nothing that needs a bearing'
+          : 'an iPhone held upright from the start is finding north: horizon and mask drawn, nothing that needs a bearing',
+      f0.state === 'finding' && f0.source === 'ios' && !f0.marker && f0.drawn.horizon && (NEW ? !f0.drawn.mask : f0.drawn.mask) && !f0.drawn.craft && !f0.drawn.compass
       && /^Finding north/.test(f0.message) && /^finding it/.test(n0),
       f0.state + ': "' + f0.message + '" / north "' + n0 + '" / ' + JSON.stringify(f0.drawn));
   await flat();
@@ -2341,10 +2347,11 @@ async function rvOffer(browser, port){
   const lap = await visit({ hasTouch: true }, FINE_POINTER), lapSt = await (async () => { await lap.p.waitForTimeout(wait); return state(lap.p); })(); await lap.c.close();
   chk('precondition: a context with a touch screen is offered the Radar button and AR (so that what hides them below is the pointer)',
       !!shown && ctlSt.radar && ctlSt.ar && ctlSt.coarse, 'after ' + ctlMs + ' ms: Radar ' + ctlSt.radar + ', AR ' + ctlSt.ar + ', (pointer: coarse) ' + ctlSt.coarse);
-  chk('the Radar button is not offered on a desktop (a fine pointer), where AR is not either: the node is in the page, hidden',
-      dskSt.exists && !dskSt.radar && !dskSt.ar && !dskSt.coarse, 'Radar ' + dskSt.radar + ', AR ' + dskSt.ar + ', (pointer: coarse) ' + dskSt.coarse + ', after ' + wait + ' ms');
-  chk('...nor on a touch laptop, whose primary pointer is fine though it has a touch screen (any-pointer: coarse): hidden with AR, after ' + wait + ' ms',
-      lapSt.exists && lapSt.any && !lapSt.coarse && !lapSt.radar && !lapSt.ar, 'Radar ' + lapSt.radar + ', AR ' + lapSt.ar + ', (any-pointer: coarse) ' + lapSt.any + ', (pointer: coarse) ' + lapSt.coarse);
+  /* L90: a desktop is offered AR, the sky drawn on the screen and looked round with the mouse; the radar, which only follows a phone, is not */
+  chk('the Radar button is not offered on a desktop (a fine pointer): the node is in the page, hidden; AR is offered there, as the mouse-look sky (L90)',
+      dskSt.exists && !dskSt.radar && dskSt.ar && !dskSt.coarse, 'Radar ' + dskSt.radar + ', AR ' + dskSt.ar + ', (pointer: coarse) ' + dskSt.coarse + ', after ' + wait + ' ms');
+  chk('...nor on a touch laptop, whose primary pointer is fine though it has a touch screen (any-pointer: coarse): hidden, with the desktop\'s AR offered, after ' + wait + ' ms',
+      lapSt.exists && lapSt.any && !lapSt.coarse && !lapSt.radar && lapSt.ar, 'Radar ' + lapSt.radar + ', AR ' + lapSt.ar + ', (any-pointer: coarse) ' + lapSt.any + ', (pointer: coarse) ' + lapSt.coarse);
   return nErr + ctl.e.length + dsk.e.length + lap.e.length;
 }
 
@@ -3528,7 +3535,9 @@ async function partC(browser){
       // the group's rounded end, as in B1
       endR: getComputedStyle(isNew ? document.querySelector('.camseg .seg') : cams[cams.length - 1]).borderTopRightRadius };
   }, NEW);
-  chk('no AR button without a touch screen; the camera row is as it was', !d.shown && d.pressed === 1 && d.endR === END_R,
+  /* L90: the rebuilt page offers a desktop its own AR, the sky drawn on the screen; the old page offered none */
+  chk(NEW ? 'the desktop\'s AR button (L90) is shown, outside the camera row; the camera row is as it was' : 'no AR button without a touch screen; the camera row is as it was',
+      (NEW ? d.shown : !d.shown) && d.pressed === 1 && d.endR === END_R,
       "one pressed, the group's end radius " + d.endR + ' (want ' + END_R + ')');
   chk('...the three new scripts load, and nothing throws while the page does', d.g === 'object object object' && !errs.length,
       d.g + (errs.length ? '; ' + errs.join(' | ') : ''));

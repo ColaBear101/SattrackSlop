@@ -4,7 +4,7 @@ title: "Lazy chunks and the entry budget"
 tags: [architecture, verification]
 sources: [claude-md-project-instructions, changes-from-legacy]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # Lazy chunks and the entry budget
@@ -32,8 +32,9 @@ From the project instructions (CLAUDE.md#L16), with the trigger each is fetched 
 | `alias` + table `aliases` (picker's other names) | together, the first time something is typed (not on opening) |
 | `DecayCompare` (with store, chart, view controls, words, style) | first press of "Compare with other spacecraft", or when the Decay section comes near with the panel left open |
 | `direct-history` (decay history's direct fetch) | first history request that has to ask CelesTrak itself |
-| `realism` (with `realism-detail.ts`, `realsky.ts`, `lib/core/moon.ts`) | when the "Realistic" surface is chosen; fetches GIBS tiles only close up |
-| `closeup` (craft's pass, glTF loader, card, `state/attitude.svelte.ts`) | first press of the Close-up camera |
+| `realism` (with `realism-detail.ts`, `realsky.ts`) | when the "Realistic" surface is chosen; fetches GIBS tiles only close up |
+| `moon` (`lib/core/moon.ts`) | shared by `realism` and the AR view's drawn sky, which fetches it the first time it paints one (ledger row L92, CHANGES-FROM-LEGACY.md#L141) |
+| `closeup` (craft's pass, glTF loader, card, `state/attitude.svelte.ts`) | first press of the Close-up camera or of Onboard, whose aim it holds (L89) |
 | `flight` (flight panel) | first press of "How it flies…" |
 | `attitude` (shared pose arithmetic) | shared chunk |
 | `uploads` (reader's model panel) | first press of "Your model…" |
@@ -54,7 +55,7 @@ A lazy chunk must import nothing from the entry — not `app`, not `globe-state`
 
 Per CLAUDE.md (CLAUDE.md#L16):
 
-- The entry is ~89.3 KB gzipped in four files — `index`, `index-client`, `rich` and `rolldown-runtime`. It had grown to 91.74 by L85 (0.26 KB under the budget); moving the flat map into `map-chunk` with L86 brought it to 89.31, 2.7 KB under.
+- The entry is ~89.5 KB gzipped in four files — `index`, `index-client`, `rich` and `rolldown-runtime`. It had grown to 91.74 by L85 (0.26 KB under the budget); moving the flat map into `map-chunk` with L86 brought it to 89.31, 2.7 KB under; the sixth camera's button, words, branch and the globe's class for it (Onboard, L89) made it 89.51, 2.5 KB under (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md, row L89).
 - The budget is **92 KB** (`ENTRY_BUDGET` in `verify-visitor.js`), 90 KB until L72; it binds.
 - The first screen's JavaScript has a ceiling 5 % over the **327.9 kB** it was re-measured at with L71–L73.
 - Anything added to the entry, the scene, the lifetime chunk or the Decay panel's chunks must be paid for there.

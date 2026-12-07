@@ -54,6 +54,8 @@ export interface GlobeInit {
   onPov?: (on: boolean) => void;
   /** the close-up (L72) turned on or off */
   onClose?: (on: boolean) => void;
+  /** the onboard camera (L89) turned on or off */
+  onOnboard?: (on: boolean) => void;
   /** called whenever something calls into the scene's API: whatever it changed is worth a frame (see Globe.orbit3d) */
   onActivity?: () => void;
 }
@@ -109,7 +111,7 @@ export function createGlobe(init: GlobeInit): Globe | null {
   });
   const ok = orbit3d.init({
     canvas: init.canvas, gt: init.gt, satellite: init.satellite, body: init.body, mkTrack: init.mkTrack,
-    labels: init.labels, onPick: init.onPick, onFollow: init.onFollow, onSite: init.onSite, onPov: init.onPov, onClose: init.onClose
+    labels: init.labels, onPick: init.onPick, onFollow: init.onFollow, onSite: init.onSite, onPov: init.onPov, onClose: init.onClose, onOnboard: init.onOnboard
   });
   if (!ok) return null;
 

@@ -3,11 +3,11 @@ type: source
 title: "SattrackSlop README (Ground Track Console)"
 authors: ["SattrackSlop project"]
 url: "https://sattrackslop.vercel.app"
-raw: "README.md#L1-L4106"
-snapshot: "4ce1719 + uncommitted working-tree edits (2026-11-24)"
+raw: "README.md#L1-L4156"
+snapshot: "13d5ccd + uncommitted working-tree edits (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 tags: [earth-console, meta]
 entities: [knacksat-2, celestrak, earth-moon-page, lunar-track-console, legacy-earth-console]
 concepts: [regression-gate, sgp4-propagation, data-provenance, forget-data]
@@ -15,7 +15,7 @@ concepts: [regression-gate, sgp4-propagation, data-provenance, forget-data]
 
 # SattrackSlop README (Ground Track Console)
 
-The project's `README.md` is its long account: a short public front page (lines 1–107) followed by a folded "full technical README" of about 3,600 lines (README.md#L102-L107). At 4,106 lines and ~55,000 words it is too large for one source page, so it is ingested as five section pages, listed below. This page is the parent: it summarises the front matter and maps line ranges to section pages.
+The project's `README.md` is its long account: a short public front page (lines 1–107) followed by a folded "full technical README" of about 3,600 lines (README.md#L102-L107). At 4,156 lines and ~55,000 words it is too large for one source page, so it is ingested as five section pages, listed below. This page is the parent: it summarises the front matter and maps line ranges to section pages.
 
 ## Front matter (README.md#L1-L107)
 
@@ -31,10 +31,10 @@ The project's `README.md` is its long account: a short public front page (lines 
 | Lines | Section page | Covers |
 |---|---|---|
 | 1–694 | [[readme-overview-and-assignment]] | Intro, the assignment, orbital elements, ground track, Bangkok visibility, how Earth numbers are checked |
-| 695–1190 | [[readme-globe-and-views]] | The 3D globe, catalogue colouring, realistic globe, close-up, attitude, uploaded models, navigation |
-| 1191–1869 | [[readme-ar-and-architecture]] | AR sky view, declination, radar, snap; central-body seam; the gate |
-| 1870–2678 | [[readme-decay-and-planner]] | Decay histories and forecast, comparison, the planner, the Professor |
-| 2679–4106 | [[readme-moon-data-and-radio]] | Moon pages, data provenance, forget, observer, radio visibility, shadow, Doppler, staying current, running it |
+| 695–1234 | [[readme-globe-and-views]] | The 3D globe, catalogue colouring, realistic globe, close-up, attitude, uploaded models, navigation |
+| 1235–1913 | [[readme-ar-and-architecture]] | AR sky view, declination, radar, snap; central-body seam; the gate |
+| 1914–2724 | [[readme-decay-and-planner]] | Decay histories and forecast, comparison, the planner, the Professor |
+| 2725–4156 | [[readme-moon-data-and-radio]] | Moon pages, data provenance, forget, observer, radio visibility, shadow, Doppler, staying current, running it |
 
 ## Where this fits
 

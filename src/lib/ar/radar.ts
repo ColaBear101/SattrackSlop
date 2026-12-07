@@ -106,7 +106,7 @@ function label(ctx: CanvasRenderingContext2D, pal: RadarPalette, s: string, x: n
   ctx.fillStyle = fill; ctx.fillText(s, x, y);
 }
 
-/* The disc, its rings, the mask, the horizon and the compass letters: all that does not change while the view is open. */
+/* The disc, its rings, the horizon and the compass letters: all that does not change while the view is open. */
 function paintBase(ctx: CanvasRenderingContext2D, g: RadarGeometry, mask: number, pal: RadarPalette): void {
   const { R, cx, cy, u } = g;
   // dark glass, so the plot reads over a daylit sky and over a black one
@@ -118,9 +118,8 @@ function paintBase(ctx: CanvasRenderingContext2D, g: RadarGeometry, mask: number
   ctx.beginPath();
   for (let k = 0; k < 8; k++) { const a = k * 45 * RAD; ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.sin(a), cy - R * Math.cos(a)); }
   ctx.stroke();
-  // the mask, in the globe key's pink, and the horizon
-  ctx.setLineDash([4 * u, 3 * u]); ctx.lineWidth = 1.5 * u; ctx.strokeStyle = pal.mask;
-  ctx.beginPath(); ctx.arc(cx, cy, R * (90 - mask) / 90, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  // the horizon. The mask's dashed ring is not drawn (L93), as the AR sky draws no mask line (L92); the cut still colours the spacecraft
+  void mask;
   ctx.lineWidth = 1.5 * u; ctx.strokeStyle = pal.horizon;
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
   ['N', 'E', 'S', 'W'].forEach((d, i) => {
@@ -155,7 +154,7 @@ function paintPass(ctx: CanvasRenderingContext2D, g: RadarGeometry, p: RadarPass
   ctx.beginPath(); ctx.arc(top.x, top.y, 3.5 * u, 0, 2 * Math.PI);
   ctx.lineWidth = 4.5 * u; ctx.strokeStyle = 'rgba(5,9,12,.55)'; ctx.stroke();
   ctx.lineWidth = 1.75 * u; ctx.strokeStyle = pal.pass; ctx.stroke();
-  // AOS and LOS sit on the mask ring: the labels are pulled in towards the centre, clear of the compass letters
+  // AOS and LOS sit where the mask ring was (L93): the labels are pulled in towards the centre, clear of the compass letters
   const inward = (q: RadarMark, d: number): [number, number] => {
     const vx = cx - q.x, vy = cy - q.y, m = Math.hypot(vx, vy) || 1;
     return [q.x + vx / m * d, q.y + vy / m * d];

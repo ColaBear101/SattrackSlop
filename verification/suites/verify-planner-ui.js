@@ -62,8 +62,10 @@
  * its .hintrow and .bar-transport; the rebuilt page's picker popover, header bar and .transport) and the way a part of the page is
  * made absent (the old page withheld a script file; the rebuilt one cannot lose an ES module, so a lazy chunk is aborted, or a fault
  * is armed): those differences live in the `SEL` table, the helpers below and the harness, so a check reads the same on both.
- * Counts: 665 checks on the old page; the rebuilt page makes nine more, which exist only there (group 1: the stage's cell-sum and the globe's own floor are two
- * checks where the old page's globe, being its own cell, needs one; group 9: nothing collides on the globe, at the four drawer sizes in both schemes).
+ * Counts: 665 checks on the old page; the rebuilt page makes thirty-three more, 698, which exist only there (group 1: the stage's cell-sum and the globe's own
+ * floor are two checks where the old page's globe, being its own cell, needs one; group 9: nothing collides on the globe, at the four drawer sizes in both
+ * schemes, and again with a 24-letter observer name (L26), sixteen; 9b: the key, the close-up's card, the 24-letter row at the bounds and no page error, by
+ * mouse and by touch, each with and without a 17 px scrollbar (L89), sixteen).
  * Where the rebuilt header is a fixed height (1100 px and up) the header's height checks are true by construction, and say so in their names; the box test
  * (__T.boxed: the pill, the chip and the age inside the header, nothing clipped) is what can fail there. CHANGES-FROM-LEGACY.md row P is the ledger of all of it.
  *
@@ -1462,7 +1464,7 @@ const PRISTINE_HEADER = () => {
           /* the narrower globe (497 px at 901, where the clock on the left once met the camera row on the right: "UTC" ran into "CAMERA") must still carry its overlays without a collision */
           if (NEW) chk('3 ' + tag + ': nothing collides on the globe with the drawer open: the clock, the camera and Layers rows, the key and the drag hint each lie inside it and none overlaps another (' + m.collide.n + ' boxes in ' + m.gb.w + ' px)',
             m.collide.n >= 5 && m.collide.out.length === 0 && m.collide.hit.length === 0, JSON.stringify(m.collide));
-          if (NEW) chk('3 ' + tag + ': with a 24-letter observer name ("Nakhon Si Thammarat City") the camera row still clears the clock and stays inside the globe (the name is held to 6em while the drawer is open up to 1100 px, 9em otherwise: L26)',
+          if (NEW) chk('3 ' + tag + ': with a 24-letter observer name ("Nakhon Si Thammarat City") the camera row still clears the clock and stays inside the globe (the name is held to 6em while the drawer is open up to 1124 px, 9em otherwise, 7em below 760 px: L26' + (opt.viewport.width <= 1024 ? '; and up to 1024 px the controls sit under the clock, so here it holds by construction: L89' : '') + ')',
             !!m.collide.long && !m.collide.long.hit && !m.collide.long.out, JSON.stringify(m.collide.long));
         }
         if (expect === 'flow') chk('10 ' + tag + ': narrow: the transport bar is static while planning, the rail is still displayed, the heading was brought just below the header where that is sticky (top ' + opened.headTop + ', header bottom ' + opened.barBottom + ')',
@@ -1473,6 +1475,90 @@ const PRISTINE_HEADER = () => {
     }
     for (const [kind, r] of pages) { chk('9 no page error across the sizes of one kind of screen ' + kind, r.errs.length === 0, r.errs.join(' | ') || 'none'); await r.ctx.close(); }
     console.log(table.map(x => '        ' + x).join('\n'));
+
+    /* 9b. The sixth camera (L89) made the camera row 64 px longer, and in the drawer up to 1024 px the controls sit under the clock (App.svelte).
+       What stands at the globe's foot must keep clear of them: the key, with Orbital elements on, the catalogue coloured by purpose, or both (in
+       a window up to 800 px tall it keeps only its layer's rows, and on a touch screen up to 640 px it is not shown while the elements are); and
+       the close-up's card, whose top stops below the controls wherever it reaches across under them (CloseupCard.svelte), so no button over the
+       globe is the card's, with the observer's 24-letter name too. And, a classic scrollbar counted (17 px of width that a media query still
+       counts: the page is narrowed by that much), the camera row with the 24-letter name clears the clock and stays inside the globe at each
+       bound of App.svelte's and GlobeControls' rules. Mouse and touch, each with and without the scrollbar. The rebuilt page only. */
+    if (NEW) {
+      const LONG = 'Nakhon Si Thammarat City';
+      const DRAWER = [[901, 600], [901, 700], [1001, 600], [1024, 600], [1024, 650], [1024, 800], [1024, 820]];
+      const BOUNDS = [[1001, true], [1024, true], [1025, true], [1101, true], [1124, true], [1125, true], [720, false], [759, false], [760, false]];
+      const KEYS = [['Orbital elements', { el: true, cc: 'one' }], ['the catalogue by purpose', { el: false, cc: 'purpose' }], ['both', { el: true, cc: 'purpose' }]];
+      /* the boxes laid over the globe, in its own coordinates, and which buttons of the controls a press at their middle does not reach */
+      const OVER = () => {
+        const vp = document.querySelector('.viewport'), g = vp.getBoundingClientRect(), bx = {};
+        for (const [n, s] of [['clock', '.hud'], ['camera row', '.camseg'], ['Layers row', '.layerseg'], ['key', '.o3-key'], ['card', '.closecard']]) {
+          const e = vp.querySelector(s); if (!e || !e.getClientRects().length) continue;
+          const b = e.getBoundingClientRect(); if (!b.width || !b.height) continue;
+          bx[n] = { l: b.left - g.left, r: b.right - g.left, t: b.top - g.top, b: b.bottom - g.top };
+        }
+        const under = [];
+        for (const btn of vp.querySelectorAll('.controls button')) {
+          const b = btn.getBoundingClientRect(); if (!b.width) continue;
+          const h = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          if (!(h === btn || btn.contains(h))) under.push(btn.textContent.trim().slice(0, 14) + ' under ' + (h && h.closest('.closecard') ? 'the card' : h ? h.tagName.toLowerCase() : 'nothing'));
+        }
+        return { g: [Math.round(g.width), Math.round(g.height)], bx, under };
+      };
+      const meet = (a, c) => !!a && !!c && a.l < c.r - 0.5 && c.l < a.r - 0.5 && a.t < c.b - 0.5 && c.t < a.b - 0.5;
+      const named = async (page, long) => { await ev(page, n => { const t = document.querySelector('#lbl-camsite').firstChild; if (n) { window.__keepSite = t.data; t.data = n; } else t.data = window.__keepSite; }, long);
+        await ev(page, () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); };
+      for (const touch of [false, true]) for (const bar of [0, 17]) {
+        const kind = (touch ? 'touch' : 'mouse') + (bar ? ', a ' + bar + ' px scrollbar' : '');
+        const r = await open(browser, { ctx: { viewport: { width: 1024, height: 650 }, hasTouch: touch, colorScheme: 'dark' }, settle: 200,
+          init: bar ? 'document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "html { padding-right: ' + bar + 'px }"; document.head.appendChild(s); });' : undefined });
+        const page = r.page, keyBad = [], cardBad = [], rowBad = [];
+        const plan = async (want) => { await ev(page, w => { const o = !!(window.PlannerUI && PlannerUI.isOpen()); if (w && !o) document.getElementById('planopen').click(); if (!w && o) PlannerUI.close(); scrollTo(0, 0); }, want); await page.waitForTimeout(150); };
+        const cam = async m => { await ev(page, m => document.querySelector('.camseg .cam[data-mode=' + m + ']').click(), m); };
+        for (const [w, h] of DRAWER) {
+          await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(200);
+          await plan(true);
+          await cam('sat');
+          for (const [what, s] of KEYS) {
+            await ev(page, s => { const e = document.querySelector('[data-layer=elements]'); if (e.checked !== s.el) e.click(); const c = document.querySelector('input[name=catcolour][value=' + s.cc + ']'); if (!c.checked) c.click(); }, s);
+            if (s.cc === 'purpose') await page.waitForFunction(() => !!document.querySelector('.o3-key .kcc'), null, { timeout: 30000 });
+            await page.waitForTimeout(200);
+            const m = await ev(page, OVER);
+            const hit = ['clock', 'camera row', 'Layers row'].filter(n => meet(m.bx.key, m.bx[n]));
+            if (hit.length) keyBad.push(w + 'x' + h + ' ' + what + ': the key on the ' + hit.join(' and ') + ' (key ' + ['l', 'r', 't', 'b'].map(k => Math.round(m.bx.key[k])).join(',') + ')');
+          }
+          await ev(page, () => { const e = document.querySelector('[data-layer=elements]'); if (e.checked) e.click(); document.querySelector('input[name=catcolour][value=one]').click(); });
+          await cam('close');
+          await page.waitForFunction(() => !!document.querySelector('.closecard'), null, { timeout: 30000 });
+          await page.waitForTimeout(400);
+          for (const long of [null, LONG]) {
+            if (long) await named(page, long);
+            const m = await ev(page, OVER);
+            const hit = ['camera row', 'Layers row'].filter(n => meet(m.bx.card, m.bx[n]));
+            if (hit.length || m.under.length) cardBad.push(w + 'x' + h + (long ? ' (the long name)' : '') + ': ' + hit.map(n => 'the card on the ' + n).concat(m.under).join(', '));
+            if (long) await named(page, null);
+          }
+          await cam('sat');
+        }
+        for (const [w, drawer] of BOUNDS) {
+          await page.setViewportSize({ width: w, height: 760 }); await page.waitForTimeout(200);
+          await plan(drawer);
+          await named(page, LONG);
+          const m = await ev(page, OVER);
+          await named(page, null);
+          const vp = { l: 0, r: m.g[0], t: 0, b: m.g[1] }, c = m.bx['camera row'];
+          if (!c || meet(c, m.bx.clock) || c.l < vp.l - 0.5 || c.r > vp.r + 0.5) rowBad.push(w + (drawer ? ' (drawer)' : '') + ': ' + (!c ? 'no camera row' : meet(c, m.bx.clock) ? 'the row ' + Math.round(c.l) + '-' + Math.round(c.r) + ' on the clock ' + Math.round(m.bx.clock.l) + '-' + Math.round(m.bx.clock.r) : 'the row out of the globe'));
+        }
+        await plan(false);
+        chk('9b ' + kind + ': with the drawer open at ' + DRAWER.map(d => d.join('x')).join(', ') + ', the key (Orbital elements, the catalogue by purpose, or both) lies clear of the clock, the camera row and the Layers row (L89)',
+          keyBad.length === 0, keyBad.slice(0, 6).join('; '));
+        chk('9b ' + kind + ': ...and the close-up\'s card keeps below the controls where it reaches across under them: every button over the globe is pressable, none the card\'s, with the observer\'s 24-letter name too (L89)',
+          cardBad.length === 0, cardBad.slice(0, 6).join('; '));
+        chk('9b ' + kind + ': with the 24-letter name the camera row clears the clock and stays inside the globe at 1001, 1024, 1025, 1101, 1124 and 1125 px with the drawer open and at 720, 759 and 760 with it shut (L26, L89)',
+          rowBad.length === 0, rowBad.join('; '));
+        chk('9b ' + kind + ': no page error', r.errs.length === 0, r.errs.join(' | ') || 'none');
+        await r.ctx.close();
+      }
+    }
   }
   lap(9);
 

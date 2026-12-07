@@ -3,10 +3,10 @@ type: source
 title: "README: overview, the assignment, and parts (a)–(c)"
 authors: ["SattrackSlop project"]
 raw: "README.md#L1-L694"
-snapshot: "4ce1719 + uncommitted working-tree edits (2026-11-24)"
+snapshot: "13d5ccd + uncommitted working-tree edits (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 tags: [earth-console, orbital-mechanics, data, verification, architecture]
 entities: [knacksat-2, celestrak]
 concepts: [tle-two-line-element-set, sgp4-propagation, brouwer-vs-kozai-mean-motion, ground-track, pass-prediction, assignment-snapshot-tle-embedded, independent-reference-checks]
@@ -60,7 +60,7 @@ An independent second implementation cross-checks element parsing, SGP4's un-Koz
 
 ## Notes on the source
 
-- The `<details>` summary calls the technical README "about 3,600 lines" (README.md#L107), but in this snapshot it runs from L106 to L4106, about 4,000 lines; the label looks stale.
+- The `<details>` summary calls the technical README "about 3,600 lines" (README.md#L107), but in this snapshot it runs from L106 to L4156, about 4,000 lines; the label looks stale.
 - L672 says the visibility total is stable "to 10 milliarcseconds" across scan steps. A total of time is not measured in arcseconds; the unit looks like a slip (milliseconds is the likely intent, though the README does not say so).
 - L648-L649 calls the 5° analysis "radio visibility, not naked-eye", while the page also gives a per-pass naked-eye verdict (README.md#L28, L600-L602). The two are consistent — the total is geometric; the verdict is a separate test — but a reader of L648 alone could miss the verdict.
 

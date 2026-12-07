@@ -132,6 +132,10 @@
     /* The radar view: the same page with no camera. The radar is the content (arview.ts sizes and places it), the picture and the sky drawn
        over it are not there, and what only they need - the lens, the inset's switch - is gone. The sky's canvas keeps its box, which the
        controller measures the screen by, and is not drawn on. */
+    /* The desktop's mouse-look sky (L90): no camera's picture, a sky the hand drags round, and no phone whose head could be the aim */
+    .arview[data-look="mouse"] .ar-video, .arview[data-look="mouse"] #ar-aimbtn { display: none; }
+    .arview[data-look="mouse"] .ar-sky { cursor: grab; }
+    .arview[data-look="mouse"] .ar-sky:active { cursor: grabbing; }
     .arview[data-mode="radar"] .ar-video { display: none; }
     .arview[data-mode="radar"] .ar-sky { visibility: hidden; }
     .arview[data-mode="radar"] .ar-lens, .arview[data-mode="radar"] #ar-fov0, .arview[data-mode="radar"] #ar-radarbtn { display: none; }

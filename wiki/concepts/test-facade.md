@@ -4,7 +4,7 @@ title: "Test facade (window.__gt and the test surface)"
 tags: [verification, architecture]
 sources: [claude-md-project-instructions, changes-from-legacy]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # Test facade (`window.__gt` and the test surface)
@@ -20,7 +20,7 @@ The suites need to reach state the page does not show. The old page kept some of
 Setting `window.__GT_TEST__` does more than install the facade:
 
 - **Eager boot.** With the flag the page brings the orbit planner and the AR view up eagerly before it publishes `__gt` (CHANGES-FROM-LEGACY.md#L43). `__gt` appears only once the planner is up (CHANGES-FROM-LEGACY.md#L41), and the test surface waits for the written report, as the planner does (CHANGES-FROM-LEGACY.md#L89).
-- **Old page's globe defaults.** Since L80 the page opens plain (trail off; catalogue, footprint and observer pin off). The parity suites compare with the old page, so the test surface sets the old page's 6 h trail and switches through the Layers panel's own state before `__gt` reports ready; a suite can keep the page's own defaults with `window.__GT_DEFAULTS__` (CHANGES-FROM-LEGACY.md#L129, CLAUDE.md#L17).
+- **Old page's globe defaults.** Since L80 the page opens plain (trail off; catalogue, footprint and observer pin off). The parity suites compare with the old page, so the test surface sets the old page's 6 h trail and switches through the Layers panel's own state before `__gt` reports ready, and asks the scene to draw the orbit's path in POV, which the page hides since L88 (CHANGES-FROM-LEGACY.md, row L88); a suite can keep the page's own defaults with `window.__GT_DEFAULTS__` (CHANGES-FROM-LEGACY.md#L129, CLAUDE.md#L17).
 
 ## The blind spot it creates, and its guard
 

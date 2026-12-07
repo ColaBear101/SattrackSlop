@@ -5,7 +5,7 @@ title: "CelesTrak"
 tags: [data]
 sources: [readme-overview-and-assignment]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # CelesTrak
@@ -29,7 +29,7 @@ The README notes that CelesTrak and the other external services see the user's I
 
 ## CelesTrak data inside the project
 
-- `data/` holds "what CelesTrak says each of its objects is" (README.md#L96); the *By type* and *By purpose* catalogue colourings fetch that CelesTrak table (`satcat`) as a chunk of the page (README.md#L831-L833) — see [[catalogue-colouring]] and [[data-provenance]].
+- `data/` holds "what CelesTrak says each of its objects is" (README.md#L96); the *By type* and *By purpose* catalogue colourings fetch that CelesTrak table (`satcat`) as a chunk of the page (README.md#L845-L847) — see [[catalogue-colouring]] and [[data-provenance]].
 - `verification/fixtures/resource.txt` is a copy of the Earth Resources group's 167 element sets, used by the [[independent-reference-checks]] (README.md#L348, L666).
 - Not every catalogue object comes from a CelesTrak group: [[knacksat-2]] came from SatNOGS, which is why it is outside the assignment's brief (README.md#L347-L350).
 

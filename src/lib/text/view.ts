@@ -6,6 +6,9 @@ export const FULL_EXIT = 'Exit full screen';
 export const FULL_TITLE = 'The globe over the whole screen (Escape leaves it)';
 export const RAIL_HIDE = 'Hide the answer panel, so the globe takes the width';
 export const RAIL_SHOW = 'Show the answer panel';
+/** The AR view on a desktop (L90): the sky over the observer drawn on the screen, looked round with the mouse, with no camera or sensors. */
+export const AR_DESK_LABEL = 'AR: the sky over the observer, drawn on the screen; drag to look around';
+export const AR_DESK_TITLE = 'the AR view’s sky over the observer, drawn on the screen: drag to look around, scroll to fit the lens';
 /** The timeline bar folded away in full screen, and back (L85). */
 export const TIME_HIDE = 'Hide the timeline';
 export const TIME_SHOW = 'Show the timeline';

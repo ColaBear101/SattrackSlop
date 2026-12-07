@@ -58,6 +58,7 @@
  */
 import { aimVector, drawRadar, radarSize } from './radar';
 import { composeSnap, deliverSnap, snapName } from './snap';
+import { moonTopo, paintAir, paintMoon, paintStars, parseStars, starsShow } from './skypaint';     // CHANGED (drawn sky, drawn moon)
 
 export function makeARView(global) {
 const WMM = { field: (...a) => global.WMM.field(...a), decimalYear: (...a) => global.WMM.decimalYear(...a) };
@@ -82,17 +83,18 @@ const MSG = {
               'them back — check this site’s motion-sensor setting.',
   tilt:       'This device reports its tilt but not which way it faces, so the view cannot follow it round.',
 
-  camDenied:  'Camera access was declined — the sky is drawn on black instead. Allow the camera for this site ' +
+  // CHANGED (drawn sky): with no camera's picture the sky is painted in (skypaint.ts), not left black, and each sentence says so
+  camDenied:  'Camera access was declined — a drawn sky is shown instead. Allow the camera for this site ' +
               'and tap Try again.',
-  camNone:    'No camera on the back of this device — the sky is drawn on black instead.',
-  camBusy:    'The camera is in use by another app — the sky is drawn on black instead. Close that app and tap ' +
+  camNone:    'No camera on the back of this device — a drawn sky is shown instead.',
+  camBusy:    'The camera is in use by another app — a drawn sky is shown instead. Close that app and tap ' +
               'Try again.',
-  camFront:   'The only camera offered faces you, and the sky drawn here is the one behind the phone — so it is ' +
-              'drawn on black instead.',
-  camApi:     'This browser gives pages no camera — the sky is drawn on black instead.',
-  camOther:   n => 'The camera did not start (' + n + ') — the sky is drawn on black instead. Tap Try again.',
-  camPlay:    'The camera picture would not play — the sky is drawn on black instead.',
-  camEnded:   'The camera stopped while the page was away — the sky is drawn on black instead. Tap Try again.',
+  camFront:   'The only camera offered faces you, and the sky drawn here is the one behind the phone — so a ' +
+              'drawn sky is shown instead.',
+  camApi:     'This browser gives pages no camera — a drawn sky is shown instead.',
+  camOther:   n => 'The camera did not start (' + n + ') — a drawn sky is shown instead. Tap Try again.',
+  camPlay:    'The camera picture would not play — a drawn sky is shown instead.',
+  camEnded:   'The camera stopped while the page was away — a drawn sky is shown instead. Tap Try again.',
 
   finding:      'Finding north — tip the phone towards flat for a moment.',
   findingAgain: 'Finding north again after the pause — tip the phone towards flat for a moment.',
@@ -127,7 +129,9 @@ const MSG = {
                  'it by hand until the crosshair is on something whose bearing you know.',
   snapSaved:     n => 'Picture saved as ' + n + ' — look in this phone’s downloads.',
   snapShared:    'Picture shared.',
-  snapFail:      why => 'The picture could not be made (' + why + ').'
+  snapFail:      why => 'The picture could not be made (' + why + ').',
+  // CHANGED (desktop): the mouse-look sky's own hint, where a desktop has no sensors to follow and no finger to pinch with
+  hintMouse:     'Drag to look around, scroll to fit the lens; the arrow keys turn the view too.'
 };
 /* Which message wins the one line: a failure over a camera problem over the
    answer to Use my location, and so on down to the gesture hint. */
@@ -161,6 +165,11 @@ let ptrs = new Map(), pinch = null, pinched = false;
 let probeDraw = {};
 let radarCtx = null, radarOn = true, radarBox = null, radarSeen = null;   // CHANGED (radar): see radar.ts
 let mode = 'ar', radarOpener = null, aimSrc = 'camera', snapping = false;   // CHANGED (radar view, aim, snap)
+/* CHANGED (desktop): the mouse-look sky, open({ look: 'mouse' }): no camera, no motion sensors; the pose is the reader's, a direction they
+   drag to (lookAz, lookEl), turned by the Align panel's trim like any other, and the frame is built from it as the sensors' frame would be. */
+let look = false, lookAz = 180, lookEl = 30;
+let airBuf = null, starTab = null, starAsked = false;     // CHANGED (drawn sky): the air's small canvas, and the star table once it is in
+let moonMod = null, moonAsked = false, moonAt = null;     // CHANGED (drawn moon, L92): lib/core/moon once it is in, and its last state
 const radarCache = { make: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, layers: {}, last: null };
 const tickCache = new WeakMap();
 
@@ -207,6 +216,8 @@ function init(o){
     E.sky.addEventListener('pointerup', pUp);
     E.sky.addEventListener('pointercancel', pUp);
     root.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.preventDefault(); close(); } });
+    E.sky.addEventListener('wheel', onWheel, { passive: false });     // CHANGED (desktop): the wheel fits the lens, as two fingers do
+    document.addEventListener('keydown', onLookKey);                   // CHANGED (desktop): the arrow keys turn the view (a press on the sky leaves the focus on <body>, outside root)
     // iOS zooms the page under a two-finger pinch unless told otherwise
     root.addEventListener('gesturestart', e => e.preventDefault());
     return true;
@@ -219,6 +230,8 @@ function open(o){
   gen++; const g = gen;
   mode = o && o.mode === 'radar' ? 'radar' : 'ar';     // CHANGED (radar view): the radar view never asks for the camera
   motionOK = false; camState = 'off'; reason = null;   // before the requests, which set them
+  look = mode === 'ar' && !!(o && o.look === 'mouse');     // CHANGED (desktop): nothing to ask for, so nothing asked
+  if(look){ show(); lookStart(); source = 'mouse'; setState('asking'); return; }     // the first frame makes it 'running'
   const secure = global.isSecureContext === true;
   const DOE = global.DeviceOrientationEvent;
   const why = !secure ? 'insecure' : typeof DOE !== 'function' ? 'no-orientation' : null;
@@ -381,6 +394,7 @@ function removeOri(){
    grace period, so the view does not flash to Chrome's relative zero before
    its absolute stream starts. */
 function pickSource(t){
+  if(look) return false;                               // CHANGED (desktop): the reader's hand is the only source, set at open()
   const s = absSeen ? 'abs' : iosSeen ? 'ios' : (relR && t - firstRelAt >= REL_GRACE_MS) ? 'rel' : null;
   if(s !== source){
     if(source === 'rel' && s === 'abs'){ trim = 0; compassNote = { text: MSG.absCame, until: Date.now() + 6000 }; }
@@ -404,6 +418,40 @@ function targetPose(){
   } else { r = relR; alpha = r.a - trim; }
   const B = S.frame(alpha, r.b, r.g);
   return { B, cam: null };
+}
+/* CHANGED (desktop): the mouse-look camera: looking along (lookAz + trim, lookEl), the picture's up square to it in the vertical plane, so
+   the horizon is level; right = fwd x up, as camera() has it. */
+function lookCam(){
+  const az = lookAz + trim, fwd = S.enu(az, lookEl), up = S.enu(az, lookEl + 90);
+  return { fwd, up, right: [fwd[1]*up[2] - fwd[2]*up[1], fwd[2]*up[0] - fwd[0]*up[2], fwd[0]*up[1] - fwd[1]*up[0]] };
+}
+/* Where the view opens: on the spacecraft while it is up, else on the top of its next pass, else south, 30 degrees up. */
+function lookStart(){
+  const ms = P.now(), st = P.target() ? P.at(ms) : null, p = P.pass(ms);
+  if(st && st.el >= 0){ lookAz = st.az; lookEl = S.clamp(10, 70, st.el); }
+  else if(p && isFinite(p.maxAz) && isFinite(p.maxEl)){ lookAz = p.maxAz; lookEl = S.clamp(10, 60, p.maxEl); }
+  else { lookAz = 180; lookEl = 30; }
+}
+function turnLook(dAz, dEl){
+  lookAz = ((lookAz + dAz) % 360 + 360) % 360;
+  lookEl = S.clamp(-30, 89, lookEl + dEl);
+  handUsed();
+}
+function onWheel(e){
+  if(!look || state === 'closed') return;
+  e.preventDefault();
+  setLens(fov*Math.exp(e.deltaY*0.0015));
+}
+function onLookKey(e){
+  if(!look || state === 'closed' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if(e.key === 'Escape' && !root.contains(e.target)){ e.preventDefault(); close(); return; }     // root's own listener has the rest
+  const t = e.target, tag = t && t.tagName;
+  if(tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;     // the lens slider keeps its own arrows
+  const step = e.shiftKey ? 1 : 5;
+  const d = e.key === 'ArrowLeft' ? [-step, 0] : e.key === 'ArrowRight' ? [step, 0] : e.key === 'ArrowUp' ? [0, step] : e.key === 'ArrowDown' ? [0, -step] : null;
+  if(!d) return;
+  e.preventDefault();
+  turnLook(d[0], d[1]);
 }
 function screenTheta(B){
   let th = S.screenAngle(typeof global.orientation === 'number' ? global.orientation : undefined,
@@ -435,6 +483,7 @@ function declNow(){
 function show(){
   root.hidden = false; root.dataset.state = '';
   root.dataset.mode = mode;                            // CHANGED (radar view): the style sheet lays the two views out from this
+  root.dataset.look = look ? 'mouse' : '';             // CHANGED (desktop): and the mouse-look sky's from this
   setText(E.kind, mode === 'radar' ? 'Radar' : 'Sky');
   setText(E.view.previousElementSibling, mode === 'radar' ? 'Aim' : 'View');
   // with no picture there is no drawn sky to move: Align's pair turns the crosshair about the plot's centre (a left press adds 1 to the trim, which adds 1 to the azimuth: clockwise)
@@ -578,7 +627,7 @@ function compassMessage(){
   const t = Date.now();
   if(compassNote && compassNote.until > t) return { text: compassNote.text, kind: 'info' };
   if(state !== 'running' && state !== 'finding') return null;
-  if(source !== 'rel' && decl.ok && decl.zone === 'blackout') return { text: mode === 'radar' ? MSG.poleRadar : MSG.pole, kind: 'warn' };     // CHANGED (radar view)
+  if(source !== 'rel' && source !== 'mouse' && decl.ok && decl.zone === 'blackout') return { text: mode === 'radar' ? MSG.poleRadar : MSG.pole, kind: 'warn' };     // CHANGED (radar view); CHANGED (desktop): 'mouse' - no compass read there
   if(source === 'ios'){
     const n = now();
     if(fusion.uncalSince !== null && n - fusion.uncalSince >= 3000) return { text: MSG.uncal, kind: 'warn' };
@@ -596,6 +645,7 @@ function compassMessage(){
 const siteKeyOf = o => o.lat + ',' + o.lon + ',' + o.name;
 function checkElsewhere(){
   siteSeen = siteKeyOf(P.site());
+  if(look){ say('elsewhere', null); return; }          // CHANGED (desktop): the drawn sky follows no device, so where it is does not matter
   const dev = -new Date().getTimezoneOffset()/60, site = P.fmt.tz(Date.now());
   if(Math.abs(dev - site) >= 1){
     const a = Math.abs(dev), z = 'UTC' + (dev < 0 ? MINUS : '+') + (a % 1 ? a.toFixed(1) : a);
@@ -643,8 +693,14 @@ function pMove(e){
   if(mode === 'radar') return;                         // CHANGED (radar view)
   const p = ptrs.get(e.pointerId);
   if(!p) return;
-  const dx = e.clientX - p.x;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;     // CHANGED (desktop): dy, for the mouse-look sky
   p.x = e.clientX; p.y = e.clientY;
+  /* CHANGED (desktop): one pointer drags the sky, both ways: the point under it stays under it, near enough (a turn about the vertical moves a
+     point at elevation el by cos(el) as much across the screen, as below) */
+  if(look && ptrs.size === 1){
+    if(dx || dy) turnLook(-(dx/F)*S.DEG/Math.max(Math.cos(lookEl*S.RAD), 0.3), (dy/F)*S.DEG);
+    return;
+  }
   if(ptrs.size >= 2 && pinch){
     const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
     setLens(2*Math.atan(Math.tan(pinch.fov0*S.RAD/2)*pinch.d0/d)*S.DEG);
@@ -864,13 +920,13 @@ function loop(ts){
   let changed = pickSource(t);
   if(source){
     if(state === 'asking' || state === 'waiting'){ clearTimeout(firstTimer); }
-    const tp = targetPose(), th = screenTheta(tp.B);
-    const target = S.camera(tp.B, th);
+    const tp = look ? null : targetPose(), th = look ? 0 : screenTheta(tp.B);     // CHANGED (desktop)
+    const target = look ? lookCam() : S.camera(tp.B, th);
     /* CHANGED (aim): the head is smoothed on its own. The smoother picks its time constant from how fast the vector it holds turns, and
        the camera's axis hardly moves when the phone is laid flat and spun, which is when the head sweeps like a compass needle. Its
        'up' is the camera's axis, which is square to the head. */
     const headT = { fwd: aimVector(target, th, 'head'), up: target.fwd };
-    if(th !== theta){ theta = th; smooth.snap(target); headSm.snap(headT); } else { smooth.step(target, dt); headSm.step(headT, dt); }
+    if(look || th !== theta){ theta = th; smooth.snap(target); headSm.snap(headT); } else { smooth.step(target, dt); headSm.step(headT, dt); }     // CHANGED (desktop): look - a hand on a mouse needs no smoothing
     cam = { fwd: smooth.fwd, right: smooth.right, up: smooth.up };
     view = S.azEl(cam.fwd);
     const finding = source === 'ios' && fusion.offset === null;
@@ -883,7 +939,7 @@ function loop(ts){
         foundAgain = false;
         if(!firstRunning){
           firstRunning = true;
-          if(!hinted && mode === 'ar'){ say('hint', MSG.hint, 'info'); hintTimer = setTimeout(() => say('hint', null), 8000); }     // CHANGED (radar view): no sky to drag there
+          if(!hinted && mode === 'ar'){ say('hint', look ? MSG.hintMouse : MSG.hint, 'info'); hintTimer = setTimeout(() => say('hint', null), 8000); }     // CHANGED (radar view): no sky to drag there
         }
       }
     }
@@ -919,6 +975,44 @@ function strokeSky(fn, n, style, width, dash){
   ctx.setLineDash([]);
   return any;
 }
+/* CHANGED (drawn sky): the air coloured for the Sun's height, the ground, and at night the stars (skypaint.ts), at the observer and the
+   instant the view shows. The star table is the globe's sky data, asked of the page the first time a sky dark enough for stars is drawn. */
+function paintBackdrop(){
+  const ms = P.now(), sun = P.sun(ms);
+  probeDraw.backdrop = null;
+  if(!sun || !isFinite(sun.el)) return;
+  if(!airBuf){ const c = document.createElement('canvas'); airBuf = { cv: c, ctx: c.getContext('2d') }; }
+  if(!airBuf.ctx) return;
+  paintAir(ctx, airBuf, { W, H, dpr, cam, F, cx, cy, sun: S.enu(sun.az, sun.el), sunEl: sun.el, unproject: S.unproject });
+  const show = starsShow(sun.el);
+  let stars = 0;
+  if(show > 0.01){
+    if(!starTab && !starAsked && P.stars){ starAsked = true; P.stars().then(s => { starTab = parseStars(s); }, () => { starAsked = false; }); }
+    if(starTab){ const o = P.site(); stars = paintStars(ctx, starTab, { dpr, lat: o.lat, lon: o.lon, ms, show, W, H, project: PJ }); }
+  }
+  /* CHANGED (drawn moon, L92): the Moon, from the Moon pages' ephemeris (lib/core/moon), fetched the first time a drawn sky is painted;
+     its state is taken again once a sim-second has passed */
+  let moon = null;
+  if(!moonMod && !moonAsked){ moonAsked = true; import('../core/moon').then(m => { moonMod = m; }, () => { moonAsked = false; }); }
+  if(moonMod){
+    if(!moonAt || Math.abs(moonAt.ms - ms) >= 1000){ try { moonAt = { ms, st: moonMod.moonState(new Date(ms)) }; } catch(e){ moonAt = null; } }
+    const o = P.site(), m = moonAt && moonTopo(moonAt.st.eci, ms, o.lat, o.lon);
+    if(m && m.el > -1){
+      const q = PJ(m.v);
+      if(q.front && q.x > -40 && q.y > -40 && q.x < W + 40 && q.y < H + 40){
+        const r = Math.max(6, F*Math.tan(m.radiusDeg*S.RAD));
+        /* the lit side faces the Sun across the sky: a step from the Moon towards the Sun, as the screen shows it */
+        const sv = S.enu(sun.az, sun.el), c = m.v[0]*sv[0] + m.v[1]*sv[1] + m.v[2]*sv[2];
+        const tw = [sv[0] - c*m.v[0], sv[1] - c*m.v[1], sv[2] - c*m.v[2]], tl = Math.hypot(tw[0], tw[1], tw[2]) || 1, e = 0.02/tl;
+        const q2 = PJ([m.v[0] + tw[0]*e, m.v[1] + tw[1]*e, m.v[2] + tw[2]*e]);
+        const towards = q2.front ? Math.atan2(q2.y - q.y, q2.x - q.x) : 0;
+        paintMoon(ctx, { dpr, x: q.x, y: q.y, r, k: moonAt.st.illuminated, towards, day: Math.max(0, Math.min(1, (sun.el + 4)/12)) });
+        moon = { x: q.x, y: q.y, r, el: m.el, illuminated: moonAt.st.illuminated, on: onScreen(q), front: true };
+      }
+    }
+  }
+  probeDraw.backdrop = { sunEl: sun.el, stars, moon };
+}
 function draw(){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
@@ -926,9 +1020,12 @@ function draw(){
                   sun: false, pass: false, craft: false, pointer: false };
   probeDraw = { drawn, marker: null, aim: null, pointer: null, sun: null, pass: null };
   if(!cam) return;
+  if(camState !== 'live') paintBackdrop();             // CHANGED (drawn sky): no camera's picture - the sky painted behind the lines, not black
   const finding = source === 'ios' && fusion.offset === null;
   const labels = [];
   const label = (text, x, y, o) => labels.push(Object.assign({ text, x, y, pri: 9, color: pal.ink, w: 500 }, o));
+  { const mn = probeDraw.backdrop && probeDraw.backdrop.moon;      // CHANGED (drawn moon, L92): the Moon's name beside its disc
+    if(mn && inSafe(mn)) label('Moon', mn.x + mn.r + 2, mn.y, { pri: 4, color: pal.ink2 }); }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
   // 1. the ground, below the horizon
@@ -982,10 +1079,9 @@ function draw(){
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + dx/m*6, a.y + dy/m*6);
     ctx.lineWidth = 1.5; ctx.strokeStyle = pal.horizon; ctx.stroke();
   }
-  // 5. the 5° mask: the page's elevation cut, in the globe key's pink
+  // 5. CHANGED (no mask, L92): the 5° mask's dashed line and its label are no longer drawn over the sky (drawn.mask stays false); the radar
+  //    keeps its ring, and the Target row still says when the spacecraft is under it; the cut itself still colours the pass, below
   const mask = P.mask;
-  drawn.mask = strokeSky(i => S.enu(i*2, mask), 180, pal.mask, 1.6, [6, 4]);
-  { const q = PJ(S.enu(view.az + 12, mask)); if(inSafe(q)) label(mask + '° mask', q.x, q.y, { pri: 8, color: pal.mask }); }
 
   if(finding){ reticle(); placeLabels(labels); return; }
 
@@ -1250,7 +1346,8 @@ function readout(){
 }
 function northText(){
   let t;
-  if(!source) t = state === 'failed' ? '—' : 'waiting for the motion sensors';
+  if(source === 'mouse') t = 'true north · the view is turned by hand, with no sensors';     // CHANGED (desktop)
+  else if(!source) t = state === 'failed' ? '—' : 'waiting for the motion sensors';
   else if(source === 'abs') t = 'the compass, magnetic · accuracy not reported';
   else if(source === 'rel') t = 'a guess — this device reports no compass';
   else {
@@ -1269,6 +1366,7 @@ function declText(){
   if(!decl.ok) return 'not applied — the magnetic model did not load';
   const d = Math.abs(decl.D).toFixed(1) + '° ' + (decl.D < 0 ? 'W' : 'E');
   if(source === 'rel') return d + ', not applied — no magnetic north to correct';
+  if(source === 'mouse') return d + ', not needed — no compass is read';     // CHANGED (desktop)
   if(decl.zone === 'blackout') return 'none that means anything this near the magnetic pole';
   return d + ', applied' + (decl.zone === 'caution' ? ' · less certain this near the magnetic pole' : '') +
          (decl.expired ? ' · past the model’s 2030 end' : '');
@@ -1328,7 +1426,8 @@ const ARView = {
       safe: Object.assign({}, safe), lag: smooth ? smooth.lag : null, ms: P ? P.now() : null, follow,
       view: view ? { az: view.az, el: view.el } : null, frames, stream: camStream, listening,
       radar: { on: radarOn, box: radarBox ? Object.assign({}, radarBox) : null, draw: radarSeen },     // CHANGED (radar)
-      mode, aimSource: aimSrc, aimView: aimNow(), snapping                                              // CHANGED (radar view, aim, snap)
+      mode, aimSource: aimSrc, aimView: aimNow(), snapping,                                             // CHANGED (radar view, aim, snap)
+      look, lookAz, lookEl                                                                              // CHANGED (desktop)
     }, probeDraw);
   }
 };

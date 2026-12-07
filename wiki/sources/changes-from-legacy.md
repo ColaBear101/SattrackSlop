@@ -2,11 +2,11 @@
 type: source
 title: "CHANGES-FROM-LEGACY.md: the ledger of differences from the pre-rewrite Earth console"
 authors: ["SattrackSlop project"]
-raw: "CHANGES-FROM-LEGACY.md#L1-L134"
-snapshot: "4ce1719 + uncommitted working-tree edits (2026-11-24)"
+raw: "CHANGES-FROM-LEGACY.md#L1-L138"
+snapshot: "13d5ccd + uncommitted working-tree edits (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 tags: [verification, architecture, earth-console, meta]
 entities: [legacy-earth-console, verification-harness, knacksat-2, celestrak, orbit-planner]
 concepts: [change-ledger, verbatim-ports, lazy-chunks-and-entry-budget, test-facade, regression-gate, layer-dependency-rule, assignment-snapshot-tle-embedded, live-element-refresh, ar-radar, ar-snap, realistic-globe, close-up-camera, reader-uploaded-models, spacecraft-attitude, catalogue-colouring, decay-comparison, forget-data, doppler-and-transmitters, sunlit-visibility, satellite-aliases, decayed-objects, page-navigation-and-accessibility]
@@ -55,11 +55,11 @@ These rows record how the old test suites were ported to the rebuilt page and wh
 - **I–K** (CHANGES-FROM-LEGACY.md#L36-L38): new picture and axe tools; harness helpers that let one suite file drive both builds; scene-dependent checks restored at M6.
 - **M, prose parity** (CHANGES-FROM-LEGACY.md#L39): `golden.js` captures the report's words from the old page for 38 spacecraft × {24 h, 72 h} × 3 observers into a 2.2 MB `golden.json`; intended differences go in `golden-diffs.json` with reasons.
 - **N, scene parity** (CHANGES-FROM-LEGACY.md#L40): `ab3d.js` captures the old 3D scene in 16 states and compares the rebuilt one exactly (scene-graph floats to 1e-6, then pixels tile by tile).
-- **O–R, suites run on both builds** (CHANGES-FROM-LEGACY.md#L41-L44): `verify-custom` (204 checks on the old page, 209 on the new, plus a mutation runner), `verify-planner-ui` (665 and 682), the new `verify-visitor` (166 checks, rebuilt page only) and `verify-ar` (120 on both, 278 on the rebuilt page). Each row lists, with reasons, every expectation that reads differently on the rebuilt page.
+- **O–R, suites run on both builds** (CHANGES-FROM-LEGACY.md#L41-L44): `verify-custom` (204 checks on the old page, 209 on the new, plus a mutation runner), `verify-planner-ui` (665 and 698), the new `verify-visitor` (166 checks, rebuilt page only) and `verify-ar` (120 on both, 278 on the rebuilt page). Each row lists, with reasons, every expectation that reads differently on the rebuilt page.
 - **S** (CHANGES-FROM-LEGACY.md#L45): two layout regressions found at 360 px and fixed.
 - **T–X, new suites for new features** (CHANGES-FROM-LEGACY.md#L46-L50): `verify-ar-snap` (79 checks), `verify-realism`, `verify-closeup`, `verify-models`, `verify-catcolour` (which holds all 6,474 colour values to the old page's with `===` by default).
 
-## Look and interface (rows L1–L85, CHANGES-FROM-LEGACY.md#L52-L134)
+## Look and interface (rows L1–L93, CHANGES-FROM-LEGACY.md#L52-L142)
 
 The largest table. The row leads were read for this page; the bodies of the longest rows were sampled rather than read in full. Grouped by theme (rows are not in theme order in the file):
 
@@ -83,6 +83,9 @@ The largest table. The row leads were read for this page; the bodies of the long
 | Close-up camera, reader's own models, how the model flies | L72, L73, L77 | L121, L122, L126 |
 | Catalogue colouring | L76 | L125 |
 | Globe size and defaults: full screen, pin switch, plain opening, countdown first, answer-panel order, transport in full screen | L78–L82, L85 | L127–L131, L134 |
+| The flat map's own Layers and full screen; the realistic clouds dark at night | L86, L87 | L135, L136 |
+| POV without the orbit's path; the onboard camera | L88, L89 | L137, L138 |
+| AR on a desktop, the sky looked round with the mouse; a drawn sky with no camera's picture; its Moon, and no mask line; no mask ring on the radar | L90, L91, L92, L93 | L139, L140, L141, L142 |
 
 Rows L45–L61 and L66–L77 are marked as new features rather than regressions and point to the README section that documents each (CHANGES-FROM-LEGACY.md#L100-L126); L78–L85 are marked "new in the rebuild" without a README pointer (CHANGES-FROM-LEGACY.md#L127-L134).
 
@@ -90,7 +93,7 @@ Rows L45–L61 and L66–L77 are marked as new features rather than regressions 
 
 - **Budget accounting.** Many rows state how many gzipped bytes they added to the entry chunk and whether the first screen's JavaScript stayed under its ceiling, which makes the ledger the history of the [[lazy-chunks-and-entry-budget]] (e.g. CHANGES-FROM-LEGACY.md#L110-L119, CHANGES-FROM-LEGACY.md#L121).
 - **Parity guards.** Rows that change anything the golden capture or the ab3d scene reads say so, and new page elements are placed where those captures do not look (e.g. "no element in it has a class or id the golden capture reads", CHANGES-FROM-LEGACY.md#L107).
-- **Marked edits to ported code.** Rows name the `CHANGED (Lnn)` markers placed in ported files such as `orbit3d.ts`, `globetex.ts` and `arview.ts` (CHANGES-FROM-LEGACY.md#L100, CHANGES-FROM-LEGACY.md#L120-L128). See [[verbatim-ports]].
+- **Marked edits to ported code.** Rows name the `CHANGED (Lnn)` markers placed in ported files such as `orbit3d.ts`, `globetex.ts` and `arview.ts` (CHANGES-FROM-LEGACY.md#L100, CHANGES-FROM-LEGACY.md#L120-L128, CHANGES-FROM-LEGACY.md#L137-L138). See [[verbatim-ports]].
 - **Owner decisions.** Several rows record that a change, download or budget increase was made at the owner's request or with the owner's approval (CHANGES-FROM-LEGACY.md#L14, CHANGES-FROM-LEGACY.md#L97, CHANGES-FROM-LEGACY.md#L121, CHANGES-FROM-LEGACY.md#L129).
 - **Test-surface adjustments.** Rows note when the test-only surface had to gain a getter or set the old page's defaults so parity suites still compare like with like (CHANGES-FROM-LEGACY.md#L107-L108, CHANGES-FROM-LEGACY.md#L129). See [[test-facade]].
 

@@ -640,9 +640,15 @@ async function partB(browser, origin, dec) {
       r.got === 1 && /^sattrack-sky-bangkok-\d{8}T\d{6}Z\.png$/.test(r.name || '') && isPng(r.bytes) && r.spy.blobs.length === 1 && r.spy.blobs[0].type === 'image/png',
       r.name + ', ' + (r.bytes ? r.bytes.length : 0) + ' bytes, encoded as ' + JSON.stringify(r.spy.blobs.map(b => b.type)));
   const f = await drawingFacts(dec, r, W, Hh, q0.radar.box);
-  chk('...780 x 1688, on the dark ground #05090C: at most of ' + f.total + ' points of the screen the ground\'s colour, none the camera\'s, and the corners and sides are ground to the edge',
-      f.sz.w === W && f.sz.h === Hh && f.ground >= 0.8 * f.total && f.camera === 0 && f.corners.every(p => near3(p, GROUND, 3)),
-      f.sz.w + ' x ' + f.sz.h + ', ground ' + f.ground + '/' + f.total + ', camera-coloured ' + f.camera + ', corners ' + f.corners.map(hex).join(' '));
+  /* L91: with no camera's picture the view paints a drawn sky behind its lines (skypaint.ts) where it left the dark ground, and Snap takes
+     what the screen shows: so the picture is the drawn sky, none of it the camera's colour, and the bare ground's colour only where the drawn
+     sky is that dark itself (a Sun 16 degrees or more below the horizon, where the night's palette is within a few levels of it). */
+  const bd = q0.backdrop, deepNight = !!bd && bd.sunEl <= -16;
+  chk('...780 x 1688, on the drawn sky (L91): painted for the Sun ' + (bd ? n1(bd.sunEl) + '°' : '-') + ' up, at most 2 of ' + f.total + ' points of the screen near the camera\'s colour, and the bare ground\'s colour at few of them unless it is deep night',
+      /* a line's dark casing over the blue can land within 10 levels of the mock camera's colour at a point or two; that no frame of the camera
+         was drawn is the census's check, below */
+      f.sz.w === W && f.sz.h === Hh && !!bd && f.camera <= 2 && (deepNight || f.ground <= 0.2 * f.total),
+      f.sz.w + ' x ' + f.sz.h + ', ground ' + f.ground + '/' + f.total + ', camera-coloured ' + f.camera + ', corners ' + f.corners.map(hex).join(' ') + ', backdrop ' + JSON.stringify(bd));
   const pics = await page.evaluate(() => __ar.pictures.slice()), calls = await page.evaluate(() => __ar.calls.map(c => c.what));
   chk('THE CENSUS with no camera to draw: still empty after the snap (no drawImage(video), nothing read, no frame taken)', pics.length === 0, JSON.stringify(pics));
   const box = q0.radar.box, d0 = q0.radar.draw;
@@ -653,8 +659,9 @@ async function partB(browser, origin, dec) {
   chk('...the sky is still in it: the pass\'s gold outside the radar (marker, arc, ticks), and the radar with its gold pass and, at the plot\'s own point for where the phone points, the blue crosshair #3D8BFF',
       gold.n >= 30 && goldR.n >= 40 && blue.n >= 60 && dist2(blue, aimImg) <= 1.5,
       gold.n + ' gold pixels on the sky, ' + goldR.n + ' on the radar, ' + blue.n + ' blue centred ' + (blue.n ? n1(dist2(blue, aimImg)) : '-') + ' px from the point');
-  chk('...and the caption\'s band is the same three lines on the ground: light text in each third of the 142 px foot and none just above it, first row ' + (f.rows ? f.rows.first - (Hh - 142) : '-') + ' and last ' + (f.rows ? f.rows.last - (Hh - 142) : '-') + ' px into the band',
-      f.lines.every(n => n >= 60) && f.above === 0 && !!f.rows && f.rows.first >= Hh - 142 + 14 && f.rows.last <= Hh - 8, f.lines.join(', ') + ' light pixels per line; above: ' + f.above);
+  /* L91: just above the band is the drawn sky now, light by day, so "none just above it" holds only where that sky is dark */
+  chk('...and the caption\'s band is the same three lines: light text in each third of the 142 px foot (and none just above it where the drawn sky is dark), first row ' + (f.rows ? f.rows.first - (Hh - 142) : '-') + ' and last ' + (f.rows ? f.rows.last - (Hh - 142) : '-') + ' px into the band',
+      f.lines.every(n => n >= 60) && (!bd || bd.sunEl > -6 || f.above === 0) && !!f.rows && f.rows.first >= Hh - 142 + 14 && f.rows.last <= Hh - 8, f.lines.join(', ') + ' light pixels per line; above: ' + f.above);
   /* Not asserted, but said: the status line puts the camera's own message above Snap's, so with the camera declined the file is saved and the line
      keeps saying why there is no picture; no "Picture saved as" is shown. (The same goes for the answer to Use my location.) */
   if (!r.status.startsWith('Picture saved as ')) console.log('        note: with the camera declined the status line stays on the camera\'s message, not Snap\'s: ' + JSON.stringify(r.status.slice(0, 70)));
@@ -930,8 +937,12 @@ async function partE(browser, origin) {
       rows.every(x => x.state === 'failed' && x.disabled && !x.snapping && x.downloads === 0), rows.map(x => x.what + ': ' + x.state + ', disabled ' + x.disabled + ', downloads ' + x.downloads).join('; '));
   const pics2 = await page.evaluate(() => __ar.pictures.slice());
   chk('...and the census is still empty after them', pics2.length === 0 && st.dls.length === 0, JSON.stringify(pics2));
-  const sent = st.reqs.slice(r0).filter(r => !/^(blob|data):/.test(r.url));
-  chk('...and the page asked nobody for anything while it was used (no request after the view opened)', sent.length === 0, sent.length + ' requests' + (sent.length ? ': ' + sent.slice(0, 3).map(r => r.method + ' ' + r.url.slice(0, 60)).join(', ') : ''));
+  /* L91-L92: the drawn sky fetches the page's own code for the Moon and the stars (the `moon` and `sky-data` chunks) the first time it is
+     painted; a GET of one of the page's own assets from its own server carries nothing of the reader's, so it is not counted. Anything
+     else - another host, another method, another path - still is. */
+  const own = r => r.method === 'GET' && r.url.startsWith(origin + '/assets/') && /\.js(\?|$)/.test(r.url);
+  const sent = st.reqs.slice(r0).filter(r => !/^(blob|data):/.test(r.url) && !own(r));
+  chk('...and the page asked nobody for anything while it was used (no request after the view opened but for the page\'s own code, L91-L92)', sent.length === 0, sent.length + ' requests' + (sent.length ? ': ' + sent.slice(0, 3).map(r => r.method + ' ' + r.url.slice(0, 60)).join(', ') : ''));
   console.log('\n  page errors (E): ' + (st.errs.length ? st.errs.join(' | ') : 'none'));
   await st.ctx.close();
   return st.errs.length;

@@ -9,6 +9,11 @@
   import { tzAt, tzLabelAt } from '../../lib/places';
   import { globe } from './globe-state.svelte';
   import GlobeControls from './GlobeControls.svelte';
+  import kmutnbLogo from '../../assets/kmutnb-logo.webp?url';
+  import instedLogo from '../../assets/insted-logo.webp?url';
+
+  /** KNACKSAT-2's NORAD number: the one spacecraft the globe carries its makers' logos for */
+  const KNACKSAT2 = '67683';
 
   /* The 3D globe: the catalogue as points, the spacecraft's orbit and track, what it can see, the Earth turning under
      it, and the cameras. The scene is drawn by src/scene (the old orbit3d, moved as it was) onto the canvas here and writes
@@ -78,7 +83,7 @@
 <svelte:window onkeydown={e => { if (e.key === 'Escape') globe.cancelPick(); }} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="viewport" bind:this={host} onpointermove={() => globe.interact()} onpointerdown={() => globe.interact()} onwheel={() => globe.interact()}
+<div class="viewport" class:onboard={globe.mode === 'onboard'} bind:this={host} onpointermove={() => globe.interact()} onpointerdown={() => globe.interact()} onwheel={() => globe.interact()}
      onmousedown={e => { if (!(e.target as Element).closest('.pickconfirm')) globe.cancelPick(); }}>
   <canvas bind:this={canvas} id="globe" aria-label="Interactive 3D orbit view. The written analysis below contains the same data."></canvas>
   <div class="o3-layer">
@@ -132,6 +137,13 @@
       <button type="button" class="pcbtn" id="pccancel" onclick={() => globe.cancelPick()}>Cancel</button>
     </div>
   </div>
+  {#if app.current?.satnum === KNACKSAT2}
+    <!-- KNACKSAT-2's makers, bottom right, only while it is the spacecraft on screen -->
+    <div class="sponsor" id="o3sponsor">
+      <img src={kmutnbLogo} alt="KMUTNB, King Mongkut's University of Technology North Bangkok" />
+      <img class="mono-white" src={instedLogo} alt="INSTED, International Institute of Space Technology for Economic Development" />
+    </div>
+  {/if}
   {#if globe.status === 'unavailable'}
     <p class="o3-fallback" id="o3fallback" role="status">WebGL is not available here — the flat ground track plots the same orbit.</p>
   {/if}
@@ -212,6 +224,8 @@
   /* the close-up has a card of its own where the key and the hint were (L72); the card marks the box itself, so the entry carries
      nothing for it but these rules */
   .viewport:global(.closeup) .o3-key, .viewport:global(.closeup) .hint-drag { display: none; }
+  /* through the onboard camera (L89) the key's lines are not drawn and a drag turns nothing */
+  .viewport.onboard .o3-key, .viewport.onboard .hint-drag { display: none; }
   @media (max-width: 640px) { .o3-key { display: none; } }
 
   /* one line, cut short where the picture is narrow (the orbit planner's drawer leaves the globe 530 px): a second line would grow up into the key above it */
@@ -234,5 +248,15 @@
   .pcbtn.load { background: var(--contact); border-color: var(--contact); color: #fff; }
   @media (pointer: coarse) { .pcbtn { min-height: var(--tap); } }
 
+  /* KNACKSAT-2's makers, straight on the sky, above the drag hint and the timeline bar */
+  .sponsor {
+    position: absolute; right: var(--space-4); bottom: calc(34px + var(--tbar, 0px)); z-index: 1; display: flex; align-items: center; gap: 12px;
+    pointer-events: none;
+  }
+  .sponsor img { display: block; height: 30px; width: auto; }
+  /* INSTED's logo is one colour, black: drawn white so it reads on the dark sky */
+  .sponsor img.mono-white { filter: brightness(0) invert(1); }
+  /* a phone: the camera strip holds the foot of the globe, so the plate sits above it, smaller */
+  @media (max-width: 719px) { .sponsor { right: var(--space-3); bottom: calc(132px + var(--tbar, 0px)); gap: 8px; } .sponsor img { height: 20px; } }
   .o3-fallback { position: absolute; inset: auto var(--space-4) var(--space-4); margin: 0; padding: var(--space-3); border-radius: var(--r-2); background: rgba(10, 16, 20, .8); color: #CFE3EE; font-size: var(--fs-1); text-align: center; }
 </style>

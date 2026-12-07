@@ -19,12 +19,23 @@ export interface BuiltIn {
   spin?: { axis: Axis; degPerSec: number };
   /** the radius the camera frames, m, when the model's own bounding box would frame its antennas rather than the spacecraft */
   frame?: number;
+  /** its own camera (L89): where on the model it is, m, which of the model's axes it looks along and which is up in its picture, and
+   *  its field of view across the picture's width, degrees */
+  camera?: OnboardCamera;
 }
+
+export interface OnboardCamera { at: readonly [number, number, number]; look: Axis; up: Axis; fovDeg: number }
+/** A spacecraft with no camera of its own known here: one looking straight down, the forward end up, at KNACKSAT-2's lens. */
+export const NADIR_CAMERA: OnboardCamera = { at: [0, 0, 0], look: '-Y', up: '+Z', fovDeg: 17 };
 
 export const BUILT_IN: readonly BuiltIn[] = [
   /* KNACKSAT-2 has no attitude control to speak of; its reception sheet says "satellite is rotating". The rate is not published, so
      this is a slow two degrees a second about its long axis, enough to show all four faces. */
-  { id: 'knacksat2', sats: ['67683'], spin: { axis: '+Z', degPerSec: 2 }, frame: 0.21 },   // the body; its VHF dipole is 1.09 m across
+  /* its camera is the lens down the round opening in its marked plate (scripts/models/knacksat2.py CAMERA: 13.6 mm forward of the
+     middle and 14.4 mm toward +Y, the script's +Z, on the -X side, the plate's face 49.8 mm out), looking out of that side, the forward end up as the
+     plate reads; a 17-degree lens (the owner's figure) */
+  { id: 'knacksat2', sats: ['67683'], spin: { axis: '+Z', degPerSec: 2 }, frame: 0.21,   // the body; its VHF dipole is 1.09 m across
+    camera: { at: [-0.0498, 0.0144, 0.0136], look: '-X', up: '+Z', fovDeg: 17 } },
   { id: 'iss', sats: ['25544', '49044', '36086'] },              // ZARYA, NAUKA, POISK
   { id: 'css', sats: ['48274', '53239', '54216'] }               // TIANHE-1, WENTIAN, MENGTIAN
 ];

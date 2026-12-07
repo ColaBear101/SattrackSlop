@@ -4,7 +4,7 @@ title: "SGP4 propagation"
 tags: [orbital-mechanics, architecture, verification]
 sources: [readme-overview-and-assignment]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # SGP4 propagation
@@ -43,7 +43,7 @@ Because SGP4 moves the orbit in ways mean-element algebra misses, the page measu
 
 ## Decay
 
-A spacecraft SGP4 has down at the clock's instant is marked *decayed now* in the picker but still listed (README.md#L405-L408; see [[decayed-objects]]). The planner's exports refuse an orbit SGP4 takes under 120 km inside the window (README.md#L2499-L2500).
+A spacecraft SGP4 has down at the clock's instant is marked *decayed now* in the picker but still listed (README.md#L405-L408; see [[decayed-objects]]). The planner's exports refuse an orbit SGP4 takes under 120 km inside the window (README.md#L2543-L2544).
 
 ## Related
 

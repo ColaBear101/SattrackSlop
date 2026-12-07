@@ -19,7 +19,7 @@ import type { KeyItem } from './catcolour';
  * going, the camera modes, the trail, the layers, the pick-and-confirm, and giving the scene the analysis, the observer and
  * the clock. The stores are read here and pushed into the scene; the scene never reads a store. */
 
-export type CamMode = 'free' | 'sat' | 'site' | 'close' | 'pov';
+export type CamMode = 'free' | 'sat' | 'site' | 'close' | 'onboard' | 'pov';
 export type TrailKey = 'off' | '1800000' | 'orbit' | '21600000' | 'all';
 export interface SurfaceMode { key: string; label: string; note?: string }
 export interface LayerInfo { key: string; label: string }
@@ -132,7 +132,7 @@ class GlobeState {
         const c = app.catalogue[index];
         if (c) this.pick = { index, name: c.name, satnum: c.satnum, x, y };
       },
-      onFollow: () => this.syncMode(), onSite: () => this.syncMode(), onPov: () => this.syncMode(), onClose: () => this.syncMode(),
+      onFollow: () => this.syncMode(), onSite: () => this.syncMode(), onPov: () => this.syncMode(), onClose: () => this.syncMode(), onOnboard: () => this.syncMode(),
       onActivity: () => this.wake()
     });
     if (!g) { this.status = 'unavailable'; this.settle(false); return; }
@@ -223,14 +223,15 @@ class GlobeState {
     else if (m === 'site') o.setSite(true);
     else if (m === 'pov') o.setPov(true);
     else if (m === 'close') { o.setClose(true); this.closeup(); }
+    else if (m === 'onboard') { o.setOnboard(true); this.closeup(); }   // L89: its aim is the close-up chunk's
     else o.freeCam();
     this.syncMode();
   }
 
-  /** The camera has one mode with four flags; the scene keeps them exclusive, and the control says which. */
+  /** The camera has one mode with five flags (follow, site, POV, close-up, onboard); the scene keeps them exclusive, and the control says which. */
   syncMode(): void {
     const o = this.g?.orbit3d;
-    if (o) this.mode = o.close ? 'close' : o.pov ? 'pov' : o.site ? 'site' : o.follow ? 'sat' : 'free';
+    if (o) this.mode = o.close ? 'close' : o.onboard ? 'onboard' : o.pov ? 'pov' : o.site ? 'site' : o.follow ? 'sat' : 'free';
   }
 
   /* The close-up's chunk (L72): the craft, its pass and its card, fetched at the first press and kept; a failed fetch is tried again

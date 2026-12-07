@@ -11,7 +11,7 @@
   import { ar } from '../ar/session.svelte';
   import { view } from '../../state/view.svelte';
   import Icon from '../ui/Icon.svelte';
-  import { RAIL_HIDE, RAIL_SHOW } from '../../lib/text/view';
+  import { AR_DESK_LABEL, AR_DESK_TITLE, RAIL_HIDE, RAIL_SHOW } from '../../lib/text/view';
   import Globe from './Globe.svelte';
 
   /* The stage: the 3D globe, and the flat map of the ground track beside it as a tab. Both stay in the page, the one not
@@ -40,7 +40,7 @@
        offered, never on the tap, so the tap can ask for the camera and the motion sensors itself). It sits in the row of the stage's tabs,
        so it is there on the map as well, and where there is no WebGL. The node is always in the page, hidden where it is not offered. -->
   <!-- the old page's first screen said that the written analysis is below ("Below ↓ Elements ... Terms"): a link to it here, in the stage's own row -->
-  <a class="below" href="#report">Report ↓</a>
+  <a class="below" class:desk={ar.desk} href="#report">Report ↓</a>
   <div class="ar-slot">
     <!-- the answer panel folded away and back (L78): only where it sits beside the stage, 1100 px and wider -->
     <button type="button" class="railtoggle" aria-expanded={!view.railHidden} aria-controls="answer-body" aria-label={view.railHidden ? RAIL_SHOW : RAIL_HIDE}
@@ -50,8 +50,10 @@
     <!-- The radar on its own: the same sensors and the same plot as the AR view, with no camera asked for and no sky drawn over a picture. -->
     <Button id="radarbtn" size="sm" hidden={!ar.offered} aria-haspopup="dialog" aria-controls="arview" aria-label="Radar: where this phone points, with no camera"
             onclick={() => ar.openRadar()}>Radar</Button>
-    <Button id="arbtn" size="sm" hidden={!ar.offered} aria-haspopup="dialog" aria-controls="arview" aria-label="AR: the sky through the camera"
-            onclick={() => ar.open()}><abbr title="augmented reality: the sky drawn over this phone's camera, where it points">AR</abbr></Button>
+    <!-- on a desktop (L90) the same button opens the sky drawn on the screen, looked round with the mouse -->
+    <Button id="arbtn" size="sm" hidden={!ar.offered && !ar.desk} aria-haspopup="dialog" aria-controls="arview"
+            aria-label={ar.desk ? AR_DESK_LABEL : 'AR: the sky through the camera'}
+            onclick={() => (ar.desk ? ar.openDesk() : ar.open())}><abbr title={ar.desk ? AR_DESK_TITLE : "augmented reality: the sky drawn over this phone's camera, where it points"}>AR</abbr></Button>
   </div>
   <Tabs tabs={[{ id: 'globe', label: 'Globe' }, { id: 'map', label: 'Map' }]} value={prefs.tab} label="View"
         variant="pill" keepMounted onchange={id => prefs.setTab(id as StageTab)}>
@@ -94,6 +96,8 @@
   }
   .railtoggle:hover { background: var(--hover); color: var(--ink); }
   @media (min-width: 1100px) { .railtoggle { display: inline-flex; } }
+  /* a desktop's AR button (L90) sits beside the panel's toggle, and the link makes room for both */
+  @media (min-width: 1100px) { .below.desk { right: calc(var(--space-4) + 56px + 52px); } }
   .ar-slot :global(.btn[hidden]) { display: none; }
   /* wide: the stage sits between the bar and the transport, so the map is as large as leaves room for its legend
      and readouts (about 250 px of them, the tabs and the padding) without the stage having to scroll */

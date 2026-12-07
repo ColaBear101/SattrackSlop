@@ -583,7 +583,8 @@ async function structureChecks(page, size) {
     return { shown: L.shown(b), reach: !!h && (h === b || b.contains(h)), inRow: r.top >= tabs.top - 20 && r.bottom <= tabs.bottom + 20 && r.right <= stage.right + 0.5, right: Math.round(stage.right - r.right), w: Math.round(r.width), h: Math.round(r.height) };
   });
   if (size.touch) chk(5, size.id + ': the AR opener is offered on this touch screen, in the stage\'s row of tabs, and a tap on it lands on it', !!ar && ar.shown && ar.reach && ar.inRow, ar ? JSON.stringify(ar) : '#arbtn is not in the page');
-  else chk(5, size.id + ': there is no AR opener without a touch screen', !ar || !ar.shown, ar ? 'shown: ' + JSON.stringify(ar) : 'absent');
+  /* L90: without a touch screen the opener is the desktop's AR, the sky drawn on the screen and looked round with the mouse: in the same row, in reach */
+  else chk(5, size.id + ': the desktop\'s AR opener (L90) is offered without a touch screen, in the stage\'s row of tabs, and a click on it lands on it', !!ar && ar.shown && ar.reach && ar.inRow, ar ? JSON.stringify(ar) : '#arbtn is not in the page');
   // ---- skip links
   const sk = await page.evaluate(() => [...document.querySelectorAll('a.skip')].map(a => {
     a.focus();

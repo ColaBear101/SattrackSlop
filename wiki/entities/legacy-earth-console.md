@@ -6,7 +6,7 @@ aliases: ["the old page", "legacy", "pre-rewrite Earth console"]
 tags: [earth-console, verification, architecture]
 sources: [changes-from-legacy, claude-md-project-instructions]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # Legacy Earth console (the pre-rewrite page)
@@ -15,7 +15,7 @@ The **legacy Earth console** is the static satellite ground-track page that Satt
 
 ## Where it lives
 
-- It is kept in git at the tag `legacy-earth-console` and checked out next to the working tree with `git worktree add legacy legacy-earth-console`; a suite drives it when run with `GT_TARGET=legacy` (CLAUDE.md#L21). The ledger also points to the tag as the home of the old file (CHANGES-FROM-LEGACY.md#L99).
+- It is kept in git at the tag `legacy-earth-console` and checked out next to the working tree with `git worktree add legacy legacy-earth-console`; a suite drives it when run with `GT_TARGET=legacy` (CLAUDE.md#L22). The ledger also points to the tag as the home of the old file (CHANGES-FROM-LEGACY.md#L99).
 - The checked-out copy is the `legacy/` folder; the mutation suite for the reader's own orbits edits the text of `legacy/index.html` directly (CHANGES-FROM-LEGACY.md#L41).
 
 ## Role as the reference
@@ -32,7 +32,7 @@ These are characteristics recorded in the ledger as the baseline the rebuild dep
 - **Known defects.** A zero-padded NORAD id hid the downlinks of 20 low-numbered satellites (CHANGES-FROM-LEGACY.md#L12); its network timer stopped at the headers, so a stalled body could hang an element-set check (CHANGES-FROM-LEGACY.md#L19); the downlink controls could keep showing the previous spacecraft's options (CHANGES-FROM-LEGACY.md#L74).
 - **Models.** It carried four Sun models; the rebuild keeps the globe's own series for its light rather than unify them, to stay pixel-identical (CHANGES-FROM-LEGACY.md#L13).
 - **Interface.** Controls spread over seven overlays (CHANGES-FROM-LEGACY.md#L56); 15 type sizes with about 57 rules at 11 px (CHANGES-FROM-LEGACY.md#L60); the theme followed the system with no override (CHANGES-FROM-LEGACY.md#L59); the globe was on top and the map in the report (CHANGES-FROM-LEGACY.md#L75); it raised an "Outside the brief" notice while [[knacksat-2]] was on screen, since removed on the owner's instruction (CHANGES-FROM-LEGACY.md#L97).
-- **Globe defaults.** It opened with a 6 h trail and the catalogue, footprint and observer pin switched on; the rebuilt page opens plain, and the [[test-facade]] restores the old switches for parity suites (CHANGES-FROM-LEGACY.md#L129, CLAUDE.md#L17). It drew the catalogue in one colour, which remains the rebuilt default (CHANGES-FROM-LEGACY.md#L125).
+- **Globe defaults.** It opened with a 6 h trail and the catalogue, footprint and observer pin switched on; the rebuilt page opens plain, and the [[test-facade]] restores the old switches for parity suites (CHANGES-FROM-LEGACY.md#L131, CLAUDE.md#L17). It drew the catalogue in one colour, which remains the rebuilt default (CHANGES-FROM-LEGACY.md#L127).
 - **Absent features.** It had no AR radar and no Snap (CHANGES-FROM-LEGACY.md#L100, CHANGES-FROM-LEGACY.md#L46), and no lazy chunks, so the visitor-path suite has nothing to compare against (CHANGES-FROM-LEGACY.md#L43).
 - **A suite fault it carried.** The old `verify-ar` failed two checks on days when the window's highest pass peaked near the zenith; the ledger classes this as pre-existing, not caused by the rewrite, and fixed it in the suite (CHANGES-FROM-LEGACY.md#L35).
 

@@ -4,9 +4,9 @@ kind: tool
 title: "Verification harness (verification/)"
 aliases: ["verification/", "run.js", "harness.js"]
 tags: [verification, architecture]
-sources: [claude-md-project-instructions, changes-from-legacy]
+sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # Verification harness (`verification/`)
@@ -31,11 +31,11 @@ Outputs (`.build/`, `.logs/`, `screens/`, `.ab3d-out/`, `perf-last.json`, `last-
 
 ## The runner
 
-`verification/run.js` replaced `npm test`: it fails fast only on the numbers, then runs every other stage and prints one table, because the old `&&` chain hid every stage after the first failure (CHANGES-FROM-LEGACY.md#L34). `npm run test:fast` covers types, layers, unit tests and fast browser stages; `npm run test:all` runs every stage; single suites have their own scripts (CLAUDE.md#L21). Stages added over time include `refresh-api` (the refresh suite with the API up) (CHANGES-FROM-LEGACY.md#L38) and `visitor`, `ar-snap`, `realism`, `closeup`, `models` and `catcolour` (CHANGES-FROM-LEGACY.md#L43, CHANGES-FROM-LEGACY.md#L46-L50).
+`verification/run.js` replaced `npm test`: it fails fast only on the numbers, then runs every other stage and prints one table, because the old `&&` chain hid every stage after the first failure (CHANGES-FROM-LEGACY.md#L34). `npm run test:fast` covers types, layers, unit tests and fast browser stages; `npm run test:all` runs every stage; single suites have their own scripts (CLAUDE.md#L22). Stages added over time include `refresh-api` (the refresh suite with the API up) (CHANGES-FROM-LEGACY.md#L38) and `visitor`, `ar-snap`, `realism`, `closeup`, `models` and `catcolour` (CHANGES-FROM-LEGACY.md#L43, CHANGES-FROM-LEGACY.md#L46-L50).
 
 ## Driving either page
 
-- **Target selection.** `GT_TARGET=new|legacy` picks which page a suite drives (default `new`), and `GT_DIST=<folder>` picks the build folder (CLAUDE.md#L21). The old page is the [[legacy-earth-console]].
+- **Target selection.** `GT_TARGET=new|legacy` picks which page a suite drives (default `new`), and `GT_DIST=<folder>` picks the build folder (CLAUDE.md#L22). The old page is the [[legacy-earth-console]].
 - **Serving.** Suites open the page over http through `verification/lib/harness.js` rather than `file://`, and answer the old page's two cdnjs scripts from local copies whose sha512 matches the page's pins (CHANGES-FROM-LEGACY.md#L28).
 - **Helpers.** Harness helpers (`pick`, `pickExact`, `clickWindow`, `siteForm`, `setSite`, and for the picker `openPicker`, `typeInPicker`, `closePicker` and others) open a popover if it is shut and use it, and do nothing extra on the old page, so one suite file runs against both builds (CHANGES-FROM-LEGACY.md#L37, CHANGES-FROM-LEGACY.md#L41).
 - **Test surface.** The harness sets `window.__GT_TEST__`, which makes the rebuilt page install the [[test-facade]] and bring the planner and AR view up eagerly; only `verify-visitor` runs without it (CHANGES-FROM-LEGACY.md#L41, CHANGES-FROM-LEGACY.md#L43).
@@ -51,7 +51,11 @@ Outputs (`.build/`, `.logs/`, `screens/`, `.ab3d-out/`, `perf-last.json`, `last-
 
 ## Operating constraints
 
-Several stages are timing-sensitive (pov, ab3d, planner-ui, the AR suite and ar-snap), so no other browser should run during a full run, and a failure that passes alone counts as a load flake only after it has actually been run alone (CLAUDE.md#L25). Run times support this: `verify-ar-snap` took 53 s alone and 120 s in one run of the whole set (CHANGES-FROM-LEGACY.md#L46).
+Several stages are timing-sensitive (pov, ab3d, planner-ui, the AR suite and ar-snap), so no other browser should run during a full run, and a failure that passes alone counts as a load flake only after it has actually been run alone (CLAUDE.md#L26). Run times support this: `verify-ar-snap` took 53 s alone and 120 s in one run of the whole set (CHANGES-FROM-LEGACY.md#L46).
+
+## The mission planner's stages
+
+The [[mission-planner]] adds its own: the node suite `verify-mission.js` (patched conics against an Earth–Moon integration, measured envelope); the browser suite `verify-mission-ui.js` (stage `mission-ui`, run alone because a held handle's burn grows with the frames), which drives the page through `window.__mission`, installed only when `window.__MISSION_TEST__` is set; `verify-mission-layout.js` and `axe-mission.js` (stages `mission-layout`, `mission-axe`, alone); the gate `gate-mission`; and its mutants, `verification/fixtures/mutants-mission.json`, run by `npm run mutate:mission`, not in `test:all` (CLAUDE.md#L18). Its baked data each has a tool under `verification/tools/` and a record under `verification/fixtures/` that a Vitest file holds the shipped file to (CLAUDE.md#L18). `test:fast` and `test:all` build both pages (`npm run build:site`) (CLAUDE.md#L22).
 
 ## Related
 

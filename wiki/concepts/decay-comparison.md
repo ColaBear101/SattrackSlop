@@ -9,43 +9,43 @@ updated: 2026-12-07
 
 # Decay comparison panel
 
-The **decay comparison** is a panel under the Orbital decay chart, opened by **Compare with other spacecraft**, that plots the selected spacecraft and others the reader adds on one time axis: each one's mean-altitude history and its [[orbital-decay-forecast]] down to 120 km (README.md#L2085-L2088). The main decay chart and panel stay as they are. Its design is dominated by one constraint: histories come from [[celestrak]]'s slow per-object archive, so requests are fetched only on demand and rate-limited (README.md#L2138-L2145).
+The **decay comparison** is a panel under the Orbital decay chart, opened by **Compare with other spacecraft**, that plots the selected spacecraft and others the reader adds on one time axis: each one's mean-altitude history and its [[orbital-decay-forecast]] down to 120 km (README.md#L2116-L2119). The main decay chart and panel stay as they are. Its design is dominated by one constraint: histories come from [[celestrak]]'s slow per-object archive, so requests are fetched only on demand and rate-limited (README.md#L2169-L2176).
 
 ## Building the list
 
-- The opening button is a disclosure: reachable by Tab, toggled by Space or Enter, announcing its state; closing the panel keeps the list (README.md#L2087-L2089).
-- **Add spacecraft** opens the picker's own catalogue search (words in any order or a NORAD number; not the alternative names). Enter or a click adds the highlighted row and leaves the search open; duplicates are refused with a message (README.md#L2091-L2095).
-- **Add watched (10)** adds every watched spacecraft not yet listed. The list holds up to 50 (README.md#L2094-L2096).
+- The opening button is a disclosure: reachable by Tab, toggled by Space or Enter, announcing its state; closing the panel keeps the list (README.md#L2118-L2120).
+- **Add spacecraft** opens the picker's own catalogue search (words in any order or a NORAD number; not the alternative names). Enter or a click adds the highlighted row and leaves the search open; duplicates are refused with a message (README.md#L2122-L2126).
+- **Add watched (10)** adds every watched spacecraft not yet listed. The list holds up to 50 (README.md#L2125-L2127).
 
 ## The chart
 
-- Up to seven spacecraft are drawn in colour besides the selected one, which is drawn in the page's cyan as a heavier line on top; the rest are thin grey context lines. An eighth colour is refused with an instruction to turn one off first. Colours are stable: a freed colour goes to the next one turned on, so drawn lines never change colour (README.md#L2098-L2102).
-- Nothing above 2,000 km mean altitude is drawn, since drag does not matter there and such a line would flatten the rest; nor histories too short to fit. The row says which (README.md#L2102-L2104).
-- Auto framing fits the coloured lines: at least a year of past, or as much past as future, running to the latest re-entry drawn (README.md#L2104-L2106). With four or fewer coloured lines, each is labelled at its last element set unless labels would collide (README.md#L2107-L2108).
-- **Range** offers Auto, last 30 or 90 days, last year, or All. **Show** selects mean altitude, mean perigee or apogee altitude, decay rate (the section's 45-day measure), eccentricity, period, mean motion, inclination, or **RAAN offset** from the selected spacecraft (interpolated between its nearest element sets when they are at most ten days apart, wrapped to ±180°). Only mean altitude, period and mean motion carry the dashed forecast (README.md#L2112-L2120).
-- Histories cached before the page kept inclination and RAAN lack them; the row says so and nothing is refetched until the 12-hour cache expires (README.md#L2120-L2123).
-- Interaction: a pointer readout (date and each coloured value, highest first); drag or double-click to zoom on desktop; tap to pin, slide to move on a phone; a keyboard slider with plus and minus for zoom. Range and Show are per tab; zoom is not kept (README.md#L2108-L2130).
+- Up to seven spacecraft are drawn in colour besides the selected one, which is drawn in the page's cyan as a heavier line on top; the rest are thin grey context lines. An eighth colour is refused with an instruction to turn one off first. Colours are stable: a freed colour goes to the next one turned on, so drawn lines never change colour (README.md#L2129-L2133).
+- Nothing above 2,000 km mean altitude is drawn, since drag does not matter there and such a line would flatten the rest; nor histories too short to fit. The row says which (README.md#L2133-L2135).
+- Auto framing fits the coloured lines: at least a year of past, or as much past as future, running to the latest re-entry drawn (README.md#L2135-L2137). With four or fewer coloured lines, each is labelled at its last element set unless labels would collide (README.md#L2138-L2139).
+- **Range** offers Auto, last 30 or 90 days, last year, or All. **Show** selects mean altitude, mean perigee or apogee altitude, decay rate (the section's 45-day measure), eccentricity, period, mean motion, inclination, or **RAAN offset** from the selected spacecraft (interpolated between its nearest element sets when they are at most ten days apart, wrapped to ±180°). Only mean altitude, period and mean motion carry the dashed forecast (README.md#L2143-L2151).
+- Histories cached before the page kept inclination and RAAN lack them; the row says so and nothing is refetched until the 12-hour cache expires (README.md#L2151-L2154).
+- Interaction: a pointer readout (date and each coloured value, highest first); drag or double-click to zoom on desktop; tap to pin, slide to move on a phone; a keyboard slider with plus and minus for zoom. Range and Show are per tab; zoom is not kept (README.md#L2139-L2161).
 
 ## The table
 
-The list under the chart is the same data as a table, selected spacecraft first: re-entry date or verdict (the decay section's own words), mean altitude, decay rate and fetch status (*Queued*, *Fetching… 12 s*, *Not received* with *Try again*). Eight rows show; the rest fold (README.md#L2132-L2136).
+The list under the chart is the same data as a table, selected spacecraft first: re-entry date or verdict (the decay section's own words), mean altitude, decay rate and fetch status (*Queued*, *Fetching… 12 s*, *Not received* with *Try again*). Eight rows show; the rest fold (README.md#L2163-L2167).
 
 ## Request discipline
 
-- Histories are fetched only on request: adding a spacecraft, turning a colour on, or **Fetch 7 more** / **Fetch the rest**. No press starts more than seven requests, including the selected spacecraft's own if not yet estimated; a double-click counts as one press (README.md#L2138-L2145).
-- Requests go one at a time and, with the cache API answering, at least seven seconds apart (it allows ten a minute); anything cached in the last twelve hours draws at once (README.md#L2144-L2146).
-- The comparison and the main decay panel share one history source, so the panel's *Estimate* for a spacecraft already being fetched waits for the same request (README.md#L2146-L2149). A request cannot be cancelled; a removed spacecraft's history still fills the cache (README.md#L2149-L2151).
-- Before its first request of a run, expired cached histories are removed from browser storage so they do not crowd out the space shared with saved orbits and other settings (README.md#L2152-L2155).
+- Histories are fetched only on request: adding a spacecraft, turning a colour on, or **Fetch 7 more** / **Fetch the rest**. No press starts more than seven requests, including the selected spacecraft's own if not yet estimated; a double-click counts as one press (README.md#L2169-L2176).
+- Requests go one at a time and, with the cache API answering, at least seven seconds apart (it allows ten a minute); anything cached in the last twelve hours draws at once (README.md#L2175-L2177).
+- The comparison and the main decay panel share one history source, so the panel's *Estimate* for a spacecraft already being fetched waits for the same request (README.md#L2177-L2180). A request cannot be cancelled; a removed spacecraft's history still fills the cache (README.md#L2180-L2182).
+- Before its first request of a run, expired cached histories are removed from browser storage so they do not crowd out the space shared with saved orbits and other settings (README.md#L2183-L2186).
 
 ## Persistence and loading
 
-The list, which entries are coloured, and whether the panel is open are kept in `localStorage` under `gt.decaycmp`, written only on change; reading it back fetches nothing, and another tab follows list changes (README.md#L2160-L2162). The panel is its own lazy chunk (24.0 KB gzipped), loaded on first press or when the section comes into view with the panel left open; a failed chunk download asks for a reload (README.md#L2162-L2166). See [[lazy-chunks-and-entry-budget]].
+The list, which entries are coloured, and whether the panel is open are kept in `localStorage` under `gt.decaycmp`, written only on change; reading it back fetches nothing, and another tab follows list changes (README.md#L2191-L2193). The panel is its own lazy chunk (24.0 KB gzipped), loaded on first press or when the section comes into view with the panel left open; a failed chunk download asks for a reload (README.md#L2193-L2197). See [[lazy-chunks-and-entry-budget]].
 
-With a planned orbit from the [[orbit-planner]] selected, the panel is put away, because a planned orbit has no history and its forecast has no dates (README.md#L2157-L2158).
+With a planned orbit from the [[orbit-planner]] selected, the panel is put away, because a planned orbit has no history and its forecast has no dates (README.md#L2188-L2189).
 
 ## Checks
 
-`npm run decay-compare` drives the panel in a browser with CelesTrak faked per spacecraft, counting requests and concurrency: nothing fetched on a fresh visit, reload or planned orbit; one request per add; never two at once; at most seven per press; plus colours, readout, keyboard focus, failure, phone gestures, range/quantity/zoom, and the RAAN offset (about a minute) (README.md#L2168-L2175). `npm run layout` and `npm run axe` also cover the panel in several states (README.md#L2176-L2178).
+`npm run decay-compare` drives the panel in a browser with CelesTrak faked per spacecraft, counting requests and concurrency: nothing fetched on a fresh visit, reload or planned orbit; one request per add; never two at once; at most seven per press; plus colours, readout, keyboard focus, failure, phone gestures, range/quantity/zoom, and the RAAN offset (about a minute) (README.md#L2199-L2206). `npm run layout` and `npm run axe` also cover the panel in several states (README.md#L2207-L2209).
 
 ## Related
 

@@ -37,7 +37,8 @@ export const FORGET_KEYS = [
   'gt.decaycmp',                                           // state/decay-compare.svelte.ts: the decay comparison's list and whether it is open (L66)
   'gt.models',                                             // state/models.svelte.ts: the list of the reader's own 3D models (L73)
   'gt.catcolour',                                          // components/stage/globe-state.svelte.ts: how the catalogue's dots are coloured (L76), a display choice
-  'gt.attitude'                                            // state/attitude.svelte.ts: how the reader flies each model in the close-up (L77), a display choice
+  'gt.attitude',                                           // state/attitude.svelte.ts: how the reader flies each model in the close-up (L77), a display choice
+  'gt.realnote'                                            // components/stage/RealNote.svelte: the reader answered the note that suggests a lighter surface (L98)
 ] as const;
 
 /** The page's namespaces: a key that starts with one of these is the page's. */
@@ -121,15 +122,20 @@ export function forget(store: ForgetStore): { removed: string[]; left: string[] 
   return { removed: removed.filter(k => !left.includes(k)), left };
 }
 
-/** The address to open once it is forgotten: the same, without the two parameters that would bring some of it back. `site`
- *  carries the observer's position (the page puts it there itself), and `tab` is written straight into `gt.prefs` by the page
- *  that opens it. The spacecraft, the span and `?tle=embedded` stay. `search` is `location.search`, with or without its `?`. */
+/** The parameters the address loses when it is forgotten, since each would bring some of it back. `site` carries the observer's
+ *  position (the page puts it there itself), and `tab` is written straight into `gt.prefs` by the page that opens it; the globe's
+ *  view (L96: `layers`, `trail`, `cam`, `surface`, `colour`) is written there by the page from the reader's own choices, and a
+ *  linked surface or colouring would be the one just forgotten from `gt.surface` or `gt.catcolour`. */
+const DROPPED_AFTER_FORGET = new Set(['site', 'tab', 'layers', 'trail', 'cam', 'surface', 'colour']);
+
+/** The address to open once it is forgotten: the same, without the parameters that would bring some of it back
+ *  (DROPPED_AFTER_FORGET). The spacecraft, the span and `?tle=embedded` stay. `search` is `location.search`, with or without its `?`. */
 export function searchAfterForget(search: string): string {
   const kept = search.replace(/^\?/, '').split('&').filter(p => {
     if (!p) return false;
     let name = p.split('=')[0]!;
     try { name = decodeURIComponent(name.replace(/\+/g, ' ')); } catch { /* not encoded as we would: compared as it is */ }
-    return name !== 'site' && name !== 'tab';
+    return !DROPPED_AFTER_FORGET.has(name);
   });
   return kept.length ? '?' + kept.join('&') : '';
 }

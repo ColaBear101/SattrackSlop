@@ -8,18 +8,21 @@ import { EMPTY_PLOT, celestrakText, falling, makeTle, mirrorJson, plotPage } fro
 
 const T0 = Date.UTC(2026, 8, 13, 0, 0, 0);
 
-/* The shapes upstream URLs are allowed to have: a fixed host and path, one to five digits in the one place a number goes. */
+/* The shapes upstream URLs are allowed to have: a fixed host and path, one to six digits in the one place a number goes (six, and
+   the OMM's two, since L97; Space-Track's login has no number at all). */
 const ALLOWED_URL = [
-  /^https:\/\/celestrak\.org\/NORAD\/elements\/gp\.php\?CATNR=\d{1,5}&FORMAT=TLE$/,
-  /^https:\/\/tle\.ivanstanojevic\.me\/api\/tle\/\d{1,5}$/,
-  /^https:\/\/celestrak\.org\/NORAD\/elements\/graph-orbit-data\.php\?CATNR=\d{1,5}$/
+  /^https:\/\/celestrak\.org\/NORAD\/elements\/gp\.php\?CATNR=\d{1,6}&FORMAT=(TLE|JSON)$/,
+  /^https:\/\/tle\.ivanstanojevic\.me\/api\/tle\/\d{1,6}$/,
+  /^https:\/\/celestrak\.org\/NORAD\/elements\/graph-orbit-data\.php\?CATNR=\d{1,6}$/,
+  /^https:\/\/www\.space-track\.org\/ajaxauth\/login$/,
+  /^https:\/\/www\.space-track\.org\/basicspacedata\/query\/class\/gp\/NORAD_CAT_ID\/\d{1,6}\/format\/json$/
 ];
 const urlShapeOk = (u: string) => ALLOWED_URL.some(re => re.test(u));
 
 describe('bad numbers are refused before any upstream is asked', () => {
   /* [what, the id as it travels in the path, the status expected when it is not the usual 400] */
   const HOSTILE: Array<[string, string, number?]> = [
-    ['letters', 'abc'], ['six digits', '123456'], ['seven digits', '1234567'], ['a letter among digits', '12a45'],
+    ['letters', 'abc'], ['seven digits', '1234567'], ['an Alpha-5 number', 'A0000'], ['a letter among digits', '12a45'],
     ['a sign', '-1'], ['a plus', '%2B1'], ['an exponent', '1e3'], ['hex', '0x10'], ['a decimal', '1.5'],
     ['a path', '1%2F2'], ['a traversal', '..%2F..%2Fetc%2Fpasswd'],
     ['encoded dots (the URL parser folds them into /api/ itself, which is a 404)', '%2e%2e', 404],
@@ -69,11 +72,16 @@ describe('bad numbers are refused before any upstream is asked', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('accepts one to five digits, including zero-padded ones, and nothing else (the boundary both ways)', async () => {
+  it('accepts one to six digits, including zero-padded ones, and nothing else (the boundary both ways; six since L97)', async () => {
     const clock = fakeClock(T0);
-    const { get } = makeApp(scripted({ gp: id => text(celestrakText('X', makeTle(id, clock.now() - 3600_000))) }), {}, clock);
+    const { get, calls } = makeApp(scripted({ gp: id => text(celestrakText('X', makeTle(id, clock.now() - 3600_000))) }), {}, clock);
     for (const ok of ['0', '1', '25544', '99999', '00001', '01804', '00000']) expect((await get('/api/tle/' + ok)).status, ok).toBe(200);
-    for (const bad of ['100000', '000001', '']) expect((await get('/api/tle/' + bad)).status, JSON.stringify(bad)).toBe(400);
+    /* six digits reach upstream (a TLE cannot carry them in five columns, so this scripted CelesTrak has nothing usable: a 502, not a 400) */
+    const before = calls.length;
+    for (const six of ['100000', '000001', '339999']) expect((await get('/api/tle/' + six)).status, six).not.toBe(400);
+    expect(calls.length).toBeGreaterThan(before);
+    expect(calls.slice(before).map(c => new URL(c.url).searchParams.get('CATNR') ?? c.url.split('/').pop())).toContain('100000');
+    for (const bad of ['1000000', '0000001', '']) expect((await get('/api/tle/' + bad)).status, JSON.stringify(bad)).toBe(400);
   });
 });
 
@@ -89,21 +97,23 @@ describe('SSRF: the only variable in an upstream URL is one canonical number', (
       scripted({ gp: () => text('x', 500), mirror: () => text('x', 500) }),
       scripted({ history: () => html(plotPage(falling(T0, 0.0008, 2, 420, 359))) })
     ];
-    for (const h of handlers) {
-      const { get, calls } = makeApp(h, {}, clock);
-      for (const p of ['/api/tle/25544', '/api/tle/01804', '/api/tle/00007', '/api/history/25544', '/api/history/00042', '/api/tle/0'])
+    /* and each again with the OMM asked for first, from Space-Track too (L97) */
+    const omm = { OMM_FIRST: '1', SPACETRACK_USER: 'someone@example.com', SPACETRACK_PASS: 'secret', RATE_SPACETRACK_PER_MIN: '0', RATE_SPACETRACK_PER_HOUR: '0' };
+    for (const env of [{}, omm]) for (const h of handlers) {
+      const { get, calls } = makeApp(h, env, clock);
+      for (const p of ['/api/tle/25544', '/api/tle/01804', '/api/tle/00007', '/api/history/25544', '/api/history/00042', '/api/tle/0', '/api/tle/123456'])
         await get(p);
       seen.push(...calls.map(c => c.url));
     }
-    expect(seen.length).toBeGreaterThan(20);
+    expect(seen.length).toBeGreaterThan(40);
     expect(seen.filter(u => !urlShapeOk(u))).toEqual([]);
-    expect(new Set(seen.map(u => new URL(u).host))).toEqual(new Set(['celestrak.org', 'tle.ivanstanojevic.me']));
+    expect(new Set(seen.map(u => new URL(u).host))).toEqual(new Set(['celestrak.org', 'tle.ivanstanojevic.me', 'www.space-track.org']));
   });
 
   it('the control: a builder that pastes the raw id into the URL fails the same shape check', () => {
     const naive = (raw: string) => CELESTRAK_GP + '?CATNR=' + raw + '&FORMAT=TLE';
     expect(urlShapeOk(naive('25544'))).toBe(true);
-    for (const hostile of ['25544&FORMAT=json', '1/../../x', '25544#', '25544%0d%0a', '123456', '']) {
+    for (const hostile of ['25544&FORMAT=json', '1/../../x', '25544#', '25544%0d%0a', '1234567', '']) {
       expect(urlShapeOk(naive(hostile)), hostile).toBe(false);
     }
     expect(urlShapeOk(MIRROR + '../../admin')).toBe(false);
@@ -425,7 +435,8 @@ describe('createApi with no dependencies given', () => {
       const res = await app.handle(new Request('http://localhost/api/tle/25544'));
       const body = await res.json() as { status: string; at: number };
       expect(body.status).toBe('gone');
-      expect(seen).toEqual([CELESTRAK_GP + '?CATNR=25544&FORMAT=TLE']);
+      /* OMM_FIRST is on unless it is turned off (L97): CelesTrak's OMM is asked first, and its "No GP data found" is the answer */
+      expect(seen).toEqual([CELESTRAK_GP + '?CATNR=25544&FORMAT=JSON']);
       expect(Math.abs(body.at - Date.now())).toBeLessThan(5000);
     } finally {
       globalThis.fetch = real;

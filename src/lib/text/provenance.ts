@@ -16,10 +16,11 @@ import { b, br, link, plain, warn, type Inline } from './rich';
  *    { src, at, updated }            a newer set was taken from src
  *    { gone, at }                    the source no longer carries the object
  *    { src: null, older }            the source offered an older set, which is refused
- *    { dead, at, code, why }         a newer set that SGP4 cannot propagate in this window, refused */
+ *    { dead, at, code, why }         a newer set that SGP4 cannot propagate in this window, refused
+ *    { pasted, at }                  a set the reader pasted into the picker (L97), as a TLE or an OMM: not from any source */
 export interface Prov {
   pinned?: boolean; src?: string | null; at?: number; updated?: boolean; gone?: string; older?: string;
-  dead?: string; code?: number | null; why?: string;
+  dead?: string; code?: number | null; why?: string; pasted?: 'TLE' | 'OMM';
 }
 
 export type LiveState = 'custom' | 'checking' | 'snap' | 'live' | 'gone';
@@ -50,6 +51,9 @@ export function liveLine({ custom, prov, embedded, now }: LiveIn): [LiveState, I
   const seen: Inline = !tleLive.at ? ''
     : since < 45000 ? [' · checked ', b('just now')]
     : [' · checked ', b(ago(since)), ' ago'];
+  /* CHANGED (L97): a set the reader pasted is theirs, not a source's: said so, and not as checked */
+  if (tleLive.pasted) return ['snap', ['Pasted here as ', b(tleLive.pasted === 'OMM' ? 'an OMM' : 'a TLE'),
+    ' — not from any source; checked against one in three hours.']];
   if (tleLive.updated) return ['live', ['Updated live from ', b(tleLive.src!), seen, '.']];
   if (tleLive.src) return ['live', ['Confirmed current against ', b(tleLive.src), seen, '.']];
   if (tleLive.gone) return ['gone', [b(tleLive.gone), ' has no current elements for this object', seen, ' — it may have re-entered.']];

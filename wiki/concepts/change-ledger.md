@@ -4,7 +4,7 @@ title: "Change ledger"
 tags: [meta, verification]
 sources: [changes-from-legacy, claude-md-project-instructions]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # Change ledger
@@ -23,9 +23,9 @@ Each entry is one row of a Markdown table with a **Change** column (what differs
 |---|---|---|
 | `1`–`11` | Behaviour and data | row 1, the zero-padded NORAD id bug (CHANGES-FROM-LEGACY.md#L12) |
 | `A`–`K`, `M`–`X` | Verification | row M, prose parity (CHANGES-FROM-LEGACY.md#L39) |
-| `L1`–`L87` (with gaps) | Look and interface | row L80, the globe opens plain (CHANGES-FROM-LEGACY.md#L129) |
+| `L1`–`L101` (with gaps) | Look and interface | row L80, the globe opens plain (CHANGES-FROM-LEGACY.md#L131) |
 
-Other project documents refer to rows by these ids. The project instructions name the ledger's ranges as "rows L1-L61, L66-L68 and L71-L87 … and the numbered rows", with L62–L65 and L69–L70 on other branches (CLAUDE.md#L3). Code and the instructions also cite rows directly, e.g. the Moon ephemeris copy is "L75" and the realistic globe "L71" (CLAUDE.md#L11, CLAUDE.md#L16), and ported files carry `CHANGED (Lnn)` markers naming the row that justifies the edit (CHANGES-FROM-LEGACY.md#L120-L128; see [[verbatim-ports]]).
+Other project documents refer to rows by these ids. The project instructions name the ledger's ranges as "rows L1-L61 and L66-L101, L62-L65 being on other branches, and the numbered rows" (CLAUDE.md#L3); L69–L70, the [[mission-planner]]'s rows, joined the file when its branch was merged (34a23be). Code and the instructions also cite rows directly, e.g. the Moon ephemeris copy is "L75" and the realistic globe "L71" (CLAUDE.md#L11, CLAUDE.md#L16), and ported files carry `CHANGED (Lnn)` markers naming the row that justifies the edit (CHANGES-FROM-LEGACY.md#L122-L130, CHANGES-FROM-LEGACY.md#L139-L140; see [[verbatim-ports]]).
 
 ## Status vocabulary
 
@@ -34,12 +34,12 @@ The preamble defines **applied** (in the code now) and **planned** (decided, not
 - **declined**, with the milestone and reason — row 2 kept two Sun formulas so the scene stays pixel-identical (CHANGES-FROM-LEGACY.md#L13);
 - **superseded**, pointing at the replacing row — row 11 by L43 (CHANGES-FROM-LEGACY.md#L22);
 - **applied (accepted)** where a lead or owner accepted a trade-off (CHANGES-FROM-LEGACY.md#L82, CHANGES-FROM-LEGACY.md#L96);
-- **applied (new in the rebuild, not a regression; the README's "…")**, marking a new feature rather than a deviation and pointing to the README section that documents it (CHANGES-FROM-LEGACY.md#L100-L126);
+- **applied (new in the rebuild, not a regression; the README's "…")**, marking a new feature rather than a deviation and pointing to the README section that documents it (CHANGES-FROM-LEGACY.md#L100-L128);
 - qualifiers naming what is still missing, e.g. a permalink time parameter "not built" (CHANGES-FROM-LEGACY.md#L62).
 
 ## Same-commit discipline
 
-The project's working rules require that a difference from the old page goes into the ledger **in the same commit** as the code, that a new fact the page states goes into `src/lib/text`, and that a suite which asserted the old behaviour is changed in that commit with the reason (CLAUDE.md#L26). See [[project-working-rules]].
+The project's working rules require that a difference from the old page goes into the ledger **in the same commit** as the code, that a new fact the page states goes into `src/lib/text`, and that a suite which asserted the old behaviour is changed in that commit with the reason (CLAUDE.md#L27). See [[project-working-rules]].
 
 The verification rows show what that looks like for tests. Rows O and P list each expectation that "reads differently here" — for instance, visibility asked of the layout via `getClientRects` instead of an element's own `display`, because the rebuilt page hides wrappers — and state that none loosens a claim (CHANGES-FROM-LEGACY.md#L41, CHANGES-FROM-LEGACY.md#L42). Checks that cannot apply to the module build are "skipped, out loud" with their reason (CHANGES-FROM-LEGACY.md#L31-L32).
 
@@ -52,11 +52,11 @@ The ledger is prose; a few files enforce parts of it mechanically:
 
 ## What rows tend to record
 
-Beyond the change itself, rows routinely record the change's cost in entry-chunk bytes and whether the first-screen ceiling held ([[lazy-chunks-and-entry-budget]]), whether anything the golden or ab3d captures read was touched, which tests were added, and whether the owner requested or approved the change (CHANGES-FROM-LEGACY.md#L110-L121, CHANGES-FROM-LEGACY.md#L14). This makes the ledger also the project's design history.
+Beyond the change itself, rows routinely record the change's cost in entry-chunk bytes and whether the first-screen ceiling held ([[lazy-chunks-and-entry-budget]]), whether anything the golden or ab3d captures read was touched, which tests were added, and whether the owner requested or approved the change (CHANGES-FROM-LEGACY.md#L110-L123, CHANGES-FROM-LEGACY.md#L14). This makes the ledger also the project's design history.
 
 ## Caveats
 
-- Long rows accumulate edits over time and can contain statements later rows overtake; row Q still says the 90 KB entry budget is not asserted (CHANGES-FROM-LEGACY.md#L43), which later rows and CLAUDE.md contradict (CHANGES-FROM-LEGACY.md#L121, CLAUDE.md#L16).
+- Long rows accumulate edits over time and can contain statements later rows overtake; row Q still says the 90 KB entry budget is not asserted (CHANGES-FROM-LEGACY.md#L43), which later rows and CLAUDE.md contradict (CHANGES-FROM-LEGACY.md#L123, CLAUDE.md#L16).
 - Row ids are not file line numbers; see the citation note on [[changes-from-legacy]].
 
 ## Related

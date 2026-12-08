@@ -1,4 +1,5 @@
 import type * as SatelliteJs from 'satellite.js';
+import type { Omm } from '../../shared/omm';
 
 /* The shapes the verbatim numerical core hands around. The core itself is moved unchanged from the
    old page (see the headers of core/ and analysis/engine.ts), so these describe what it already does;
@@ -13,7 +14,8 @@ export interface Vec3 { x: number; y: number; z: number }
 export interface Site { lat: number; lon: number; altKm: number; name: string; tz: number; zone?: string | null }
 
 /** One catalogue record, exactly as parseCatalog reads it. Custom orbits extend it with their own fields. */
-export interface Tle { name: string; l1: string; l2: string; satnum: string }
+/** `omm` (L97): the set as the OMM it came as, which SGP4 is then run on; the two lines are written from it (shared/omm.ts). */
+export interface Tle { name: string; l1: string; l2: string; satnum: string; omm?: Omm }
 
 export interface LookAngles { azimuth: number; elevation: number; rangeSat: number }
 export interface Geodetic { latitude: number; longitude: number; height: number }

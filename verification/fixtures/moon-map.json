@@ -1,0 +1,231 @@
+{
+  "about": "The Moon the mission planner draws, as verification/tools/fetch-moon-map.js baked it. tests/mission/moon-map.test.ts holds the shipped file to this record.",
+  "product": "LROC Wide Angle Camera global morphology mosaic, 100 m per pixel (the LROC Team, Arizona State University)",
+  "credit": "NASA/GSFC/Arizona State University",
+  "licence": "public domain (archived in NASA PDS; USGS Astrogeology: \"please cite authors\")",
+  "source": {
+    "service": "NASA Moon Trek WMTS",
+    "layer": "LRO_WAC_Mosaic_Global_303ppd_v02",
+    "tileMatrixSet": "default028mm",
+    "level": 2,
+    "cols": 8,
+    "rows": 4,
+    "tile": 256,
+    "url": "https://trek.nasa.gov/tiles/Moon/EQ/LRO_WAC_Mosaic_Global_303ppd_v02/1.0.0/default/default028mm/{level}/{row}/{col}.jpg",
+    "grid": "equirectangular, top-left corner at longitude -180, latitude +90"
+  },
+  "fetched": "2026-10-27T17:49:08.231Z",
+  "downloaded": 1635098,
+  "tiles": [
+    {
+      "row": 0,
+      "col": 0,
+      "bytes": 57223,
+      "sha256": "40aa6dc42a3931fed71a2c43e75c2ce6e0c5c8d750d3b25e52f0dcfcb6655c9e"
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "bytes": 55670,
+      "sha256": "e8b84d1e5fed506de878dd475e8790f8b6ff11e8776981b8f4d6baac086fc73a"
+    },
+    {
+      "row": 0,
+      "col": 2,
+      "bytes": 51304,
+      "sha256": "6a98015007eb677d33c47a9219722055584fa38edfd20cc0bee61549c7da614a"
+    },
+    {
+      "row": 0,
+      "col": 3,
+      "bytes": 49950,
+      "sha256": "03f73596b3e3691100d459f8fa4fc639a6c101f5ea6f63f39fb43f013b1e4aa8"
+    },
+    {
+      "row": 0,
+      "col": 4,
+      "bytes": 50750,
+      "sha256": "ea1a3693e62cd860125e7af6fe6393f0bf0ceb7d5d65213871e0dacfe319e728"
+    },
+    {
+      "row": 0,
+      "col": 5,
+      "bytes": 56494,
+      "sha256": "eadaacfd895d91c69582355708715be54d254e3184035b40085d2a42eb127bc0"
+    },
+    {
+      "row": 0,
+      "col": 6,
+      "bytes": 57408,
+      "sha256": "9b5f277b17c641bc4131fbc3d2691e3097617a210f07cd50b3c063b8f8313173"
+    },
+    {
+      "row": 0,
+      "col": 7,
+      "bytes": 57044,
+      "sha256": "1f5f7ca940ed14561d3f1d6f2cbb36c8bc6c9c60175a5968724d3e6b50e2a6b7"
+    },
+    {
+      "row": 1,
+      "col": 0,
+      "bytes": 54562,
+      "sha256": "abd8d89ceb38157600aff6cf5766a181c413154831793d94f7a1f475f3f1b463"
+    },
+    {
+      "row": 1,
+      "col": 1,
+      "bytes": 51913,
+      "sha256": "574a20fd9fff65e35efdb795fe1eae08829a191e250bbb1ab2b1a7a6a6e1f6cd"
+    },
+    {
+      "row": 1,
+      "col": 2,
+      "bytes": 36670,
+      "sha256": "48ffd426998d8b28d8efda1286b7a2ece0d535fb2f9eb8b3983af9ba677f229d"
+    },
+    {
+      "row": 1,
+      "col": 3,
+      "bytes": 34142,
+      "sha256": "3af208663f741db7ba83d6fa25fe6b8c2167bec21d9f3e6255ca3c866bb38717"
+    },
+    {
+      "row": 1,
+      "col": 4,
+      "bytes": 40476,
+      "sha256": "a928533319b432d15a737e600d8f71727bde1eba95b14d65f174534880efbca8"
+    },
+    {
+      "row": 1,
+      "col": 5,
+      "bytes": 48910,
+      "sha256": "7bdcfa0d7ffc534a76ef180ea9474bb9782b1e98bdcad4c6398c74449f13c3db"
+    },
+    {
+      "row": 1,
+      "col": 6,
+      "bytes": 51224,
+      "sha256": "591b6f3407790659c165419a2fd2a2ad1e56d753eec8672ef3ee87c181d238bd"
+    },
+    {
+      "row": 1,
+      "col": 7,
+      "bytes": 53110,
+      "sha256": "c6f1f9b7a1fe919195c18979ddd9df50c2c86e6cf98877b8b0dbfb9bf60f6ee6"
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "bytes": 52002,
+      "sha256": "bd207f99414833868c5c5276f19231ecac2e65ee0f643d33a2387bcf342187c9"
+    },
+    {
+      "row": 2,
+      "col": 1,
+      "bytes": 51381,
+      "sha256": "68592f9a53af75e65e5697de97a09b593d2843a5c58d517f943f982e1db0df63"
+    },
+    {
+      "row": 2,
+      "col": 2,
+      "bytes": 44905,
+      "sha256": "bc94039dc3c3b1b4e772e70c17b10a73265d7e23aaf4a28bcafcb82f8fb70e66"
+    },
+    {
+      "row": 2,
+      "col": 3,
+      "bytes": 42508,
+      "sha256": "0c1408a1bb68aa0ac011949a41cc2c0a8405425ed3a55512030633c3015e78cc"
+    },
+    {
+      "row": 2,
+      "col": 4,
+      "bytes": 48634,
+      "sha256": "31723d0a94c2cb99469007d9835c14ba0f8ac0c35aa94b5e75b7c31efee7cb82"
+    },
+    {
+      "row": 2,
+      "col": 5,
+      "bytes": 48341,
+      "sha256": "00ab6402f54da7c9985db7796ee0613a34b69920d309d1466a3dab2ea889d2b0"
+    },
+    {
+      "row": 2,
+      "col": 6,
+      "bytes": 49310,
+      "sha256": "1ebb82dbc9edae9f3a55cc8caa4a0f530d089d1c77bab8adf7c18999c95bcee0"
+    },
+    {
+      "row": 2,
+      "col": 7,
+      "bytes": 51735,
+      "sha256": "10783a22045e84bed9910d66d78470c6e86d17f31cd5ddf30f5d6713754c16c7"
+    },
+    {
+      "row": 3,
+      "col": 0,
+      "bytes": 54269,
+      "sha256": "422a8ee9c656c183e9dbad96c8ed1d9b38972b673f0c96fe976547f3100fe4e2"
+    },
+    {
+      "row": 3,
+      "col": 1,
+      "bytes": 55671,
+      "sha256": "05f194d67871390b0f0fb7e47fbd57f28cab72c965752bce5ddaac5da1f0a78b"
+    },
+    {
+      "row": 3,
+      "col": 2,
+      "bytes": 54664,
+      "sha256": "725fd3efacf9628e8b5a72d0981c1859b4125dc6a13c0c517377425739d55fd5"
+    },
+    {
+      "row": 3,
+      "col": 3,
+      "bytes": 54998,
+      "sha256": "95d39c3ec1de3c3616b0babe856000de5418ab68702261633818ff50c1f8ebce"
+    },
+    {
+      "row": 3,
+      "col": 4,
+      "bytes": 55820,
+      "sha256": "fcc538601acd8e6bd65e8a2cc126420e4f975b900d47f38435872feadfbea5b8"
+    },
+    {
+      "row": 3,
+      "col": 5,
+      "bytes": 55155,
+      "sha256": "b740a62300329b4a40345eaf91ed073b841965c311e010f8576cf327ad02d0cd"
+    },
+    {
+      "row": 3,
+      "col": 6,
+      "bytes": 54204,
+      "sha256": "214fa40fc7e1432ba90f3450c7bcfbe8bfdc1050186bdc2d2495844c43f6618a"
+    },
+    {
+      "row": 3,
+      "col": 7,
+      "bytes": 54651,
+      "sha256": "20b80703aee8bcd9753b520c71cd62164c0f4cefdbef293c90b1a37a89d33b9e"
+    }
+  ],
+  "output": {
+    "file": "src/assets/mission/moon-lroc-wac-2048.jpg",
+    "width": 2048,
+    "height": 1024,
+    "quality": 0.86,
+    "encoder": "Chromium 153.0.8010.12, canvas.toDataURL",
+    "bytes": 745172,
+    "sha256": "9dff35329219acd44795dbea98b00398e36745dabcee0f86b359869eaa2f589c"
+  },
+  "orientation": {
+    "note": "mean brightness, Rec. 709 luma 0-255, latitudes within 60°",
+    "nearSide": 72.1,
+    "farSide": 88.9,
+    "nearNorth": 64.8,
+    "nearSouth": 79.3,
+    "nearWest": 67.7,
+    "nearEast": 76.5
+  }
+}

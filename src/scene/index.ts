@@ -14,6 +14,7 @@ import bmng8192 from '../assets/globe/bmng-8192.jpg?url';
    and one size). Shipped with the page like the Blue Marble, so the default globe asks nobody for anything. */
 import night2048 from '../assets/globe/citylights-2048.jpg?url';
 import { REAL_FAILED } from '../lib/text/realism';
+import { watchAfford, type Verdict } from './afford';
 
 /* The 3D globe: the scene (orbit3d), the sky layers it carries (orbitviz) and the photographic surfaces (globetex), wired
  * together the way the old page's boot3D() wired them. The three modules are the old files, moved with a wrapper and nothing
@@ -54,8 +55,14 @@ export interface GlobeInit {
   onPov?: (on: boolean) => void;
   /** the close-up (L72) turned on or off */
   onClose?: (on: boolean) => void;
+  /** the onboard camera (L89) turned on or off */
+  onOnboard?: (on: boolean) => void;
   /** called whenever something calls into the scene's API: whatever it changed is worth a frame (see Globe.orbit3d) */
   onActivity?: () => void;
+  /** the device does not look able to afford the Realistic surface (L98, scene/afford.ts): called at most once, with why */
+  onAfford?: (v: Verdict) => void;
+  /** ask the host to draw every frame for a moment (the Realistic surface's frames are timed so, L98) */
+  onHold?: () => void;
 }
 
 export interface Globe {
@@ -95,9 +102,14 @@ export function createGlobe(init: GlobeInit): Globe | null {
      cannot be had is the page's words; and a map it receives later wakes the frame policy like any other change to the picture. */
   /* The realistic look also draws the sky beyond the Earth (L75): it is handed the scene, the sky layers (whose own Sun, Moon and stars
      it hides while it is on), the page's clock and the star catalogue's chunk, which the sky layers have fetched already. */
+  /* L98: the look orbit3d is given is wrapped, so that its frames can be timed (scene/afford.ts); the watch is made once the renderer is */
+  let afford: ReturnType<typeof watchAfford> | null = null;
   g.loadLook = () => import('./realism').then(m => ({
     ...m,
-    makeLook: (h: Any) => m.makeLook({ ...h, scene: orbit3d.scene, viz, now: () => init.gt.now(), stars: () => skyData.then(d => d.STAR_DATA), closeUp: () => !!orbit3d.close })
+    makeLook: (h: Any) => {
+      const look = m.makeLook({ ...h, scene: orbit3d.scene, viz, now: () => init.gt.now(), stars: () => skyData.then(d => d.STAR_DATA), closeUp: () => !!orbit3d.close });
+      return afford ? afford.wrap(look) : look;
+    }
   }));
   g.lookFailed = REAL_FAILED;
   g.wake = wake;
@@ -109,9 +121,11 @@ export function createGlobe(init: GlobeInit): Globe | null {
   });
   const ok = orbit3d.init({
     canvas: init.canvas, gt: init.gt, satellite: init.satellite, body: init.body, mkTrack: init.mkTrack,
-    labels: init.labels, onPick: init.onPick, onFollow: init.onFollow, onSite: init.onSite, onPov: init.onPov, onClose: init.onClose
+    labels: init.labels, onPick: init.onPick, onFollow: init.onFollow, onSite: init.onSite, onPov: init.onPov, onClose: init.onClose, onOnboard: init.onOnboard
   });
   if (!ok) return null;
+  /* L98: whether this device can afford the Realistic surface, from what the browser says at once, and timed once the look is on */
+  afford = watchAfford(orbit3d.renderer, init.onHold ?? wake, v => init.onAfford?.(v));
 
   /* The sky layers share the scene and its camera, and are initialised after the renderer exists. The imagery is drawn by
      orbit3d, so if the sky module ever throws, the reader loses the star field and not the planet. */

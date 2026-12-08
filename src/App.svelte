@@ -89,15 +89,33 @@
     /* The stage keeps its gutters, so the narrowest drawer (901 px) leaves the globe 497 px, and the clock on its left meets the camera row on its
        right ("UTC" ran into "CAMERA"). The fifth camera (Close-up, L72) made the row 66 px longer, and the observer's button is as long as the
        observer's name (up to 24 letters). So, in the drawer: up to 1100 px the captions go, as they do on a phone (the buttons say what they
-       are), and the observer's button is at most 6em wide, its sides included (an ellipsis ends a longer name; GlobeControls holds it to 9em from 720 px up); up to
+       are), and the observer's button is at most 6em wide, its sides included (an ellipsis ends a longer name; GlobeControls holds it to 9em from 760 px up, 7em below); up to
        1000 px the camera buttons also draw in their sides, 8 px to 4, and give up the 44 px least width a touch screen gives them (they keep
-       its height), or Free and POV stay 44 px wide whatever their sides. Then the longest row clears the clock by 6 px at 901 ("Bangkok" by 22),
-       by about 70 at 1001 and at 1101 with its caption back, touch or not. */
-    @media (max-width: 1100px) {
+       its height), or Free and POV stay 44 px wide whatever their sides. Then the longest five-camera row cleared the clock by 6 px at 901 ("Bangkok" by 22),
+       by about 70 at 1001 and at 1101 with its caption back, touch or not. The sixth camera (Onboard, L89) took 64 px of that, and a
+       classic scrollbar, which takes up to 17 px of the page that a media query still counts, the rest: with the longest name the row met
+       the clock at 1001 and 1101 (measured with 15 px scrollbars, -2.6 and +0.9 px). So the captions now go up to 1124 px, and the
+       controls go under the clock up to 1024 px; past each the row clears it by 21 px or more (19 with 17 px scrollbars). */
+    @media (max-width: 1124px) {
       .app:global([data-planning]) .stage-zone :global(.seglabel) { display: none; }
       .app:global([data-planning]) .stage-zone :global(#lbl-camsite) { max-width: 6em; }
     }
     @media (max-width: 1000px) { .app:global([data-planning]) .stage-zone :global(.camseg .cam) { padding: 0 var(--space-1); min-width: 0; } }
+    /* the sixth camera (Onboard, L89) made the row 64 px longer again, more than it cleared the clock by up to 1024 px (a scrollbar
+       counted): there the controls go under the clock, clear of it with the two lines it adds in POV (the lens and the ground's resolution) */
+    @media (max-width: 1024px) { .app:global([data-planning]) .stage-zone :global(.controls) { top: calc(var(--space-3) + 104px); } }
+    /* ...where the key, which grows up from the globe's foot, met them in a window up to 800 px tall (the globe is 340 to 524 px there)
+       with Orbital elements or a colouring on: there it keeps only the rows of the layer that asked for it, the elements' five or else
+       the catalogue's colours, as a short screen's key does (Globe.svelte) */
+    @media (max-width: 1024px) and (max-height: 800px) {
+      .app:global([data-planning]) .stage-zone :global(.o3-key.kel-on > li:not(.kel)) { display: none; }
+      .app:global([data-planning]) .stage-zone :global(.o3-key:has(.kcc) > li:not(.kcc):not(.kel)) { display: none; }
+    }
+    /* a touch screen's taller buttons bring the Layers row down to 214 px, and in a window up to 640 px tall the elements' five rows
+       still reach under it where the globe is narrowest: there the key is not shown while they are drawn */
+    @media (max-width: 1024px) and (max-height: 640px) and (pointer: coarse) {
+      .app:global([data-planning]) .stage-zone :global(.o3-key.kel-on) { display: none; }
+    }
   }
   @media (min-width: 901px) and (max-height: 560px) {
     .app:global([data-planning]) .rail-zone { display: none; }

@@ -583,7 +583,8 @@ async function structureChecks(page, size) {
     return { shown: L.shown(b), reach: !!h && (h === b || b.contains(h)), inRow: r.top >= tabs.top - 20 && r.bottom <= tabs.bottom + 20 && r.right <= stage.right + 0.5, right: Math.round(stage.right - r.right), w: Math.round(r.width), h: Math.round(r.height) };
   });
   if (size.touch) chk(5, size.id + ': the AR opener is offered on this touch screen, in the stage\'s row of tabs, and a tap on it lands on it', !!ar && ar.shown && ar.reach && ar.inRow, ar ? JSON.stringify(ar) : '#arbtn is not in the page');
-  else chk(5, size.id + ': there is no AR opener without a touch screen', !ar || !ar.shown, ar ? 'shown: ' + JSON.stringify(ar) : 'absent');
+  /* L90: without a touch screen the opener is the desktop's AR, the sky drawn on the screen and looked round with the mouse: in the same row, in reach */
+  else chk(5, size.id + ': the desktop\'s AR opener (L90) is offered without a touch screen, in the stage\'s row of tabs, and a click on it lands on it', !!ar && ar.shown && ar.reach && ar.inRow, ar ? JSON.stringify(ar) : '#arbtn is not in the page');
   // ---- skip links
   const sk = await page.evaluate(() => [...document.querySelectorAll('a.skip')].map(a => {
     a.focus();
@@ -607,9 +608,10 @@ async function structureChecks(page, size) {
   chk(5, size.id + ': the report\'s navigation is sticky (stuck at the top of the screen after a jump) and the heading it jumps to is below it, not under it',
       !!jump && jump.pos === 'sticky' && jump.navTop === 0 && jump.headingTop >= jump.navBottom && jump.headingBottom <= jump.vh,
       jump ? 'nav ' + jump.navTop + '..' + jump.navBottom + ' px, #sec-life heading at ' + jump.headingTop + '..' + jump.headingBottom + ' px (section top ' + jump.secTop + ')' : 'no navigation');
-  const moon = h => h === 'moon-track.html' || h === 'moon.html';
-  chk(5, size.id + ': the Moon pages are linked from the report\'s navigation and from the footer',
-      !!m.nav && !!m.footer && ['moon-track.html', 'moon.html'].every(h => m.nav.links.includes(h) && m.footer.includes(h)), 'nav: ' + (m.nav ? m.nav.links.filter(moon).join(' ') : 'none') + '; footer: ' + (m.footer ? m.footer.filter(moon).join(' ') : 'none'));
+  /* the lunar track console, and the mission planner the Earth-Moon page was folded into (CHANGES-FROM-LEGACY.md, L70) */
+  const moon = h => h === 'moon-track.html' || h === 'mission.html';
+  chk(5, size.id + ': the lunar track console and the mission planner are linked from the report\'s navigation and from the footer',
+      !!m.nav && !!m.footer && ['moon-track.html', 'mission.html'].every(h => m.nav.links.includes(h) && m.footer.includes(h)), 'nav: ' + (m.nav ? m.nav.links.filter(moon).join(' ') : 'none') + '; footer: ' + (m.footer ? m.footer.filter(moon).join(' ') : 'none'));
   return m;
 }
 

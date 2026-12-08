@@ -29,11 +29,11 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
-  ANCHOR0, IDENTITY, lvlh, mulQuat, pointingOf, pose as poseOf, reanchor, sameAttitude, spinAngle, spinAxisOf, spinRate,
+  ANCHOR0, IDENTITY, axisVector, lvlh, mulQuat, pointingOf, pose as poseOf, reanchor, sameAttitude, spinAngle, spinAxisOf, spinRate,
   type Attitude, type PoseAt, type Quat, type SpinAnchor
 } from '../lib/models/attitude';
 import { dayBelow, sunlight } from '../lib/models/sunlight';
-import type { ModelId } from '../lib/models/registry';
+import type { ModelId, OnboardCamera } from '../lib/models/registry';
 import { AGX_CHUNK, CUSTOM_TONE_PLACEHOLDER, SUN_E } from './look-glsl';
 
 /** The models the page ships, by registry id: whatever src/assets/models holds at build time (a Tiangong file added later needs no
@@ -81,6 +81,12 @@ export interface Craft {
   /** the model shown flown as `a` from the instant last drawn with the turns made so far let go: straight from now, its spin starting
    *  again from there (the card's "Reset orientation"); call it before the setting is stored, so that setAttitude finds it flown */
   levelTurn(a: Attitude, id?: string): void;
+  /** The onboard camera (L89): the globe's camera put where the spacecraft's own camera is and turned as it is, at its lens. The craft
+   *  is turned as the close-up draws it: for the model on the craft, with the turn it has made (its spin's anchor, its hold among the
+   *  stars); for another, its setting (`reader`, or its own) from the clock's epoch, as the close-up would start it. Fixed among the
+   *  stars, either is held where the first frame aimed or drawn of it had it, and the close-up, shown that model next, holds it there. */
+  aimOnboard(cam: PerspectiveCamera, satPos: Vector3, satVel: Vector3 | null, sunDir: Vector3, simTime: Date, spec: OnboardCamera, own: Attitude,
+             reader: Attitude | null, id?: string): void;
   /** is the craft in the Earth's shadow, as of the last frame */
   readonly shadowed: boolean;
   dispose(): void;
@@ -212,10 +218,16 @@ export function makeCraft(o: { renderer: WebGLRenderer; wake?: () => void; lean?
 
   let shown: Shown | null = null, materials: Material[] = [], frameNext = true, last: CloseFrame | null = null, inShadow = false;
   const basis = new Matrix4(), qL = new Quaternion(), qInv = new Quaternion(), sunM = new Vector3(), axis = new Vector3();
+  /* the onboard camera's own, so its aim never disturbs the close-up's (L89) */
+  const oBasis = new Matrix4(), oBasis2 = new Matrix4(), oL = new Quaternion(), oInv = new Quaternion(), oPose = new Quaternion(), oMount = new Quaternion(), oSun = new Vector3();
   /* how the model flies (L77): the reader's attitude (null: its own), its spin's anchor, the stars' hold, the pointing as of the last
      frame, the instant last drawn, and the model all of it belongs to */
   let flown: Attitude | null = null, anchor: SpinAnchor = ANCHOR0, held: Quat | null = null, pointed: Quat = IDENTITY;
   let lastMs: number | null = null, shownId: string | undefined;
+  /* the onboard camera's hold among the stars for a model that is not on the craft (L89): taken at the first frame aimed, kept while that
+     model is aimed fixed among the stars, and handed to the close-up if it shows that model next; another model, or another setting, lets
+     it go */
+  let oHeld: Quat | null = null, oHeldId: string | undefined;
 
   /** From the instant last drawn: the spin carries on from where it was (a new pointing or face starts it again from there), and
    *  'stars' holds the model where that frame had it. */
@@ -239,6 +251,10 @@ export function makeCraft(o: { renderer: WebGLRenderer; wake?: () => void; lean?
         if (!sameAttitude(next, was)) fly(next, was);
       } else {
         shownId = m?.id; flown = m?.attitude ?? null; anchor = ANCHOR0; held = null; pointed = IDENTITY; lastMs = null;
+        /* the model the onboard camera has been holding among the stars (its id, fixed among the stars) is held where it was, so the
+           close-up shows it as the camera on it saw it; any other model lets that hold go */
+        if (m && m.id && m.id === oHeldId && (m.attitude ?? m.own).pointing === 'stars') held = oHeld;
+        else { oHeld = null; oHeldId = undefined; }
       }
       materials = [];
       if (m) {
@@ -275,6 +291,47 @@ export function makeCraft(o: { renderer: WebGLRenderer; wake?: () => void; lean?
       if (!shown || (id !== undefined && id !== shownId)) return;
       flown = null; anchor = ANCHOR0; held = null;
       o.wake?.();
+    },
+    aimOnboard(gcam, satPos, satVel, sunDir, simTime, spec, own, reader, id) {
+      const f = lvlh([satPos.x, satPos.y, satPos.z], satVel ? [satVel.x, satVel.y, satVel.z] : null);
+      oBasis.makeBasis(new Vector3(...f.left), new Vector3(...f.up), new Vector3(...f.forward));
+      oL.setFromRotationMatrix(oBasis);
+      oSun.copy(sunDir).applyQuaternion(oInv.copy(oL).invert()).normalize();
+      const ms = simTime.getTime(), frame: Quat = [oL.x, oL.y, oL.z, oL.w];
+      const mine = !!shown && !!id && id === shownId;
+      const fa = mine ? flown ?? shown!.own : reader ?? own, k = mine ? anchor : ANCHOR0;
+      /* the onboard camera's hold lasts while it aims one model fixed among the stars: aimed at another, or this one set any other way (its
+         own included), it lets the hold go, and the next frame aimed fixed among the stars takes it again from there */
+      if (!mine && (oHeldId !== id || fa.pointing !== 'stars')) { oHeld = null; oHeldId = undefined; }
+      if (k === ANCHOR0 && (!mine || held === null) && sameAttitude(fa, own)) {
+        /* as the close-up draws a model flying its own: the two lines it has always been drawn with */
+        const r = spinRate(own.spin);
+        if (r) { const v = spinAxisOf(r); oPose.setFromAxisAngle(axis.set(v[0], v[1], v[2]), spinAngle(Math.hypot(r[0], r[1], r[2]), ms)); }
+        else oPose.identity();
+      } else {
+        /* fixed among the stars, held where the first frame had it, as render() does: the model on the craft by its own hold (taken here
+           when the close-up has drawn none since it was shown), another by the onboard camera's, kept while it is aimed fixed among the
+           stars (the same instant, and so the same hold, render() would take for a model it has just put up) */
+        let h: Quat | null = null;
+        if (fa.pointing === 'stars') {
+          if (mine) h = held ??= mulQuat(frame, pointed);
+          else { if (!oHeld) { oHeld = frame; oHeldId = id; } h = oHeld; }
+        }
+        const at: PoseAt = { sun: [oSun.x, oSun.y, oSun.z], frame, held: h };
+        const q = poseOf(fa, at, ms, k);
+        oPose.set(q[0], q[1], q[2], q[3]);
+      }
+      /* the camera on the model: three's camera looks down its own -Z with +Y up, so its basis is (up x back, up, back), back the
+         look reversed */
+      const look = axisVector(spec.look), up = axisVector(spec.up);
+      const back = new Vector3(-look[0], -look[1], -look[2]), u = new Vector3(up[0], up[1], up[2]);
+      oMount.setFromRotationMatrix(oBasis2.makeBasis(new Vector3().crossVectors(u, back), u, back));
+      gcam.quaternion.copy(oL).multiply(oPose).multiply(oMount);
+      /* its place: the spacecraft's, the lens's few centimetres on the model in the scene's unit (one Earth radius) */
+      gcam.position.copy(satPos).add(new Vector3(...spec.at).applyQuaternion(oL.clone().multiply(oPose)).multiplyScalar(1 / 6378137));
+      /* its lens: the field of view across the picture's width, as the camera's vertical one */
+      const vfov = 2 * Math.atan(Math.tan(spec.fovDeg * Math.PI / 360) / Math.max(gcam.aspect || 1, 1e-6)) * 180 / Math.PI;
+      if (Math.abs(gcam.fov - vfov) > 1e-9) { gcam.fov = vfov; gcam.updateProjectionMatrix(); }
     },
     levelTurn(a, id) {
       if (!shown || (id !== undefined && id !== shownId)) return;
@@ -365,7 +422,7 @@ export function makeCraft(o: { renderer: WebGLRenderer; wake?: () => void; lean?
     },
     dispose() {
       if (shown) { pivot.remove(shown.object); shown.dispose(); shown = null; }
-      flown = null; held = null; lastMs = null;
+      flown = null; held = null; lastMs = null; oHeld = null; oHeldId = undefined;
       scene.environment?.dispose();
     }
   };

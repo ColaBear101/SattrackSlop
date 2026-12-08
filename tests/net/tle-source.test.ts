@@ -3,7 +3,7 @@ import { tleEpochMs, tleOk } from '../../shared/tle.js';
 import { fetchDirectTle } from '../../src/lib/net/direct';
 import { fetchLiveTle } from '../../src/lib/net/tle-source';
 import { BREAKER_MS } from '../../src/lib/net/breaker';
-import { celestrakText, makeTle, mirrorJson } from '../server/helpers/tle.js';
+import { celestrakText, makeTle, mirrorJson, tleToOmm } from '../server/helpers/tle.js';
 import { fakeClock, hang, html, text } from '../server/helpers/harness.js';
 import { API_BASE, makeWorld, memoryStore, realApi, spy, tleCtx, type ApiHandler } from './helpers';
 
@@ -11,13 +11,18 @@ const T0 = Date.UTC(2026, 8, 13, 0, 0, 0);
 const HOUR = 3_600_000;
 const TTL = 3 * HOUR;
 const GP = (id: string) => 'https://celestrak.org/NORAD/elements/gp.php?CATNR=' + id + '&FORMAT=tle';      // the page's own spelling
+/* CelesTrak's OMM, asked before the lines since L97 */
+const GP_OMM = (id: string) => 'https://celestrak.org/NORAD/elements/gp.php?CATNR=' + id + '&FORMAT=json';
+const isOmmUrl = (url: string) => url.endsWith('&FORMAT=json') || url.endsWith('&FORMAT=JSON');
 const MIRROR_URL = (id: string) => 'https://tle.ivanstanojevic.me/api/tle/' + id;
 const apiJson = (body: unknown, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'x-gt-api': '1' } });
 
-/** a CelesTrak and a mirror that both know every object, with an element set `age` old */
+/** a CelesTrak and a mirror that both know every object, with an element set `age` old; CelesTrak serves it as an OMM too */
 const world = (clock = fakeClock(T0), age = HOUR) => ({
-  gp: (id: string) => text(celestrakText('SAT', makeTle(id, clock.now() - age))),
+  gp: (id: string, _init?: RequestInit, url = '') => isOmmUrl(url)
+    ? new Response(JSON.stringify([tleToOmm('SAT', makeTle(id, clock.now() - age))]), { headers: { 'content-type': 'application/json' } })
+    : text(celestrakText('SAT', makeTle(id, clock.now() - age))),
   mirror: (id: string) => text(mirrorJson('SAT', makeTle(id, clock.now() - age), id))
 });
 
@@ -29,8 +34,8 @@ describe('fetchLiveTle - the guards, in order, each a refusal to ask anyone anyt
     expect(w.store.removes, 'no storage removal').toEqual([]);
   };
 
-  it('1. digits: anything that is not one to five digits is null, with nothing asked and nothing touched', async () => {
-    for (const n of ['O0001', 'O1', '25544x', '123456', ' 25544', '', null, undefined, '25544\n', '2554 4', '../1', '25544&x=1', {}, -1]) {
+  it('1. digits: anything that is not one to six digits is null, with nothing asked and nothing touched (six since L97)', async () => {
+    for (const n of ['O0001', 'O1', '25544x', '1234567', 'A0000', ' 25544', '', null, undefined, '25544\n', '2554 4', '../1', '25544&x=1', {}, -1]) {
       const w = makeWorld({ upstream: world() });
       expect(await fetchLiveTle(n, tleCtx(w)), JSON.stringify(n)).toBeNull();
       nothingHappened(w);
@@ -179,7 +184,7 @@ describe('fetchLiveTle - the tle:<n> cache', () => {
     for (const [what, store] of [['null', null], ['read fails', memoryStore({}, { failReads: true })], ['write fails', memoryStore({}, { failWrites: true })]] as const) {
       const w = makeWorld({ upstream: world(clock), clock });
       const got = await fetchLiveTle('25544', tleCtx(w, { storage: store }));
-      expect(got, what).toMatchObject({ src: 'CelesTrak' });
+      expect(got, what).toMatchObject({ src: 'CelesTrak (OMM)' });
     }
   });
 });
@@ -259,7 +264,7 @@ describe('fetchLiveTle - the API', () => {
     const w = makeWorld({ api: liar, upstream: world(clock), clock });
     const got = await fetchLiveTle('25544', tleCtx(w)) as { l1: string };
     expect(got.l1.substring(2, 7)).toBe('25544');
-    expect(w.directCalls()).toEqual([GP('25544')]);
+    expect(w.directCalls()).toEqual([GP_OMM('25544')]);
     expect(JSON.parse(w.store.data.get('tle:25544')!).l1).toBe(got.l1);   // what was stored is the checked one
   });
 });
@@ -286,9 +291,9 @@ describe('fetchLiveTle - when the API is not there, the page does what it always
       const clock = fakeClock(T0);
       const w = makeWorld({ api, upstream: world(clock), clock });
       const got = await fetchLiveTle('25544', tleCtx(w));
-      expect(got).toMatchObject({ src: 'CelesTrak' });
+      expect(got).toMatchObject({ src: 'CelesTrak (OMM)' });
       expect(w.apiCalls()).toHaveLength(1);
-      expect(w.directCalls()).toEqual([GP('25544')]);
+      expect(w.directCalls()).toEqual([GP_OMM('25544')]);
     });
   }
 
@@ -296,7 +301,7 @@ describe('fetchLiveTle - when the API is not there, the page does what it always
     const clock = fakeClock(T0);
     const w = makeWorld({ api: (_u, init) => hang(init), upstream: world(clock), clock, apiTimeoutMs: { tle: 30 } });
     const got = await fetchLiveTle('25544', tleCtx(w));
-    expect(got).toMatchObject({ src: 'CelesTrak' });
+    expect(got).toMatchObject({ src: 'CelesTrak (OMM)' });
     expect(w.apiCalls()[0]).toBe(API_BASE + '/api/tle/25544');
   });
 
@@ -315,7 +320,7 @@ describe('fetchLiveTle - when the API is not there, the page does what it always
     const clock = fakeClock(T0);
     const w = makeWorld({ upstream: { gp: () => text('No GP data found', 404), mirror: () => text('nope') }, clock });
     expect(await fetchLiveTle('25544', tleCtx(w))).toEqual({ src: 'CelesTrak', gone: true, at: T0 });
-    expect(w.directCalls()).toEqual([GP('25544')]);
+    expect(w.directCalls()).toEqual([GP_OMM('25544')]);           // the OMM's request says it as the lines' would
     expect(w.store.writes).toEqual([]);
   });
 
@@ -433,7 +438,7 @@ describe('the direct fetch - legacy fetchTLE, moved', () => {
     const clock = fakeClock(T0);
     const w = makeWorld({ upstream: { gp: () => text('x', 503), mirror: id => text(mirrorJson('SAT', makeTle(id, T0 - HOUR), id)) }, clock });
     const got = await fetchDirectTle('25544', ctx(w));
-    expect(w.calls.map(c => c.url)).toEqual([GP('25544'), MIRROR_URL('25544')]);
+    expect(w.calls.map(c => c.url)).toEqual([GP_OMM('25544'), GP('25544'), MIRROR_URL('25544')]);
     expect(w.calls[0]!.init!.cache).toBe('no-store');
     expect(w.calls[0]!.init!.signal).toBeInstanceOf(AbortSignal);
     expect(got).toMatchObject({ src: 'TLE API', at: T0 });
@@ -442,13 +447,16 @@ describe('the direct fetch - legacy fetchTLE, moved', () => {
   it('puts the number in the URL as it was given, zero padding and all (the page\'s catalogue spelling)', async () => {
     const w = makeWorld({ upstream: world() });
     await fetchDirectTle('01804', ctx(w));
-    expect(w.calls[0]!.url).toBe(GP('01804'));
+    expect(w.calls[0]!.url).toBe(GP_OMM('01804'));
   });
 
-  it('does not ask the mirror once CelesTrak has answered', async () => {
+  it('does not ask the mirror once CelesTrak has answered, nor for the lines once its OMM has', async () => {
     const w = makeWorld({ upstream: world() });
-    await fetchDirectTle('25544', ctx(w));
+    expect(await fetchDirectTle('25544', ctx(w))).toMatchObject({ src: 'CelesTrak (OMM)', omm: { NORAD_CAT_ID: 25544 } });
     expect(w.calls).toHaveLength(1);
+    const lines = makeWorld({ upstream: { gp: (id, _i, url) => isOmmUrl(url) ? text('x', 500) : text(celestrakText('SAT', makeTle(id, T0 - HOUR))), mirror: () => text('should not be asked') } });
+    expect(await fetchDirectTle('25544', ctx(lines))).toMatchObject({ src: 'CelesTrak' });
+    expect(lines.calls.map(c => c.url)).toEqual([GP_OMM('25544'), GP('25544')]);
   });
 
   it('reads "No GP data found" before the status, as a withdrawal, and never asks the mirror', async () => {
@@ -474,7 +482,7 @@ describe('the direct fetch - legacy fetchTLE, moved', () => {
     for (const lines of bad) {
       const w = makeWorld({ upstream: { gp: () => text('X\r\n' + lines.l1 + '\r\n' + lines.l2 + '\r\n'), mirror: () => text(mirrorJson('X', lines, 25544)) }, clock });
       expect(await fetchDirectTle('25544', ctx(w))).toBeNull();
-      expect(w.calls).toHaveLength(2);
+      expect(w.calls).toHaveLength(3);                              // CelesTrak's OMM (not JSON), its lines, the mirror
     }
   });
 

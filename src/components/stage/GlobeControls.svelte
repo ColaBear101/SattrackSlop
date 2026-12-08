@@ -5,7 +5,7 @@
   import Popover from '../ui/Popover.svelte';
   import Button from '../ui/Button.svelte';
   import Icon from '../ui/Icon.svelte';
-  import { CLOSE_LABEL, CLOSE_TITLE } from '../../lib/text/closeup';
+  import { CLOSE_LABEL, CLOSE_TITLE, ONBOARD_LABEL, ONBOARD_TITLE } from '../../lib/text/closeup';
   import { CATCOL_CHOICES, CATCOL_GROUP } from '../../lib/text/catcolour';
   import { FULL, FULL_EXIT, FULL_TITLE, SITE_LAYER } from '../../lib/text/view';
   import { view } from '../../state/view.svelte';
@@ -20,6 +20,7 @@
     { value: 'sat', label: 'Satellite' },
     { value: 'site', label: app.site.name, title: 'Hold the observer in the middle of the view', id: 'lbl-camsite' },
     { value: 'close', label: CLOSE_LABEL, title: CLOSE_TITLE },
+    { value: 'onboard', label: ONBOARD_LABEL, title: ONBOARD_TITLE },
     { value: 'pov', label: 'POV', title: 'point of view: ride the spacecraft, looking along its track' }
   ]);
   const trails = [
@@ -27,6 +28,9 @@
     { value: '21600000', label: '6 h' }, { value: 'all', label: '24 h' }
   ];
   let open = $state(false);
+  /* L98: the note that suggests a lighter surface, a chunk of its own fetched only when this device did not pass the test while Realistic is on */
+  let RealNote = $state.raw<typeof import('./RealNote.svelte').default | null>(null);
+  $effect(() => { if (globe.advice && globe.surface === 'real' && !RealNote) import('./RealNote.svelte').then(m => { RealNote = m.default; }, () => {}); });
 
   const ECI = /\bECI\b/;
   const ECI_TITLE = 'Earth-centred inertial: axes fixed against the stars, x towards the First Point of Aries';
@@ -87,6 +91,9 @@
       </div>
     </Popover>
   </div>
+  {#if RealNote && globe.advice && globe.surface === 'real'}
+    <RealNote reason={globe.advice.reason} n={globe.advice.n} onswitch={() => globe.setSurface('night')} />
+  {/if}
 </div>
 
 <style>
@@ -118,23 +125,35 @@
   .sub { display: flex; flex-direction: column; gap: 1px; padding-left: 22px; }
   abbr { text-decoration: underline dotted; text-underline-offset: 2px; }
   /* a phone: the controls are a strip along the bottom of the globe (the clock keeps the top), the camera row across the width and
-     the trail beside the Layers button; on a short screen the labels go, and the strip stays where it is */
+     Full screen and Layers under it (the trail was beside them until L80 put it in the Layers panel); on a short screen the labels go,
+     and the strip stays where it is */
   @media (max-width: 719px) {
     .controls { top: auto; bottom: calc(var(--space-2) + var(--tbar, 0px)); left: var(--space-2); right: var(--space-2); grid-template-columns: minmax(0, 1fr) auto; justify-items: stretch; }
     .camseg { grid-column: 1 / -1; }
     .row :global(.seg) { width: 100%; }
     .row :global(.seg button) { flex: 1 1 0; }
+    /* six cameras (L89) do not fit as six equal shares: each is as wide as its name, its sides drawn in, a finger's 44 px at least, and
+       the observer's name gives way with an ellipsis */
+    .camseg :global(.seg button) { flex: 1 1 auto; padding-inline: var(--space-1); white-space: nowrap; }
+    .camseg :global(#lbl-camsite) { flex-shrink: 9; }
     .layerseg { justify-self: end; }
     .seglabel { display: none; }
-    /* the full-screen button is its icon alone here, beside Layers, so the trail keeps its width; its words stay for a screen reader */
+    /* the full-screen button is its icon alone here, beside Layers (it gave the trail its width while the trail was beside them, before
+       L80); its words stay for a screen reader */
     .fslabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
-  /* the narrowest phones: five 44 px trail buttons and the Layers button are 3 px wider than the strip leaves them, so the strip takes the gutter back */
-  @media (max-width: 359px) { .controls { left: var(--space-1); right: var(--space-1); } }
+  /* the narrowest phones: the strip takes the gutter back (five 44 px trail buttons and the Layers button were 3 px wider than it left them,
+     while the trail was there, before L80); six cameras (L89) need all but 2 px of it, their sides drawn in to 2 px */
+  @media (max-width: 359px) {
+    .controls { left: 2px; right: 2px; }
+    .camseg :global(.seg button) { padding-inline: 2px; }
+  }
 
   @media (max-height: 520px) { .seglabel { display: none; } }
   /* a long place name must not push the POV button off the row on a narrow screen, nor the row onto the clock on a wider one (the observer's
-     name may be 24 letters long; with the planner's drawer open App.svelte holds it tighter still) */
+     name may be 24 letters long; with the planner's drawer open App.svelte holds it tighter still). Six cameras (L89) and a classic scrollbar
+     (up to 17 px of the page, which a media query still counts) put the longest row 8 px over the clock at 720 px: up to 759 px it is held to
+     7em, as on a phone, and clears the clock by 14 px or more (16 with 15 px scrollbars; 32 at 760 px with the 9em back). */
   :global(#lbl-camsite) { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  @media (max-width: 719px) { :global(#lbl-camsite) { max-width: 7em; } }
+  @media (max-width: 759px) { :global(#lbl-camsite) { max-width: 7em; } }
 </style>

@@ -194,6 +194,8 @@ function IN_PAGE() {
     return { surface: g('surface'), follow: g('follow'), site: g('site'), pov: g('pov'), earth: g('earth'), track: g('track'), rVector: g('rVector'),
              fov: g('fov'), trail: g('trail') === Infinity ? 'Infinity' : g('trail'), time: g('time'), layers, three: window.THREE && window.THREE.REVISION };
   };
+  /* the sky layers' anchors and labels, laid out now (the page does it once a frame, after the scene's own frame) */
+  const lay = () => { try { OrbitViz.setTime(new Date(Orbit3D.time)); } catch (e) {} };
   /* render and read in this one callback: the last of a few frames, so the page's own loop has run for this one already */
   const capture = frames => new Promise(res => {
     let k = 0;
@@ -211,7 +213,7 @@ function IN_PAGE() {
     };
     requestAnimationFrame(step);
   });
-  return { capture, state };
+  return { capture, state, lay };
 }
 
 /* ---- driving the page --------------------------------------------------------------------------------------- */
@@ -323,15 +325,16 @@ async function captureOne(browser, srv, id, errors, warns, fit) {
     /* renderer.info.memory counts everything ever uploaded, so WHICH frames were drawn on the way matters to it (a layer's labels are
        drawn once before the 30 Hz layout has placed them, or not, by the phase of the frame clock). The steps of a scenario therefore
        run with the loops suspended, the labels are laid out, and only then does the first frame draw; a surface is drawn for a few
-       frames before the next replaces it. */
+       frames before the next replaces it. The steps and the first layout are ONE evaluate: the rebuilt page's frame policy lifts the
+       suspension at the steps' first call (any call into Orbit3D or OrbitViz wakes the scene), and under the fixed clock each
+       animation-frame callback is a task of its own, the scene's (which draws) before the sky's (which lays out). With the layout an
+       evaluate later, a frame came first whenever the round trip was slow, as in a full run: `elements` then drew vt and vn, their
+       heads and five labels that the layout hides, once (geometries 64 -> 68, textures 22 -> 27, the picture the same). */
     for (const key of sc.surface || []) { await setSurface(page, key); await frames(page, 6); }
     if (sc.js) {
       await page.evaluate(() => { window.__sus = typeof Orbit3D.suspend === 'function'; if (window.__sus) Orbit3D.suspend(true); });
-      await page.evaluate(sc.js.join('; '));
-      await page.evaluate(() => new Promise(res => {
-        const lay = () => { try { OrbitViz.setTime(new Date(Orbit3D.time)); } catch (e) {} };
-        lay(); setTimeout(() => { lay(); if (window.__sus) Orbit3D.suspend(false); res(); }, 60);
-      }));
+      await page.evaluate(sc.js.join('; ') + '; window.__ab.lay()');
+      await page.evaluate(() => new Promise(res => setTimeout(() => { window.__ab.lay(); if (window.__sus) Orbit3D.suspend(false); res(); }, 60)));
     }
     if (sc.drag) {                                      // a press on the globe, twelve moves, a release
       await page.evaluate(d => {

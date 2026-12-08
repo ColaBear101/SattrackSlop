@@ -1,6 +1,7 @@
 import { SvelteMap } from 'svelte/reactivity';
 import type { CatalogueEntry } from '../lib/catalogue/parse';
-import { isNewerSet } from '../../shared/tle';
+import { isNewerSet, tleEpochMs } from '../../shared/tle';
+import type { Omm } from '../../shared/omm';
 import { isCustom } from '../lib/planner/custom';
 import { fetchLiveTle } from '../lib/net/tle-source';
 import type { Prov } from '../lib/text/provenance';
@@ -28,7 +29,8 @@ import { tleCtx } from './net';
 export const TLE_TTL = 3 * 3600 * 1000;     // don't ask a source twice inside three hours
 export const TLE_RETRY = 5 * 60 * 1000;     // after a failure, wait this long before retry
 
-export interface LiveSet { l1: string; l2: string; src: string; at: number }
+/** `omm` (L97): the set as the OMM it came as; SGP4 is run on it, and the lines are written from it. */
+export interface LiveSet { l1: string; l2: string; src: string; at: number; omm?: Omm }
 
 /** What the refresh needs of the page, handed over once it exists (so this file imports nothing from it). */
 export interface LiveHost {
@@ -55,13 +57,23 @@ class Live {
   effective(e: CatalogueEntry): CatalogueEntry {
     if (isCustom(e)) return e;                  // an orbit of the reader's own is never swapped for a set taken from the network
     const s = this.sets.get(e.satnum);
-    return s ? { ...e, l1: s.l1, l2: s.l2 } : e;
+    if (!s) return e;
+    /* CHANGED (L97): the set's OMM goes with its lines, and an OMM the entry had is not kept under lines that are not its own */
+    const { omm: _held, ...rest } = e;
+    return s.omm ? { ...rest, l1: s.l1, l2: s.l2, omm: s.omm } : { ...rest, l1: s.l1, l2: s.l2 };
   }
 
   provOf(satnum: string | undefined): Prov | null { return satnum ? this.prov.get(satnum) ?? null : null; }
   nextOf(satnum: string): number | undefined { return this.next.get(satnum); }
   /** Make a check due now (a test, or a "check again" button). */
   makeDue(satnum: string): void { this.next.set(satnum, 0); }
+  /** A set the reader brought in from the picker (L97, state/addset.ts): `set` taken as the one to analyse (null: the entry's own),
+   *  what it is recorded as, and the next check three hours on, as after any set taken. */
+  take(satnum: string, set: LiveSet | null, prov: Prov, at: number): void {
+    if (set) this.sets.set(satnum, set); else this.sets.delete(satnum);
+    this.prov.set(satnum, prov);
+    this.next.set(satnum, at + TLE_TTL);
+  }
 
   /** Check the entry on screen for a newer element set, if one is due. Fire and forget: every outcome is recorded on
    *  the entry it belongs to, so coming back to it shows its own result; only the painting waits. */
@@ -99,7 +111,11 @@ class Live {
        copy goes stale, so the re-check reaches the network instead of being answered from the cache it is trying
        to refresh. */
     const shown = host.onScreen()?.satnum === key ? host.onScreen()! : this.effective(entry);
-    if (got.l1 === shown.l1 && got.l2 === shown.l2) {
+    /* CHANGED (L97): the same set, whatever its spelling. An OMM's lines are written from it, and sources spell a zero their own way
+       (" 00000-0", " 00000+0"), so a set that came as an OMM is the one on screen when their epochs are the same instant. */
+    const same = (got.l1 === shown.l1 && got.l2 === shown.l2) || (!!got.omm && tleEpochMs(got.l1) === tleEpochMs(shown.l1));
+    if (same) {
+      /* the same elements at the same instant, as an OMM or as lines: nothing to take, whichever form is on screen */
       this.prov.set(key, { src: got.src, at: got.at });        // snapshot was already current
       this.next.set(key, got.at + TLE_TTL);
       return;
@@ -119,7 +135,7 @@ class Live {
     if (!here) { this.next.set(key, 0); return; }
 
     const held = this.sets.get(key);
-    this.sets.set(key, { l1: got.l1, l2: got.l2, src: got.src, at: got.at });
+    this.sets.set(key, got.omm ? { l1: got.l1, l2: got.l2, src: got.src, at: got.at, omm: got.omm } : { l1: got.l1, l2: got.l2, src: got.src, at: got.at });
     this.next.set(key, got.at + TLE_TTL);
     this.prov.set(key, { src: got.src, at: got.at, updated: true });
 

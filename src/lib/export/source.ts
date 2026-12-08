@@ -36,6 +36,8 @@ export function tleSourceText({ custom, prov: pv, embedded, l1, l2, cached }: So
     : pv.dead ? '; ' + pv.dead + ' has a newer set SGP4 cannot propagate ' + at(pv.at) : '';
   if (embedded)
     return 'embedded' + (pv && pv.src ? ', confirmed current by ' + pv.src + ' ' + at(pv.at) : '') + said;
+  /* CHANGED (L97): a set pasted into the picker came from the reader, not from a source */
+  if (pv && pv.pasted) return 'pasted by the reader as ' + (pv.pasted === 'OMM' ? 'an OMM' : 'a TLE') + ' ' + at(pv.at) + '; not checked against a source';
   if (pv && pv.src) return pv.src + ', fetched ' + at(pv.at);
   const c = cached;
   if (c && c.l1 === l1 && c.l2 === l2 && c.src) return c.src + ', fetched ' + at(c.at) + said;

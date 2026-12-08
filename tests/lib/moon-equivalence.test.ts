@@ -7,15 +7,16 @@ import { Lunar, moonOrientation, moonState } from '../../src/lib/core/moon';
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const read = (f: string) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-/* The Moon pages load public/moon/lunar.js and public/core/body.js as classic scripts, frozen byte for byte
-   (tests/moon/moon-assets.test.ts), and the realistic globe runs a copy of their Moon, src/lib/core/moon.ts (CHANGES-FROM-LEGACY.md,
+/* The Moon pages loaded public/moon/lunar.js and public/core/body.js as classic scripts, frozen byte for byte
+   (tests/moon/moon-assets.test.ts; lunar.js is kept as it was in verification/reference/lunar.js since the Earth–Moon page was
+   folded into the mission planner, L70), and the realistic globe runs a copy of their Moon, src/lib/core/moon.ts (CHANGES-FROM-LEGACY.md,
    L75). Two copies of one idea drift, so this test is permanent, as core-equivalence.test.ts is for the Earth's half of body.js: it
    runs the classic files in a bare vm context, as a browser would load them, beside the port, and demands the same bits from every
    function the port carries, and the same lines. The sandbox is handed this realm's Date, so that lunar.js's `date instanceof Date`
    takes the path a page's own Date takes. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const classic: any = vm.createContext({ Date });
-vm.runInContext(read('public/moon/lunar.js'), classic, { filename: 'lunar.js' });
+vm.runInContext(read('verification/reference/lunar.js'), classic, { filename: 'lunar.js' });
 vm.runInContext(read('public/core/body.js'), classic, { filename: 'body.js' });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const cLunar: any = classic.Lunar, cMoon: any = classic.Body.Moon();
@@ -47,7 +48,7 @@ INSTANTS.push(T1990, T2050, Date.UTC(2000, 0, 1, 12), Date.UTC(2026, 0, 1), Date
 /* What lunar.js's lines 438-618 define (moonApparent and the Lagrange points), which the port does not carry. */
 const NOT_CARRIED = ['lagrange', 'moonApparent', 'moonState', 'collinear', 'gradOmega', 'fAxis', 'dfAxis', 'solveAxis'];
 
-describe('the Moon: classic public/moon/lunar.js and public/core/body.js vs the port in src/lib/core/moon.ts', () => {
+describe('the Moon: classic lunar.js (verification/reference) and public/core/body.js vs the port in src/lib/core/moon.ts', () => {
   it('carries every member lunar.js exports up to the end of moon(), in its order, with the same constants', () => {
     expect(Object.keys(port)).toEqual(Object.keys(cLunar).filter(k => !NOT_CARRIED.includes(k)));
     for (const k of Object.keys(port)) {
@@ -120,7 +121,7 @@ describe('the Moon: classic public/moon/lunar.js and public/core/body.js vs the 
      the port needs goes at a line marked CHANGED, outside these blocks, or splits one of them here, with the reason. */
   it('is the classic text: lunar.js lines 1-36 and 39-436, then body.js lines 30 and 117-161, unchanged and in order', () => {
     const text = read('src/lib/core/moon.ts').replace(/\r\n/g, '\n');
-    const L = read('public/moon/lunar.js').replace(/\r\n/g, '\n').split('\n');
+    const L = read('verification/reference/lunar.js').replace(/\r\n/g, '\n').split('\n');
     const B = read('public/core/body.js').replace(/\r\n/g, '\n').split('\n');
     expect(L[36]).toBe('(function(global){');
     expect(L[37]).toBe("'use strict';");

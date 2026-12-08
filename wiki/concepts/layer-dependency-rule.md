@@ -2,9 +2,9 @@
 type: concept
 title: "Layer dependency rule (lib <- state <- components)"
 tags: [architecture]
-sources: [claude-md-project-instructions, changes-from-legacy]
+sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # Layer dependency rule (`lib <- state <- components`)
@@ -23,13 +23,13 @@ The server side is separate: `server/` and `shared/` hold the Elysia cache API, 
 
 ## What purity buys
 
-Because `src/lib` has no DOM or globals, the same computation runs in the page, in Node-based tools and in Vitest unit tests (CLAUDE.md#L11). That is what lets the [[regression-gate]] check the bundled library on its own, and lets unit tests pin library behaviour that browser suites would otherwise have to reach through the [[test-facade]]. The ledger shows the pattern in individual features: the realistic sky's exposure is "worked out each frame by `src/lib/models/exposure.ts` (pure)" (CHANGES-FROM-LEGACY.md#L132), and the advisor's substantive invariants are stated as no DOM, no clock and no storage (CHANGES-FROM-LEGACY.md#L32).
+Because `src/lib` has no DOM or globals, the same computation runs in the page, in Node-based tools and in Vitest unit tests (CLAUDE.md#L11). That is what lets the [[regression-gate]] check the bundled library on its own, and lets unit tests pin library behaviour that browser suites would otherwise have to reach through the [[test-facade]]. The ledger shows the pattern in individual features: the realistic sky's exposure is "worked out each frame by `src/lib/models/exposure.ts` (pure)" (CHANGES-FROM-LEGACY.md#L134), and the advisor's substantive invariants are stated as no DOM, no clock and no storage (CHANGES-FROM-LEGACY.md#L32).
 
 One caveat on portability: the gate's library check runs the bundle in a blank Chromium page rather than Node, because the same bundle in Node 23.5 differed in 364 values by up to 1e-14 (CHANGES-FROM-LEGACY.md#L30). Purity makes the code runnable anywhere; it does not make results bit-identical across JavaScript engines.
 
 ## Words as data
 
-`src/lib/text` holds "every sentence the page says, as data" (CLAUDE.md#L11), and a working rule requires that a new fact the page states goes there (CLAUDE.md#L26). Keeping the page's words in the pure layer puts them where the prose-parity capture and unit tests can reach them; see [[project-working-rules]].
+`src/lib/text` holds "every sentence the page says, as data" (CLAUDE.md#L11), and a working rule requires that a new fact the page states goes there (CLAUDE.md#L27). Keeping the page's words in the pure layer puts them where the prose-parity capture and unit tests can reach them; see [[project-working-rules]].
 
 ## A related but distinct rule: lazy chunks and the entry
 
@@ -37,8 +37,12 @@ A second import constraint concerns bundling rather than layering: a lazy chunk 
 
 ## Gaps
 
-- The ledger does not mention `check:deps`, so nothing in the ledger corroborates how the check is implemented or when it was introduced; the instructions list "layers" among the stages of `npm run test:fast` (CLAUDE.md#L21).
+- The ledger does not mention `check:deps`, so nothing in the ledger corroborates how the check is implemented or when it was introduced; the instructions list "layers" among the stages of `npm run test:fast` (CLAUDE.md#L22).
 - Where `src/scene` sits relative to `src/state` is not spelled out beyond "then `src/components` and `src/scene`" (CLAUDE.md#L12).
+
+## The mission planner's layers
+
+The [[mission-planner]] (`src/mission/`) has `check-deps` layers of its own: `mstate`, `mscene`, `mcomponents`, `mworkers` (its Web Workers, which may import lib and shared only, started by its stores) and `mapp`, and nothing of the console may import any of them (CLAUDE.md#L18). It may import the console's lib, styles and `components/ui`, read-only: editing a file the console imports changes the console (CLAUDE.md#L18). The script's own header describes the same tiers, `mstate <- mcomponents` with `mscene` beside them (`scripts/check-deps.mjs`, lines 7–8).
 
 ## Related
 

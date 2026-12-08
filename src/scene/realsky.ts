@@ -27,6 +27,8 @@ import milky2048 from '../assets/sky/milkyway-2048.jpg?url';
 import milky4096 from '../assets/sky/milkyway-4096.jpg?url';
 import moon1024 from '../assets/sky/moon-1024.jpg?url';
 import moon2048 from '../assets/sky/moon-2048.jpg?url';
+/* the fainter stars, V 5.5 to 8.0 (scripts/bake-stars.py, L100): fetched the first time a lens is narrow enough to want them */
+import faintUrl from '../assets/sky/stars-faint.bin?url';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -63,6 +65,8 @@ export interface SkyHandles {
 
 export interface Sky {
   frame(cam: PerspectiveCamera): void;
+  /** the view needs the sharper maps (L101): the Milky Way's 4096 replaces its 2048, once; false while it cannot yet (ask again) */
+  sharpen(): boolean;
   remove(): void;
 }
 
@@ -81,17 +85,32 @@ function bvColour(bv: number): V3 {
   return [c[0] / m, c[1] / m, c[2] / m];
 }
 
+/* A narrow lens magnifies the map (L99): at the Onboard camera's 17 degrees one of its texels (5.3 arcminutes at 4096) spans some ten
+   screen pixels, and its grain (the light of stars too faint to draw, which a lens that narrow would show as points, not as a glow) came
+   out as grey blotches over the whole view. Past MILKY_SOFT0 CSS pixels a texel the map is read from a coarser level, so only the light's
+   large shapes are left (the band, its dust lanes), and dimmed, down to MILKY_DIM by MILKY_SOFT1 pixels a texel; wider views are as
+   they were (the opening 42 degrees is 2.2 pixels a texel on a screen 1080 pixels tall, 2.9 at 1440). */
+const MILKY_SOFT0 = 3.0, MILKY_SOFT1 = 8.0, MILKY_DIM = 0.35;
+/** how many levels coarser than one texel a pixel the softened map is read at (2: four texels a pixel of the map's own grain) */
+const MILKY_LOD = 2.0;
+
 const MILKY_FRAG = `
 uniform sampler2D uMap;
 uniform float uOn;
 uniform float uExpo;
+uniform float uMag;
 varying vec2 vUv;
 ${LOOK_COMMON}
 void main(){
   if (uOn < 0.5) discard;
   /* the map is the sky seen from inside, right ascension growing to the left; the sphere's own u grows the other way; times the
      exposure the view's brightest light allows (L83) */
-  vec3 c = srgbToLinear(texture2D(uMap, vec2(1.0 - vUv.x, vUv.y)).rgb) / ${MILKY_K.toFixed(3)} * ${MILKY_GAIN.toFixed(2)} * uExpo;
+  vec2 st = vec2(1.0 - vUv.x, vUv.y);
+  vec3 c = srgbToLinear(texture2D(uMap, st).rgb);
+  /* L99: magnified, the coarser level (a bias lifts the level only where the map is magnified, which is where it is wanted) */
+  float k = smoothstep(${MILKY_SOFT0.toFixed(1)}, ${MILKY_SOFT1.toFixed(1)}, uMag);
+  if (k > 0.0) c = mix(c, srgbToLinear(texture2D(uMap, st, log2(max(uMag, 1.0)) + ${MILKY_LOD.toFixed(1)}).rgb), k) * mix(1.0, ${MILKY_DIM.toFixed(2)}, k);
+  c = c / ${MILKY_K.toFixed(3)} * ${MILKY_GAIN.toFixed(2)} * uExpo;
   gl_FragColor = vec4(linearToSrgb(agx(c)), 1.0);
 }`;
 
@@ -117,6 +136,24 @@ void main(){
   float i = exp(-r2 * 4.0) + 0.12 * exp(-r2 * 1.2);
   /* times the exposure (L83): added light, not tone-mapped, so the brightest stars are the last to go */
   gl_FragColor = vec4(vColour * i * ${STAR_GAIN.toFixed(2)} * uExpo, 1.0);
+}`;
+
+/* The fainter stars (L100): what the Milky Way's softened glow stands for, drawn as points once a narrow lens could tell them apart. The
+   faintest drawn deepens as the lens narrows, from V 5.5 (the page's own catalogue) at 3 pixels a texel of the Milky Way's map to past
+   V 8.0 at 8, each star coming in over half a magnitude; uLimit is that magnitude. Each is dimmer than the faintest of the page's own
+   by a fifth of a magnitude's light per magnitude, so they read as the background they are. Drawn with STAR_FRAG. */
+const FAINT_TOP = 8.0;
+const FAINT_VERT = `
+attribute float aMag;
+attribute vec3 aColour;
+uniform float uDpr;
+uniform float uLimit;
+varying vec3 vColour;
+void main(){
+  float a = clamp((uLimit - aMag) / 0.5, 0.0, 1.0);
+  vColour = aColour * a;
+  gl_PointSize = a > 0.0 ? (2.2 + 0.4 * (${FAINT_TOP.toFixed(1)} - aMag)) * uDpr : 0.0;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
 const QUAD_VERT = `
@@ -200,7 +237,7 @@ export function makeSky(h: SkyHandles): Sky {
   /* ---- the Milky Way: drawn first, behind everything, writing no depth ---- */
   const mwGeo = new SphereGeometry(R_FAR, 96, 48);
   const mwMat = new ShaderMaterial({
-    uniforms: { uMap: { value: null as Texture | null }, uOn: { value: 0 }, uExpo: { value: 1 } },
+    uniforms: { uMap: { value: null as Texture | null }, uOn: { value: 0 }, uExpo: { value: 1 }, uMag: { value: 1 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: MILKY_FRAG, side: BackSide, depthWrite: false
   });
@@ -208,7 +245,23 @@ export function makeSky(h: SkyHandles): Sky {
   mw.renderOrder = -3; mw.frustumCulled = false;
   /* the sphere's u runs from right ascension 12h (its seam) round to 12h, as the map's does: RA 0h is its +X, 6h its -Z */
   far.add(mw);
-  load(lite ? milky2048 : milky4096, t => { mwMat.uniforms.uMap!.value = t; mwMat.uniforms.uOn!.value = 1; }, RepeatWrapping);
+  let milkyW = 0;                                 /* the map's width once it is in (L99: how much a narrow lens magnifies it) */
+  /* L101: the 2048 first, everywhere; the 4096 (3.6 MB of the first screen's 6 until then) only once sharpen() is called, when the view comes
+     near enough to the ground to need more than a 4096 of it (realism.ts, with the relief and the sharp sea): POV, the close-up, Onboard, a
+     camera brought close. From farther the sunlit Earth fills the view and the exposure (L83) draws the Milky Way at a sixth of its light
+     or less. Never on a phone or a lean link. The map is swapped once and never steps down. */
+  let milkyBusy = false;
+  const milkyMap = (url: string) => {
+    milkyBusy = true;
+    load(url, t => {
+      const old = mwMat.uniforms.uMap!.value as Texture | null;
+      milkyW = (t.image as HTMLImageElement).naturalWidth || 0;
+      mwMat.uniforms.uMap!.value = t; mwMat.uniforms.uOn!.value = 1;
+      if (old) { textures.splice(textures.indexOf(old), 1); old.dispose(); }
+      milkyBusy = false;
+    }, RepeatWrapping);
+  };
+  milkyMap(milky2048);
 
   /* ---- the stars ---- */
   const starMat = new ShaderMaterial({
@@ -243,6 +296,42 @@ export function makeSky(h: SkyHandles): Sky {
     h.wake?.();
   }).catch(() => { /* no catalogue: the Milky Way alone */ });
 
+  /* ---- the fainter stars (L100): asked for by frame() the first time the lens is narrow, kept, and not asked for again if it fails ---- */
+  const faintMat = new ShaderMaterial({
+    uniforms: { uDpr: { value: 1 }, uExpo: { value: 1 }, uLimit: { value: 0 } }, vertexShader: FAINT_VERT, fragmentShader: STAR_FRAG,
+    transparent: true, depthWrite: false, blending: AdditiveBlending
+  });
+  let faintGeo: BufferGeometry | null = null, faintPts: Points | null = null, faintAsked = false;
+  const faintLoad = () => {
+    faintAsked = true;
+    fetch(faintUrl).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then(buf => {
+      if (gone) return;
+      const dv = new DataView(buf), n = Math.floor(buf.byteLength / 6);
+      const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), mag = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const o = i * 6;
+        const ra = dv.getUint16(o, true) / 65536 * 2 * Math.PI, dec = dv.getInt16(o + 2, true) / 32767 * Math.PI / 2;
+        const v = 5.5 + dv.getUint8(o + 4) / 100, bv = dv.getUint8(o + 5) / 80 - 0.5;
+        const cd = Math.cos(dec);
+        eciToScene([cd * Math.cos(ra) * R_STARS, cd * Math.sin(ra) * R_STARS, Math.sin(dec) * R_STARS]).toArray(pos, i * 3);
+        /* the page's own at V 5.5 is 0.44 (see above); from there a fifth of a magnitude's light per magnitude */
+        const lum = 0.44 * Math.pow(10, -0.2 * (v - 5.5));
+        const c = bvColour(bv);
+        col[i * 3] = c[0] * lum; col[i * 3 + 1] = c[1] * lum; col[i * 3 + 2] = c[2] * lum;
+        mag[i] = v;
+      }
+      faintGeo = new BufferGeometry();
+      faintGeo.setAttribute('position', new BufferAttribute(pos, 3));
+      faintGeo.setAttribute('aColour', new BufferAttribute(col, 3));
+      faintGeo.setAttribute('aMag', new BufferAttribute(mag, 1));
+      faintPts = new Points(faintGeo, faintMat);
+      faintPts.name = 'realism-faint-stars';
+      faintPts.renderOrder = -2; faintPts.frustumCulled = false; faintPts.visible = false;
+      far.add(faintPts);
+      h.wake?.();
+    }).catch(() => { /* no faint stars: the softened glow alone, as before */ });
+  };
+
   /* ---- the Sun's glare: a square facing the camera, drawn last, over everything ---- */
   const glareMat = new ShaderMaterial({
     uniforms: { uColour: { value: new Vector3(1, 1, 1) }, uDisc: { value: 0.01 } },
@@ -263,7 +352,26 @@ export function makeSky(h: SkyHandles): Sky {
   const moon = new Mesh(moonGeo, moonMat);
   moon.renderOrder = -1; moon.frustumCulled = false;
   near.add(moon);
-  load(lite ? moon1024 : moon2048, t => { moonMat.uniforms.uMap!.value = t; moonMat.uniforms.uOn!.value = 1; }, RepeatWrapping);
+  /* L98: the 1024 first, the 2048 once the disc needs it (its width round, pi times its width in pixels, past 1024 with orbit3d's slack
+     of 1.25: a disc over some 400 px, through a narrow lens) and the need has held for 400 ms; never on a phone or a lean link */
+  let moonW = 0, moonBusy = false, moonWant = 0;
+  const moonMap = (url: string, w: number) => {
+    moonBusy = true;
+    load(url, t => {
+      const old = moonMat.uniforms.uMap!.value as Texture | null;
+      moonMat.uniforms.uMap!.value = t; moonMat.uniforms.uOn!.value = 1;
+      if (old) { textures.splice(textures.indexOf(old), 1); old.dispose(); }
+      moonW = w; moonBusy = false;
+    }, RepeatWrapping);
+  };
+  moonMap(moon1024, 1024);
+  const moonNeed = (discPx: number) => {
+    const sharp = !lite && !moonBusy && moonW === 1024 && Math.PI * discPx > 1024 * 1.25;
+    const ts = performance.now();
+    if (!sharp) { moonWant = 0; return; }
+    if (!moonWant) moonWant = ts;
+    if (ts - moonWant >= 400) moonMap(moon2048, 2048); else h.wake?.();
+  };
 
   h.viz?.realSky?.(true);
 
@@ -321,6 +429,23 @@ export function makeSky(h: SkyHandles): Sky {
       if (Math.abs(want - expo) < 0.002) expo = want; else h.wake?.();
       starMat.uniforms.uExpo!.value = expo;
       mwMat.uniforms.uExpo!.value = expo;
+      /* L99: CSS pixels a texel of the map spans at the middle of the view (a texel is 2 pi / width radians, tall and wide at the
+         equator; a pixel is the view's height over its pixels), so a sharper screen is not taken for a narrower lens */
+      const hPx = h.renderer.domElement.clientHeight || 800;
+      /* L101: on the texels of the map this device drew with until then (the 4096 on a desktop, the 2048 on a phone or a lean link), not of the
+         one loaded, so a desktop drawing its 2048 is softened from the same lens as before; and the shader's bias, log2(uMag) + 2 levels, then
+         lands one level down the 2048, the same 1024-wide level as two down the 4096 */
+      const mag = milkyW ? (2 * Math.PI / (lite ? 2048 : 4096)) * hPx / (2 * halfTan) : 1;
+      mwMat.uniforms.uMag!.value = mag;
+      /* L100: the fainter stars, as far as the Milky Way is softened (the same 3 to 8 pixels a texel) */
+      const t = Math.min(1, Math.max(0, (mag - MILKY_SOFT0) / (MILKY_SOFT1 - MILKY_SOFT0))), k = t * t * (3 - 2 * t);
+      if (k > 0 && !faintAsked) faintLoad();
+      if (faintPts) {
+        faintPts.visible = k > 0;
+        faintMat.uniforms.uLimit!.value = 5.5 + (FAINT_TOP + 0.5 - 5.5) * k;
+        faintMat.uniforms.uExpo!.value = expo;
+        faintMat.uniforms.uDpr!.value = h.renderer.getPixelRatio();
+      }
       glare.visible = peak > 1e-3 && fwd.dot(s) > -0.2;
       if (glare.visible) {
         const span = 0.9;                              /* the glare's square spans this share of the view's height */
@@ -341,6 +466,7 @@ export function makeSky(h: SkyHandles): Sky {
         tmp.normalize();
         moon.position.copy(tmp).multiplyScalar(R_NEAR);
         moon.scale.setScalar(R_NEAR * Math.sin(Math.asin(Math.min(1, MOON_KM / distKm))));
+        moonNeed(h.renderer.domElement.height * Math.min(1, MOON_KM / distKm) / halfTan);
         /* turned so that its +X (the map's longitude 0) and +Y (its north) are the ephemeris's prime meridian and pole; without them,
            the near side faces the Earth and the north is the ecliptic's */
         if (at.prime && at.pole) { eciToScene(at.prime, X); eciToScene(at.pole, Y); }
@@ -357,12 +483,18 @@ export function makeSky(h: SkyHandles): Sky {
       /* the sky layers' figures and names, kept on: to the camera too, and the Moon's name under this Moon */
       h.viz?.realSkyFrame?.(cam.position, at ? mPos : null);
     },
+    sharpen() {
+      if (lite || milkyW > 2048) return true;
+      if (milkyBusy) return false;              /* the 2048 is still on its way: asked again */
+      milkyMap(milky4096);
+      return true;
+    },
     remove() {
       gone = true;
       h.viz?.realSky?.(false);
       h.scene.remove(far); h.scene.remove(near);
-      for (const x of [mwGeo, mwMat, starMat, glareMat, quad, moonGeo, moonMat, ...textures]) x.dispose();
-      starGeo?.dispose();
+      for (const x of [mwGeo, mwMat, starMat, faintMat, glareMat, quad, moonGeo, moonMat, ...textures]) x.dispose();
+      starGeo?.dispose(); faintGeo?.dispose();
     }
   };
 }

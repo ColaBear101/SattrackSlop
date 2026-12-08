@@ -1,0 +1,65 @@
+<script lang="ts">
+  /* The orbit the craft is on at the instant shown: what it goes round, its apsides, plane, period and speed. How the plan ends is
+     the summary's (PlanSummary.svelte). */
+  import { plan } from '../state/plan.svelte';
+  import { view } from '../state/view.svelte';
+  import { clock } from '../state/clock.svelte';
+  import { segmentAt, craftIn } from '../../lib/mission/patched';
+  import { elements } from '../../lib/mission/conic';
+  import { poleOf } from '../../lib/mission/frames';
+  import * as W from '../../lib/text/mission/words';
+
+  const km = (x: number) => Number.isFinite(x) ? Math.round(x).toLocaleString('en-US') + ' km' : W.READ.escape;
+  const dur = (s: number) => {
+    if (!Number.isFinite(s)) return '—';
+    if (s < 3 * 3600) return (s / 60).toFixed(1) + ' min';
+    if (s < 3 * 86400) return (s / 3600).toFixed(2) + ' h';
+    return (s / 86400).toFixed(2) + ' d';
+  };
+
+  const now = $derived.by(() => {
+    const tr = plan.trajectory, t = clock.now;
+    if (!tr) return null;
+    const g = segmentAt(tr, t) ?? tr.segments[tr.segments.length - 1] ?? null;
+    if (!g) return null;
+    /* about the arc's own body, which the plan's sky has, whichever it is */
+    const c = craftIn(tr, Math.min(Math.max(t, g.t0), g.t1), tr.sky, g.body);
+    if (!c) return null;
+    const B = tr.sky.bodies[g.body];
+    const el = elements(c.s, B.mu);
+    /* about a body whose pole is not the frame's z (the Moon), the inclination is to that body's own equator, as KSP gives it (a
+       polar lunar orbiter reads 90°, not its 100-odd degrees to the Earth's equator) */
+    let inc = el.i;
+    if (B.pole !== 'frame') {
+      const p = poleOf(B, clock.now), h = el.h, hm = Math.hypot(h.x, h.y, h.z);
+      inc = Math.acos(Math.max(-1, Math.min(1, (h.x * p.x + h.y * p.y + h.z * p.z) / hm)));
+    }
+    return {
+      body: g.body, name: B.name, incName: W.incName(B), pe: el.rp - B.R, ap: el.e < 1 ? el.ra - B.R : Infinity, inc: inc * 180 / Math.PI, period: el.period,
+      speed: Math.hypot(c.s.v.x, c.s.v.y, c.s.v.z) * 1000
+    };
+  });
+</script>
+
+<section class="readout" aria-labelledby="mvorbit-h">
+  <h2 id="mvorbit-h">{W.ORBIT}</h2>
+  {#if now}
+    <dl>
+      <div><dt>{W.READ.around}</dt><dd>{now.name}</dd></div>
+      <div><dt>{view.simple ? W.SIMPLE_READ.pe : W.READ.pe}</dt><dd class="mono" id="mvpe">{km(now.pe)}</dd></div>
+      <div><dt>{view.simple ? W.SIMPLE_READ.ap : W.READ.ap}</dt><dd class="mono" id="mvap">{km(now.ap)}</dd></div>
+      <!-- on Simple mode's flat map the plane is the map's: no inclination to read -->
+      {#if !view.simple}<div><dt>{now.incName}</dt><dd class="mono">{now.inc.toFixed(2)}°</dd></div>{/if}
+      <div><dt>{view.simple ? W.SIMPLE_READ.period : W.READ.period}</dt><dd class="mono">{dur(now.period)}</dd></div>
+      <div><dt>{W.READ.speed}</dt><dd class="mono">{Math.round(now.speed).toLocaleString('en-US')} m/s</dd></div>
+    </dl>
+  {/if}
+</section>
+
+<style>
+  h2 { margin: 0 0 var(--space-2); font: 600 var(--fs-2)/1.3 var(--font-head); }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2) var(--space-3); margin: 0; }
+  dt { font-size: var(--fs-0); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-family: var(--font-mono); }
+  dd { margin: 2px 0 0; font-size: var(--fs-2); }
+  .mono { font-family: var(--font-mono); }
+</style>

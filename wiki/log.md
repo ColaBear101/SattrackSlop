@@ -31,3 +31,112 @@ Operations:
 ## [2026-11-24] ingest | ledger row L87: the realistic clouds go dark where the night is, and come sharper
 - Sources: changes-from-legacy (row L87), readme-globe-and-views (README "The realistic globe", the cloud bullet).
 - Updated: realistic-globe (the Clouds bullet: lit to 3.4° past the terminator and fading out past it, so no dark band on the night limb; the 16384 map from NASA's full-resolution halves on a capable desktop), change-ledger (range to L87).
+
+## [2026-11-24] ingest | ledger rows L88-L89: POV hides the orbit's path; the onboard camera
+- Sources: changes-from-legacy (rows L88, L89), readme-globe-and-views (README "The view from the spacecraft", "The onboard camera").
+- Updated: globe-scene (six positions; the path hidden in POV), close-up-camera (new section: the onboard camera, KNACKSAT-2's 17° lens on its marked side, turning with the craft), change-ledger (range to L89).
+
+## [2026-12-06] ingest | ledger rows V, L21, L26 and L89 revised after a review of the onboard camera
+- Sources: changes-from-legacy (rows V, L21, L26, L89), readme-globe-and-views (README "The onboard camera", the captions bullet), claude-md-project-instructions (the `closeup` chunk's trigger, the entry figure, the test surface's switches).
+- Updated: close-up-camera (a pinch does nothing either; it flies a reader's kept model; the hold among the stars, kept into the close-up; the view before its aim is in; the entry claim corrected: orbit3d is in the lazy scene chunk, the entry gains the button, its words and the controller's branch, 89.31 → 89.47 kB), readme-globe-and-views (six positions, the path in POV, a section for the onboard camera), lazy-chunks-and-entry-budget (the `closeup` trigger, the entry figure), test-facade (the orbit's path in POV among the old page's switches), changes-from-legacy (Look and interface range to L89, rows L86–L89 themed), index (range to L89).
+- Not done: the README line citations across the wiki have drifted with L86–L89 (README sections from L757 on sit 4 to about 40 lines later than cited); this entry's new citations are to the current README.
+
+## [2026-12-07] ingest | the onboard camera's second review, and every README citation re-based
+- Sources: changes-from-legacy (rows L21, L26, L89, P and V), readme-globe-and-views (README "The onboard camera", the captions bullet), claude-md-project-instructions (the entry figure).
+- Updated: close-up-camera (at an instant SGP4 refuses the free camera stands in with no FOV line; the hold among the stars goes when the model is set any other way, even in another tab, and is taken again from where it is then; the card stops below the globe's controls wherever it reaches under them; the entry figure), readme-globe-and-views (the same three, the onboard section now L1039–L1057, and "More room for the globe" to L820 with the flat map's switches, ledger row L86, which that section had missed), page-navigation-and-accessibility (the captions bullet as it now stands: the camera's caption only, none from 901 to 1124 px with the drawer open, the controls under the clock up to 1024 px and the key's trim there, the card, Onboard among the buttons that name themselves), globe-scene (the Onboard and AR sentences cited, the path in POV cited at README.md#L759-L760), verbatim-ports (the `CHANGED (L88)` and `CHANGED (L89)` rows in orbit3d.ts), change-ledger and changes-from-legacy (cite CHANGES-FROM-LEGACY.md#L137-L138; raw to L138; verify-planner-ui 682 → 698 on the rebuilt page, the full run with group 9b), lazy-chunks-and-entry-budget (the entry re-measured, 89.47 → 89.51 kB, still 2.5 kB under the budget), index (the README ranges; the onboard camera).
+- Re-based every README line citation to the current README (13d5ccd plus this branch's working tree), settling the drift the 2026-12-06 entry left. Each wiki line's citations were mapped through `git diff` from the README of the commit that last changed the line: the wiki's own 9a59386 for nearly all, 793b18c for the two L86 lines; realistic-globe's clouds bullet, reworded in 13d5ccd, kept its 9a59386 citation and was mapped from there. 866 `README.md#L` citations moved and 251 were already right; 41 bare follow-on spans (", L3846-L3848") and source-page section ranges moved the same way; the 21 on lines written in this branch, or inside a changed stretch of the README, were read and set by hand. The README source pages' `snapshot:` is now `13d5ccd + uncommitted working-tree edits (2026-12-07)`, the parent's line-range table and size follow, and `updated` is bumped on the 47 pages touched. Checked by the numbers each citation's clause quotes: found at the cited README lines for 42.9 % of 424 citations before, 97.7 % of 427 after, against 97.6 % when the wiki was written; the ten misses are the same ten as then.
+
+## [2026-12-07] ingest | ledger row L90: AR on a desktop, the sky looked round with the mouse
+- Sources: changes-from-legacy (row L90), readme-ar-and-architecture (README "The AR view", the paragraph "Under a mouse (L90)").
+- Updated: ar-sky-view ("Where it is offered": the desktop's mouse-look sky, its chunk fetched at the press, Radar a phone's), change-ledger and changes-from-legacy (range to L90, the row's theme line), index (range to L90).
+- Not done: the README's AR section grew by seven lines at L1245, so wiki citations into README.md after L1244 are now seven lines early.
+
+## [2026-12-07] ingest | ledger row L91: a drawn sky behind the AR view when there is no camera's picture
+- Sources: changes-from-legacy (row L91), readme-ar-and-architecture (README "The AR view": the refusal sentence, the new paragraph "The drawn sky (L91)", and Snap's no-camera picture).
+- Updated: ar-sky-view (the refusal sentence; new section "The drawn sky"), change-ledger and changes-from-legacy (range to L91, the theme line), index (range to L91).
+- Not done: the README grew by about eight more lines at L1294, so wiki citations into README.md after it drift further (see the L90 entry).
+
+## [2026-12-07] ingest | ledger row L92: the drawn sky's Moon, and no mask line in the AR view
+- Sources: changes-from-legacy (row L92), readme-ar-and-architecture (README "The AR view": what is drawn, and the drawn sky's Moon), claude-md-project-instructions (the `moon` chunk in the lazy-chunk list).
+- Updated: ar-sky-view (the mask no longer drawn; the Moon in the drawn sky), lazy-chunks-and-entry-budget (`moon` a chunk of its own, shared by `realism` and the AR view), change-ledger and changes-from-legacy (range to L92, the theme line), index (range to L92).
+
+## [2026-12-07] ingest | ledger row L93: no mask ring on the radar
+- Sources: changes-from-legacy (rows L92, L93), readme-ar-and-architecture (README "The radar": what is on it; "The AR view": what is drawn).
+- Updated: ar-radar (the drawn list: no mask ring), ar-sky-view (the radar's ring gone too), change-ledger and changes-from-legacy (range to L93, the theme line), index (range to L93).
+
+## [2026-12-07] ingest | the mission planner merged (ledger rows L69, L70), and every README citation re-based again
+- Sources: readme-mission-planner (new: README "The mission planner", L2756–L3865), changes-from-legacy (rows L69, L70), claude-md-project-instructions (the intro, the planner's Layout bullet, Commands), readme-moon-data-and-radio (README "The Earth–Moon system page", now the record of a folded page, and its corrected L1/L2 distances).
+- Created: readme-mission-planner (source), mission-planner (entity; four open questions from the sources).
+- Updated: earth-moon-page (a stub to `mission.html#lagrange` since L70; `lunar.js` kept in `verification/reference/`), libration-points (L1/L2 now 58,019 and 64,515 km from the Moon, the table having quoted μ from kilogrammes; shown by the planner), sattrackslop-readme (six section pages, 5,318 lines, the header's links), readme-moon-data-and-radio (range L3866–L5318, the Earth–Moon section), changes-from-legacy and change-ledger (L69–L70 present, L62–L65 still elsewhere; the themed table's file lines from L71 on moved by two), claude-md-project-instructions (snapshot 34a23be; the planner's bullet, server route and build commands), layer-dependency-rule, regression-gate, verbatim-ports, lazy-chunks-and-entry-budget, verification-harness (a planner section each), index (ranges, the two new pages, open flags).
+- Re-based every README, ledger and CLAUDE.md line citation through the merge. The README citations had been written against 13d5ccd plus the L88–L89 edits, not the L90–L93 AR growth (the drift the L90 and L91 entries left, 21 lines after L1244), so they were mapped from that reconstructed README to 34a23be's through `git diff -U0`, which settles both drifts at once; citations on the six lines the L90–L93 ingests wrote were read and set by hand (three in ar-sky-view moved). 1,222 citations moved, 234 were already right. The quoted-number check (a number in a citation's clause found at its cited lines) reads 279 of 312 before and 347 of 391 after, the misses on the pages that existed before being the same 33 plus one.
+- Not done: the near-misses that check finds (a line or two off, or a number written differently, as in libration-points' Hill-radius figure) are older than this ingest and are left as they were.
+
+## [2026-12-07] ingest | ledger row L94: the globe's key in a few words a row
+- Sources: changes-from-legacy (row L94), readme-globe-and-views (README "Reading the globe": the key's rows and hint; the catalogue colouring's "Other satellites").
+- Updated: globe-scene (the key's short rows and hint, the 5° mask said elsewhere), catalogue-colouring ("Other satellites", "Rest of the catalogue" until L94), change-ledger and changes-from-legacy (range to L94, the theme line, raw to L145), sattrackslop-readme and index (section ranges and size: the README grew by two lines at L774).
+- Re-based the README citations after L774 by two lines through `git diff -U0`, the two mission pages included; the quoted-number check reads 347 of 391, as before.
+
+## [2026-12-07] ingest | ledger row L95: the globe's key follows the Layers panel
+- Sources: changes-from-legacy (row L95), readme-globe-and-views (README "Reading the globe").
+- Updated: globe-scene (each row with its switch; hidden, not removed), catalogue-colouring (the catalogue's row with its switch), change-ledger and changes-from-legacy (range to L95, the theme line, raw to L146), sattrackslop-readme and index (ranges and size: the README grew by two more lines at L776).
+- Re-based the README citations after L776 by two lines; the quoted-number check reads 347 of 391, as before.
+
+## [2026-12-07] ingest | ledger row L96: the globe's view in the link
+- Sources: changes-from-legacy (row L96), readme-overview-and-assignment (README "Try it": the new example link and the paragraph on `layers=`, `trail=`, `cam=`, `surface=`, `colour=`), claude-md-project-instructions (the entry figure, 90.73 kB).
+- Updated: globe-scene (new section "The view in the link"), lazy-chunks-and-entry-budget (the entry 90.01 after the merge and L94, 90.73 with L96, 1.3 KB under the budget), change-ledger and changes-from-legacy (range to L96, the address-bar theme line, raw to L147), sattrackslop-readme and index (every section range and the size: the README grew by seven lines at L48 and L51).
+- Re-based every README citation after L47 by seven lines through `git diff -U0`; the quoted-number check reads 347 of 391, as before.
+
+## [2026-12-07] ingest | ledger row L97: element sets as an OMM first, Space-Track through the cache API, the picker's paste
+- Sources: changes-from-legacy (row L97), readme-moon-data-and-radio (README "Staying current": the source list, and the new "OMM first, and Space-Track" and "Your own element set, in the picker"), readme-overview-and-assignment (README "Data and privacy": CelesTrak's OMM first, Space-Track by the cache API only), claude-md-project-instructions (the intro's OMM sentence, the ledger range L66-L97, the entry at 91.36 kB, the `direct` and `AddSet` chunks).
+- Updated: live-element-refresh (five sources; new sections "OMM first (L97)" and "A set of the reader's own (L97)"; verify-refresh's phase 3b), data-provenance (Space-Track at run time through the cache API), lazy-chunks-and-entry-budget (`direct`, `AddSet`; the entry 91.36, 0.6 KB under), readme-moon-data-and-radio (a section for the two new README parts), change-ledger and changes-from-legacy (range to L97, a theme line, raw to L148), claude-md-project-instructions (the server's OMM order, the row ranges), sattrackslop-readme and index (section ranges and size: 5,399 lines).
+- Re-based every README citation through `git diff -U0` of the README before and after (one line at L157, three at L4880, 66 at L4962): 1,276 of 1,580 single citations moved, then 24 continuation ranges (`README.md#L…, L…`) and the section pages' plain `(L…–L…)` headings, which the first pass had not caught. Ledger citations past L147 moved by one.
+- Not done: the quoted-number check was not re-run.
+
+## [2026-12-07] ingest | ledger row L99: the realistic sky's Milky Way under a narrow lens; the realistic surface's short note and credit
+- Sources: changes-from-legacy (row L99), readme-globe-and-views (README "The realistic globe": the Milky Way's line, L943), the README's sources ("The realistic surface's maps", L4308).
+- Updated: realistic-globe (the Milky Way softened and dimmed past 3 CSS pixels a texel; the note's two sentences and the short credit), change-ledger (the table's range reaches L99; L98 is the parallel row that makes Realistic the default surface).
+- The README was edited in place, line for line, so no citation moved.
+- Not done: CLAUDE.md's "rows L1-L61 and L66-L97" was not moved to L99 (this session may not edit it), so change-ledger's quotation of it stands as quoted.
+
+## [2026-12-07] ingest | ledger row L100: the realistic sky's fainter stars under a narrow lens
+- Sources: changes-from-legacy (row L100), readme-globe-and-views (README "The realistic globe": the stars' line, L971), the README's sources ("The realistic surface's maps", L4333).
+- Updated: realistic-globe (38,617 HYG v4.4 stars to V 8.0, `stars-faint.bin`, fetched and faded in with L99's softening; the credit adds the HYG database), change-ledger (the table's range reaches L100).
+- The README was edited in place, line for line, so no citation moved.
+
+## [2026-12-07] ingest | ledger row L98: the globe opens on Realistic; the plain Blue Marble gone; a note where the device may not afford it
+- Sources: changes-from-legacy (row L98, CHANGES-FROM-LEGACY.md#L149, inserted between L97 and the parallel L99), readme-globe-and-views (README "The realistic globe": the section's opening paragraph and the new "Where the device may not afford it (L98)"), readme-overview-and-assignment (README "What you can do" and "Data and privacy": the globe opens on Realistic, which asks nobody for anything at the opening view).
+- Updated: realistic-globe (the default and the list; new section on the test and the note), globe-scene (a plain address now leaves out `surface=real`), lazy-chunks-and-entry-budget (`realism` on the first screen, `RealNote`; the entry 91.63 kB; the first screen over both ceilings, left to the owner), changes-from-legacy (L98's theme line; ranges to L151 and L100, taking in the parallel L99 and L100 rows).
+- Re-based every README citation after L883 through a line map of the README before and after this row's edits (+5 lines from L884, +26 from L912), the section pages' `(L…–L…)` headings and `raw:` ranges, and index's and sattrackslop-readme's section table (5,425 lines).
+- Not done: CLAUDE.md's figures (the entry ~91.4 KB, the first screen's ceiling) were not moved; the ceilings wait on the owner.
+
+## [2026-12-07] update | ledger row L98: the realistic look's maps sized to the view
+- Sources: changes-from-legacy (row L98's new *Maps sized to the view* part, CHANGES-FROM-LEGACY.md#L149), readme-globe-and-views (README "The realistic globe": the map-sizes paragraph, now README.md#L926-L933, and the Moon's line).
+- Updated: realistic-globe ("Map sizes and slow connections" rewritten: the narrowest rung the view needs, sharper after 400 ms still, never coarser; relief and sea past the 4096; the Moon's 1024 first), lazy-chunks-and-entry-budget (the entry 91.64 kB; the first screen 355.99 kB of JavaScript and 6.07 MB in all, was 17.6 MB).
+- Re-based every README citation after L913 by +3 and after L976 by +4 (the map-sizes paragraph grew three lines, the Moon's one), with the section ranges in index and sattrackslop-readme (to L5429).
+
+## [2026-12-08] update | CLAUDE.md brought up to L94-L100; the citations checked
+- Sources: claude-md-project-instructions (the ledger's range now "L66-L100"; the entry ~91.6 KB with L98's 91.64; `realism` on the first screen since L98, `scene/afford.ts`, the `RealNote` chunk and `stars-faint.bin`, L100).
+- Updated: change-ledger and claude-md-project-instructions (the quoted range, L66-L100), lazy-chunks-and-entry-budget (the bullet's "~91.6 KB").
+- The quoted-number check, rebuilt (a number in a README, ledger or CLAUDE.md citation's clause found at its cited lines, now counting all three files), reads 463 of 488 at HEAD and 468 of 493 in the working tree: no citation that held at HEAD misses now, and every one L94-L100 added holds. This settles the L97 entry's "not re-run".
+- Still open: verify-visitor's two first-screen ceilings (355.99 kB of JavaScript over 344.3; 6,066 kB in all over 1,390.5), which wait on the owner.
+- Fixed with it, from the browser run: Forget kept L96's view in the address (`searchAfterForget` dropped only `site` and `tab`), so verify-catcolour's reload after Forget came back "By purpose" from `colour=purpose`. It now drops `layers`, `trail`, `cam`, `surface` and `colour` too. Updated: forget-data (the second press's address); the README's Forget paragraph and ledger row L96 say it, edited in place, so no citation moved.
+
+## [2026-12-08] ingest | ledger row L101: the realistic look's opening view trimmed
+- Sources: changes-from-legacy (row L101, CHANGES-FROM-LEGACY.md#L152), readme-globe-and-views (README "The realistic globe": the map-sizes paragraph and the Milky Way's line, edited in place).
+- Updated: realistic-globe (the Milky Way's 2048 first and its 4096 with the relief; the ground's city lights until the view needs more than a 2048 of the night; L99's softening reckoned on the texels each device drew with before), lazy-chunks-and-entry-budget (the first screen 6,066 to 2,733.5 kB, the JavaScript unchanged at 356.1 kB, both ceilings still over), change-ledger and claude-md-project-instructions (the range to L101).
+- The README was edited line for line, so no citation moved.
+- Still open: verify-visitor's two ceilings, which wait on the owner.
+
+## [2026-12-08] update | verify-visitor's first-screen ceilings re-measured on the trimmed view (L101)
+- Sources: changes-from-legacy (row L101, CHANGES-FROM-LEGACY.md#L152: the owner had the ceilings re-measured once the trims were in), claude-md-project-instructions (CLAUDE.md#L16: 356.1 kB of JavaScript since L101, 327.9 with L71-L73, and 2,733.5 kB in all).
+- Updated: lazy-chunks-and-entry-budget (the ceilings' bullet and a history row for L101), index (the page's line).
+- Closes what the two entries above left open: `verify-visitor.js`'s `MEASURED` is total 356120 and all 2733481 bytes; the entry keeps 89992, the 92 KB budget binding.
+
+## [2026-12-08] update | README states the first screen's weight (L101)
+- Sources: readme-globe-and-views (README "The realistic globe": the map-sizes paragraph now gives the first screen's 2,733.5 kB, 356.1 kB of it JavaScript, and verify-visitor's 5 % ceilings over each), README "Running it" (`npm run visitor`'s line names L101).
+- Edited line for line, so no citation moved; the quoted-number check reads 468 of 493 as before.
+
+## [2026-12-08] update | main merged in: the code under MIT, the README's Licences section
+- Sources: sattrackslop-readme (README "Licences", README.md#L115-L129, from main's 92bdf91), changes-from-legacy (row L49: the repository states the code's licence, MIT, since 2026-11-07).
+- Updated: sattrackslop-readme (a Licences bullet; the section map, the front page's span and the line count moved by the section's 14 lines), data-provenance and page-navigation-and-accessibility (the code is MIT, no longer unlicensed).
+- Every README citation re-based through the merge (1,302 of 1,371 moved by 14, mapped line for line from the diff); the quoted-number check reads 468 of 493 as before.

@@ -154,6 +154,7 @@ class AppState {
     this.retrying = false;
     this.error = null;
     this.boot(this.wantSat);
+    this.linkedElsewhere(this.wantSat);
     clock.start();
     this.startTimers();
     this.opened(this.catalogue);
@@ -183,6 +184,16 @@ class AppState {
       if (this.load(this.catalogue[i]!)) { this.note = said + ' Showing ' + this.catalogue[i]!.name + ' instead.'; break; }
     }
     void doppler.ensure();
+  }
+
+  /** CHANGED (L97): a link to a number the catalogue does not have (one brought in from the picker, a number past 99999) is looked up
+   *  once the page is open on its default, in the picker's own chunk, and put on screen if it comes before the reader has chosen
+   *  something else; what refuses it is said in the note under the bar. Never under the assignment snapshot. */
+  private linkedElsewhere(satnum?: string): void {
+    if (!satnum || PINNED || this.byKey.has(satnum)) return;
+    const was = this.entry?.satnum;
+    void import('./addset').then(m => m.lookUp(satnum, () => this.entry?.satnum === was))
+      .then(r => { if (!r.ok && r.said) this.note = r.said; }, () => {});
   }
 
   /** The age of an element set and the line saying when it was last checked both change while the page sits there:

@@ -4,11 +4,16 @@
   import { clock } from '../../state/clock.svelte';
   import { view } from '../../state/view.svelte';
   import { prefs } from '../../state/prefs.svelte';
-  import { MASK } from '../../state/engine';
   import { iso } from '../../lib/text/fmt';
+  import { KEY_ORBIT, KEY_TRACK, keyView, KEY_FOOT, keySite, KEY_CAT, DRAG_HINT } from '../../lib/text/view';
   import { tzAt, tzLabelAt } from '../../lib/places';
   import { globe } from './globe-state.svelte';
   import GlobeControls from './GlobeControls.svelte';
+  import kmutnbLogo from '../../assets/kmutnb-logo.webp?url';
+  import instedLogo from '../../assets/insted-logo.webp?url';
+
+  /** KNACKSAT-2's NORAD number: the one spacecraft the globe carries its makers' logos for */
+  const KNACKSAT2 = '67683';
 
   /* The 3D globe: the catalogue as points, the spacecraft's orbit and track, what it can see, the Earth turning under
      it, and the cameras. The scene is drawn by src/scene (the old orbit3d, moved as it was) onto the canvas here and writes
@@ -78,7 +83,7 @@
 <svelte:window onkeydown={e => { if (e.key === 'Escape') globe.cancelPick(); }} />
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="viewport" bind:this={host} onpointermove={() => globe.interact()} onpointerdown={() => globe.interact()} onwheel={() => globe.interact()}
+<div class="viewport" class:onboard={globe.mode === 'onboard'} bind:this={host} onpointermove={() => globe.interact()} onpointerdown={() => globe.interact()} onwheel={() => globe.interact()}
      onmousedown={e => { if (!(e.target as Element).closest('.pickconfirm')) globe.cancelPick(); }}>
   <canvas bind:this={canvas} id="globe" aria-label="Interactive 3D orbit view. The written analysis below contains the same data."></canvas>
   <div class="o3-layer">
@@ -103,17 +108,19 @@
           aria-label="Minimap: the spacecraft's position, its access circle and where the camera is pointed"></canvas>
   <!-- where there is no globe, there is no key to it and nothing to drag: the sentence below is all the panel says -->
   {#if globe.status !== 'unavailable'}
+  <!-- each row of a layer shows while its Layers switch is on (L95): the trail, the footprint, the observer's pin and circle, the
+       catalogue (its one row, or its classes); the orbit and the in-view orange, which no switch hides, always -->
   <ul class="o3-key" id="o3key" class:kel-on={globe.layers.elements} aria-label="Globe key">
-    <li><i class="k-orbit"></i>Orbit, one revolution</li>
-    <li><i class="k-track"></i>Spacecraft and ground track</li>
-    <li><i class="k-view"></i><span id="lbl-keyview">In view from {nm} (el ≥ {MASK}°)</span></li>
-    <li><i class="k-foot"></i>Footprint (ground above {MASK}°)</li>
-    <li><i class="k-site"></i><span id="lbl-keysite">{nm} {MASK}° access circle</span></li>
+    <li><i class="k-orbit"></i>{KEY_ORBIT}</li>
+    <li hidden={globe.trail === 'off'}><i class="k-track"></i>{KEY_TRACK}</li>
+    <li><i class="k-view"></i><span id="lbl-keyview">{keyView(nm)}</span></li>
+    <li hidden={!globe.layers.footprint}><i class="k-foot"></i>{KEY_FOOT}</li>
+    <li hidden={!globe.layers.site}><i class="k-site"></i><span id="lbl-keysite">{keySite(nm)}</span></li>
     {#if globe.catKey.length}
       <!-- the catalogue by class (L76): the classes in a few rows, each swatch the colour its dots rest in, from the colours' own chunk -->
-      {#each globe.catKey as row}<li class="kcc">{#each row as k}<span><i style="--c:{k.c}"></i>{k.t}</span>{/each}</li>{/each}
+      {#each globe.catKey as row}<li class="kcc" hidden={!globe.layers.catalogue}>{#each row as k}<span><i style="--c:{k.c}"></i>{k.t}</span>{/each}</li>{/each}
     {:else}
-      <li><i class="k-cat"></i>Rest of the catalogue</li>
+      <li hidden={!globe.layers.catalogue}><i class="k-cat"></i>{KEY_CAT}</li>
     {/if}
     <li class="kel kel-h" hidden={!globe.layers.elements}>Orbital elements · point at one for its value</li>
     <li class="kel" hidden={!globe.layers.elements}><b class="s-raan">Ω</b>RAAN, from ♈︎ · <b class="s-raan">☊</b>ascending node</li>
@@ -121,7 +128,7 @@
     <li class="kel" hidden={!globe.layers.elements}><b class="s-nu">θ</b>true anomaly · <b class="s-e">e</b>eccentricity vector</li>
     <li class="kel" hidden={!globe.layers.elements}><b class="s-h">h</b>angular momentum · <b class="s-v">v</b>velocity (vt, vn)</li>
   </ul>
-  <p class="hint-drag">Drag to orbit · scroll or pinch to zoom · click or tap a point to load that spacecraft</p>
+  <p class="hint-drag">{DRAG_HINT}</p>
   {/if}
   <!-- always in the page, hidden until a point is clicked: a script asks whether it is there -->
   <div class="pickconfirm" id="pickconfirm" role="dialog" aria-labelledby="pcname" hidden={!globe.pick} bind:this={card} style="left:{cardPos.x}px; top:{cardPos.y}px">
@@ -132,6 +139,13 @@
       <button type="button" class="pcbtn" id="pccancel" onclick={() => globe.cancelPick()}>Cancel</button>
     </div>
   </div>
+  {#if app.current?.satnum === KNACKSAT2}
+    <!-- KNACKSAT-2's makers, bottom right, only while it is the spacecraft on screen -->
+    <div class="sponsor" id="o3sponsor">
+      <img src={kmutnbLogo} alt="KMUTNB, King Mongkut's University of Technology North Bangkok" />
+      <img class="mono-white" src={instedLogo} alt="INSTED, International Institute of Space Technology for Economic Development" />
+    </div>
+  {/if}
   {#if globe.status === 'unavailable'}
     <p class="o3-fallback" id="o3fallback" role="status">WebGL is not available here — the flat ground track plots the same orbit.</p>
   {/if}
@@ -212,6 +226,8 @@
   /* the close-up has a card of its own where the key and the hint were (L72); the card marks the box itself, so the entry carries
      nothing for it but these rules */
   .viewport:global(.closeup) .o3-key, .viewport:global(.closeup) .hint-drag { display: none; }
+  /* through the onboard camera (L89) the key's lines are not drawn and a drag turns nothing */
+  .viewport.onboard .o3-key, .viewport.onboard .hint-drag { display: none; }
   @media (max-width: 640px) { .o3-key { display: none; } }
 
   /* one line, cut short where the picture is narrow (the orbit planner's drawer leaves the globe 530 px): a second line would grow up into the key above it */
@@ -234,5 +250,15 @@
   .pcbtn.load { background: var(--contact); border-color: var(--contact); color: #fff; }
   @media (pointer: coarse) { .pcbtn { min-height: var(--tap); } }
 
+  /* KNACKSAT-2's makers, straight on the sky, above the drag hint and the timeline bar */
+  .sponsor {
+    position: absolute; right: var(--space-4); bottom: calc(34px + var(--tbar, 0px)); z-index: 1; display: flex; align-items: center; gap: 12px;
+    pointer-events: none;
+  }
+  .sponsor img { display: block; height: 30px; width: auto; }
+  /* INSTED's logo is one colour, black: drawn white so it reads on the dark sky */
+  .sponsor img.mono-white { filter: brightness(0) invert(1); }
+  /* a phone: the camera strip holds the foot of the globe, so the plate sits above it, smaller */
+  @media (max-width: 719px) { .sponsor { right: var(--space-3); bottom: calc(132px + var(--tbar, 0px)); gap: 8px; } .sponsor img { height: 20px; } }
   .o3-fallback { position: absolute; inset: auto var(--space-4) var(--space-4); margin: 0; padding: var(--space-3); border-radius: var(--r-2); background: rgba(10, 16, 20, .8); color: #CFE3EE; font-size: var(--fs-1); text-align: center; }
 </style>

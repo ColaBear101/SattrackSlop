@@ -2,9 +2,9 @@
 type: concept
 title: "Lazy chunks and the entry budget"
 tags: [architecture, verification]
-sources: [claude-md-project-instructions, changes-from-legacy]
+sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 ---
 
 # Lazy chunks and the entry budget
@@ -32,15 +32,19 @@ From the project instructions (CLAUDE.md#L16), with the trigger each is fetched 
 | `alias` + table `aliases` (picker's other names) | together, the first time something is typed (not on opening) |
 | `DecayCompare` (with store, chart, view controls, words, style) | first press of "Compare with other spacecraft", or when the Decay section comes near with the panel left open |
 | `direct-history` (decay history's direct fetch) | first history request that has to ask CelesTrak itself |
-| `realism` (with `realism-detail.ts`, `realsky.ts`, `lib/core/moon.ts`) | when the "Realistic" surface is chosen; fetches GIBS tiles only close up |
-| `closeup` (craft's pass, glTF loader, card, `state/attitude.svelte.ts`) | first press of the Close-up camera |
+| `realism` (with `realism-detail.ts`, `realsky.ts`) | when the "Realistic" surface is on, which since L98 is the page's default, so on the first screen; fetches GIBS tiles only close up |
+| `RealNote` (the note that suggests a lighter surface, with `lib/text/realnote.ts`; L98) | when the device fails `scene/afford.ts`'s test while Realistic is on |
+| `moon` (`lib/core/moon.ts`) | shared by `realism` and the AR view's drawn sky, which fetches it the first time it paints one (ledger row L92, CHANGES-FROM-LEGACY.md#L143) |
+| `closeup` (craft's pass, glTF loader, card, `state/attitude.svelte.ts`) | first press of the Close-up camera or of Onboard, whose aim it holds (L89) |
 | `flight` (flight panel) | first press of "How it flies…" |
 | `attitude` (shared pose arithmetic) | shared chunk |
 | `uploads` (reader's model panel) | first press of "Your model…" |
-| `three.module` | its own chunk, "since the scene and those two share it" — which two is ambiguous in CLAUDE.md; row L72 says the scene and "the two new chunks" (CHANGES-FROM-LEGACY.md#L121); `look-glsl` is likewise shared |
+| `three.module` | its own chunk, "since the scene and those two share it" — which two is ambiguous in CLAUDE.md; row L72 says the scene and "the two new chunks" (CHANGES-FROM-LEGACY.md#L123); `look-glsl` is likewise shared |
 | `models.svelte` (reader's models in IndexedDB) | with the close-up, and by Forget |
 | `catcolour` (with `lib/catalogue/classify.ts`) | first choice of a colouring under Layers → Catalogue |
 | `satcat` (`data/satcat.json`) | by "By type" and "By purpose" only |
+| `direct` (the element set's direct fetches, with the OMM's reader `omm`; L97) | the first time the cache API has no answer; `omm` also when the API's answer or the stored set carries an OMM |
+| `AddSet` (the picker's paste field, with `state/addset.ts` and `lib/text/addset.ts`; L97) | first press of "Paste a TLE or OMM, or look up a NORAD number…"; the button's words, the *Added this visit* heading and the `added` store stay in the entry |
 | `map-chunk` (the flat map: `MapView`, `draw-map`, its Layers panel and full screen, the key's catalogue rows; L86) | first time the Map tab is shown |
 | test facade | only when `window.__GT_TEST__` is set; must not be in the entry (CLAUDE.md#L17) |
 
@@ -54,9 +58,10 @@ A lazy chunk must import nothing from the entry — not `app`, not `globe-state`
 
 Per CLAUDE.md (CLAUDE.md#L16):
 
-- The entry is ~89.3 KB gzipped in four files — `index`, `index-client`, `rich` and `rolldown-runtime`. It had grown to 91.74 by L85 (0.26 KB under the budget); moving the flat map into `map-chunk` with L86 brought it to 89.31, 2.7 KB under.
+- The entry is ~91.6 KB gzipped in four files — `index`, `index-client`, `rich` and `rolldown-runtime`. It had grown to 91.74 by L85 (0.26 KB under the budget); moving the flat map into `map-chunk` with L86 brought it to 89.31, 2.7 KB under; the sixth camera's button, words, branch and the globe's class for it (Onboard, L89) made it 89.51, 2.5 KB under (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md, row L89). It read 90.01 after the mission planner's merge and the shorter key (L94), and 90.73 with the globe's view in the link (L96: `readView`/`writeView` in `state/url.ts` and the globe's half in `globe-state`), 1.3 KB under (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md#L147). With L97 (the OMM, Space-Track and the picker's paste) it is 91.36, 0.6 KB under: the direct fetches were made a chunk (`direct`) to pay for the picker's button, the `added` store and the OMM path in the live store (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md#L148).
+- With L98 (the Realistic surface the default) the entry measured 91.64 kB in `verify-visitor` (the note's state in `globe-state` and its lazy import in `GlobeControls`); the note itself is `RealNote`, a chunk fetched only when the device fails the test while Realistic is on, and the test is in the scene's chunk (`scene/afford.ts`) (CHANGES-FROM-LEGACY.md#L149).
 - The budget is **92 KB** (`ENTRY_BUDGET` in `verify-visitor.js`), 90 KB until L72; it binds.
-- The first screen's JavaScript has a ceiling 5 % over the **327.9 kB** it was re-measured at with L71–L73.
+- The first screen's JavaScript had a ceiling 5 % over the **327.9 kB** it was re-measured at with L71–L73, until L101. Since L98 the first screen fetches the `realism` chunk (with `moon`, `look-glsl` and `attitude`) and the look's maps; with the maps sized to the opening view (their first form took the GPU's widest, 17.6 MB) `verify-visitor` measured 355.99 kB of JavaScript, over the 344.3 kB ceiling, and 6.07 MB in all, 3.58 MB of it the 4096 Milky Way, over the 1.39 MB ceiling for everything; the ledger row leaves the ceilings for the owner to decide (CHANGES-FROM-LEGACY.md#L149). L101 trimmed the opening view rather than raise them: the Milky Way's 2048 in place of its 4096 and the ground's own city lights in place of the Black Marble's 4096, until the view comes close, take everything to 2,733.5 kB; the JavaScript, 356.1 kB, is unchanged, the realistic look's own five chunks (21.8 kB) being the whole of its excess. The owner then had both ceilings re-measured on the trimmed view: the JavaScript held to 5 % over **356.12 kB** and everything to 5 % over **2,733.5 kB** (`MEASURED` in `verify-visitor.js`); the entry keeps its 90.0 kB measurement, the 92 KB budget binding below its ceiling (CHANGES-FROM-LEGACY.md#L152).
 - Anything added to the entry, the scene, the lifetime chunk or the Decay panel's chunks must be paid for there.
 
 ## History from the ledger
@@ -77,14 +82,19 @@ Figures as each row states them (units as written; the ledger mixes "KB" and "kB
 | L61 (CHANGES-FROM-LEGACY.md#L116) | 89,352 → 89,643 bytes | within 90 KB |
 | L66 (CHANGES-FROM-LEGACY.md#L117) | 89,738 bytes | first screen 324.63 kB of 324.8 kB allowed |
 | L68 (CHANGES-FROM-LEGACY.md#L119) | 89,582 B in four files (89,735 B in three before) | first screen 324.75 kB, ceiling 324.8 kB; the 90 KB budget "had 265 B left" before the move |
-| L72 (CHANGES-FROM-LEGACY.md#L121) | 90.0 kB | budget raised 90 → 92 KB at the owner's decision; first screen re-measured at 327.9 kB |
+| L72 (CHANGES-FROM-LEGACY.md#L123) | 90.0 kB | budget raised 90 → 92 KB at the owner's decision; first screen re-measured at 327.9 kB |
+| L101 (CHANGES-FROM-LEGACY.md#L152) | 91.64 kB | first screen re-measured at the owner's decision on the trimmed Realistic view: 356.12 kB of JavaScript, 2,733.5 kB in all |
 
 Small discontinuities between consecutive rows (e.g. 88,776 then 88,778; 89,356 then 89,352) are as written in the ledger.
 
 ## Discrepancies
 
 - Row Q's "not asserted, not met yet" (CHANGES-FROM-LEGACY.md#L43) predates the later rows and conflicts with CLAUDE.md's statement that `verify-visitor.js` holds the entry to the budget (CLAUDE.md#L16).
-- CLAUDE.md's 90.66 KB figure "with L76's choices" (CLAUDE.md#L16) is not restated in row L76, which says only that the entry holds the radios, the key's branch and the controller (CHANGES-FROM-LEGACY.md#L125).
+- CLAUDE.md's 90.66 KB figure "with L76's choices" (CLAUDE.md#L16) is not restated in row L76, which says only that the entry holds the radios, the key's branch and the controller (CHANGES-FROM-LEGACY.md#L127).
+
+## The mission planner is not a chunk
+
+The [[mission-planner]] is a second page with a build of its own, `vite.mission.config.ts`, run after the console's (`npm run build:site`), writing only `dist/mission.html` and `dist/mission/assets/`. It must never become an input of `vite.config.ts`, which would re-cut the console's chunks; the console's `dist/index.html` and `dist/assets/` must stay byte-identical with and without it (CLAUDE.md#L18). It therefore costs the console's entry and first screen nothing; the console's link to it (ledger row L70) changed the report chunk's words alone, +19 B gzipped, outside the entry (CHANGES-FROM-LEGACY.md#L121). At the merge (34a23be) `verify-visitor.js` passed with the planner present.
 
 ## Related
 

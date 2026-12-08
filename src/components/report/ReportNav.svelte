@@ -32,10 +32,11 @@
     <!-- a section too short to cross the line the observer watches is marked by the press itself -->
     <a href="#{id}" aria-current={current === id ? 'location' : undefined} onclick={() => (current = id)}>{label}</a>
   {/each}
-  <!-- the Moon pages, as the old page linked them: two other consoles, in testing -->
+  <!-- the Moon pages, as the old page linked them, in testing: the lunar track console, and the mission planner the Earth–Moon page
+       was folded into (CHANGES-FROM-LEGACY.md, L70) -->
   <span class="moon"><span class="jk">Moon, in testing:</span>
     <a href="moon-track.html" title="Lunar track console: orbiters and landers">Lunar track →</a>
-    <a href="moon.html" title="Earth–Moon system and the Lagrange points">Earth–Moon →</a></span>
+    <a href="mission.html" title="Mission planner: manoeuvres, and the Lagrange points">Mission planner →</a></span>
 </nav>
 
 <style>

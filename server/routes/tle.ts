@@ -1,6 +1,6 @@
 /* GET /api/tle/:norad - the current element set of one object, from memory or from CelesTrak (then the mirror).
  *
- *   200 {status:'ok', norad, l1, l2, src, at, epoch}   an element set
+ *   200 {status:'ok', norad, l1, l2, src, at, epoch, omm?}   an element set; `omm` when it came as one (L97), the lines written from it
  *   200 {status:'gone', norad, src, at}                CelesTrak no longer carries the object (a withdrawal, not an outage)
  *   400 bad_norad   429 rate_limited   502 upstream_unavailable {tried}   504 upstream_timeout
  *
@@ -15,12 +15,21 @@ import {
   BadNoradSchema, CACHE_CONTROL, RateLimitedSchema, UpstreamTimeoutSchema, UpstreamUnavailableSchema, failureStatus
 } from '../lib/errors.js';
 
-/** One to five digits; anything else is a 400 before any upstream is asked. */
-export const NoradParams = t.Object({ norad: t.String({ pattern: '^\\d{1,5}$' }) });
+/** One to six digits (six since L97); anything else is a 400 before any upstream is asked. */
+export const NoradParams = t.Object({ norad: t.String({ pattern: '^\\d{1,6}$' }) });
+
+/** The OMM as shared/omm.ts keeps it: every number a number. */
+export const OmmSchema = t.Object({
+  OBJECT_NAME: t.String(), OBJECT_ID: t.String(), EPOCH: t.String(),
+  MEAN_MOTION: t.Number(), ECCENTRICITY: t.Number(), INCLINATION: t.Number(), RA_OF_ASC_NODE: t.Number(),
+  ARG_OF_PERICENTER: t.Number(), MEAN_ANOMALY: t.Number(), EPHEMERIS_TYPE: t.Number(), CLASSIFICATION_TYPE: t.String(),
+  NORAD_CAT_ID: t.Number(), ELEMENT_SET_NO: t.Number(), REV_AT_EPOCH: t.Number(),
+  BSTAR: t.Number(), MEAN_MOTION_DOT: t.Number(), MEAN_MOTION_DDOT: t.Number()
+});
 
 export const TleOkSchema = t.Object({
   status: t.Literal('ok'), norad: t.String(), l1: t.String(), l2: t.String(),
-  src: t.String(), at: t.Number(), epoch: t.Number()
+  src: t.String(), at: t.Number(), epoch: t.Number(), omm: t.Optional(OmmSchema)
 });
 export const TleGoneSchema = t.Object({ status: t.Literal('gone'), norad: t.String(), src: t.String(), at: t.Number() });
 
@@ -42,7 +51,8 @@ export const tleRoutes = (ctx: Ctx) =>
     set.headers['x-gt-cache'] = cache;
     if (result.kind === 'ok') {
       set.headers['cache-control'] = CACHE_CONTROL.tleOk;
-      return { status: 'ok' as const, norad, l1: result.l1, l2: result.l2, src: result.src, at: result.at, epoch: result.epoch };
+      const ok = { status: 'ok' as const, norad, l1: result.l1, l2: result.l2, src: result.src, at: result.at, epoch: result.epoch };
+      return result.omm ? { ...ok, omm: result.omm } : ok;
     }
     if (result.kind === 'gone') {
       set.headers['cache-control'] = CACHE_CONTROL.tleGone;

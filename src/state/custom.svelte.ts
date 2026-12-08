@@ -4,6 +4,7 @@ import {
   allocCid, CUSTOM_KEY, customFail, deepStart, isCustom, makeCustom, mergeStore, mkRefusal, offMsg, readStore, sgp4Refusal, storedRecord,
   uniqueName, type CustomEntry, type PlannedElements, type PlannerCore, type PlannerError, type Refusal
 } from '../lib/planner/custom';
+import { added } from './added.svelte';
 import { app, PINNED } from './app.svelte';
 import { getEngine, satellite } from './engine';
 import { plannerMods } from './planner-mods';
@@ -57,16 +58,19 @@ class CustomStore {
   storageOk(): boolean { return this.saveOk; }
   get count(): number { void this.rev; return this.list.length; }
 
-  /** The picker's one index space: 0..catalogue-1 is the catalogue, the rest are the reader's orbits in order. The 3D cloud, the
-   *  hover label and `__gt.CAT` stay on catalogue indices and never see a custom one. */
+  /** The picker's one index space: 0..catalogue-1 is the catalogue, then the reader's orbits in order, then (L97) the objects brought
+   *  in from the picker that the catalogue does not have (state/added.svelte.ts). The 3D cloud, the hover label and `__gt.CAT` stay on
+   *  catalogue indices and never see the others. */
   entryAt(i: number): CatalogueEntry | undefined {
-    const n = app.catalogue.length;
-    return i < n ? app.catalogue[i] : this.list[i - n];
+    const n = app.catalogue.length, c = this.list.length;
+    return i < n ? app.catalogue[i] : i < n + c ? this.list[i - n] : added.list[i - n - c];
   }
   indexOf(e: CatalogueEntry | null | undefined): number {
     if (!e) return -1;
     if (isCustom(e)) { const k = this.list.indexOf(e); return k >= 0 ? app.catalogue.length + k : -1; }
-    return app.catIndex(e);
+    /* one brought in is its number, as a spacecraft is (the entry on screen may carry a live set's lines) */
+    const k = e.added ? added.list.findIndex(x => x.satnum === e.satnum) : -1;
+    return k >= 0 ? app.catalogue.length + this.list.length + k : app.catIndex(e);
   }
 
   /* ---- switching on ----------------------------------------------------------------------------------------- */

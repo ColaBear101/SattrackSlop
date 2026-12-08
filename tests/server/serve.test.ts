@@ -66,13 +66,13 @@ describe('serve.ts', () => {
       expect(health.headers.get('x-gt-api')).toBe('1');
       expect(await health.json()).toMatchObject({ ok: true, version: PKG.version });
 
-      const first = await fetch(base + '/api/tle/25544');
-      expect(first.status).toBe(200);
+      const first = await fetch(base + '/api/tle/25544');      expect(first.status).toBe(200);
       expect(first.headers.get('x-gt-cache')).toBe('miss');
       expect(await first.json()).toMatchObject({ status: 'ok', norad: '25544', l1: t.l1, src: 'CelesTrak' });
       const second = await fetch(base + '/api/tle/25544');
       expect(second.headers.get('x-gt-cache')).toBe('hit');
-      expect(hits).toEqual(['/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE']);   // one request for both
+      /* one lookup for both: CelesTrak's OMM first (L97), which this upstream does not serve, then its two lines */
+      expect(hits).toEqual(['/NORAD/elements/gp.php?CATNR=25544&FORMAT=JSON', '/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE']);
 
       const bad = await fetch(base + '/api/tle/abc');
       expect(bad.status).toBe(400);
@@ -84,7 +84,38 @@ describe('serve.ts', () => {
 
       // outside production the OpenAPI document is there, registered by serve.ts
       const spec = await (await fetch(base + '/api/docs/json')).json() as { paths: Record<string, unknown> };
-      expect(Object.keys(spec.paths)).toEqual(expect.arrayContaining(['/api/health', '/api/tle/{norad}', '/api/history/{norad}']));
+      expect(Object.keys(spec.paths)).toEqual(expect.arrayContaining(['/api/health', '/api/tle/{norad}', '/api/history/{norad}', '/api/horizons/{probe}']));
+    } finally {
+      await new Promise<void>(r => upstream.close(() => r()));
+    }
+  }, 60_000);
+
+  it('asks Horizons for a probe\'s state through the Node adapter, once for two requests, naming itself, and keeps the answer', async () => {
+    const answer = fs.readFileSync(path.join(ROOT, 'tests', 'server', 'fixtures', 'horizons-juno.json'));
+    const asked: { url: string; ua: string }[] = [];
+    const upstream = http.createServer((req, res) => {
+      asked.push({ url: req.url ?? '', ua: String(req.headers['user-agent'] ?? '') });
+      if (req.url?.startsWith('/api/horizons.api?')) { res.setHeader('content-type', 'application/json'); res.end(answer); }
+      else { res.statusCode = 404; res.end('no'); }
+    });
+    const upPort = await freePort();
+    await new Promise<void>(r => upstream.listen(upPort, '127.0.0.1', r));
+    try {
+      const port = await freePort();
+      const { log } = start({ PORT: String(port), UPSTREAM_HORIZONS: `http://127.0.0.1:${upPort}`, RATE_HORIZONS_PER_MIN: '0' });
+      await waitUp(port);
+      expect(log()).toContain(`Horizons -> http://127.0.0.1:${upPort}`);
+      const base = `http://127.0.0.1:${port}`, T = Date.UTC(2026, 9, 29, 9);
+      const first = await fetch(base + '/api/horizons/juno?t=' + (T + 600_000));
+      expect([first.status, first.headers.get('x-gt-api'), first.headers.get('x-gt-cache')]).toEqual([200, '1', 'miss']);
+      expect(await first.json()).toMatchObject({ status: 'ok', probe: 'juno', naif: -61, t: T, r: [-5.44786249788065e8, 5.27680878035621e8, 2.334519957038457e8], src: 'JPL Horizons' });
+      const second = await fetch(base + '/api/horizons/juno?t=' + (T + 3_000_000));
+      expect(second.headers.get('x-gt-cache')).toBe('hit');
+      expect(asked).toHaveLength(1);
+      expect(new URL('http://x' + asked[0]!.url).searchParams.get('COMMAND')).toBe("'-61'");
+      expect(asked[0]!.ua).toMatch(/^sattrackslop-api\/[^ ]+ \(\+/);
+      const bad = await fetch(base + '/api/horizons/voyager-1');
+      expect([bad.status, await bad.json()]).toEqual([400, { error: 'bad_probe' }]);
     } finally {
       await new Promise<void>(r => upstream.close(() => r()));
     }
@@ -100,7 +131,7 @@ describe('serve.ts', () => {
     await waitUp(port);
     const base = `http://127.0.0.1:${port}`;
     expect(log()).toContain('production');
-    expect(log()).not.toContain('http://127.0.0.1:1');             // not announced, because not honoured
+    expect(log()).not.toMatch(/http:\/\/127\.0\.0\.1:1(?!\d)/);    // not announced, because not honoured (the page's own port may start with 1)
     expect(log()).not.toContain('docs at');
     const docs = await fetch(base + '/api/docs');
     expect([docs.status, docs.headers.get('x-gt-api')]).toEqual([404, '1']);            // an unknown path under /api: our JSON 404

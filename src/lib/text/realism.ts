@@ -4,8 +4,11 @@
 
 export const REAL_LABEL = 'Realistic: clouds & atmosphere';
 
-export const REAL_NOTE = 'Blue Marble under NASA’s cloud composite and a scattering atmosphere: haze, a blue limb, a red band at sunset and city lights after dark; close up, NASA’s 500 m imagery; beyond it the Milky Way, the stars, the Moon in its phase and the Sun’s glare. The clouds are a still picture, not today’s weather.';
+/* CHANGED (L99): the note and the credit cut short, since they sit under the list in a narrow panel; every map's own source, with its
+   date and who made it, is in the README's "The realistic globe" (the imagery's credits). */
+export const REAL_NOTE = 'Clouds, air and city lights on NASA’s Blue Marble, with the Milky Way, the stars, the Moon and the Sun. The clouds are a still picture, thinned over Thailand, not today’s weather.';
 
-export const REAL_SOURCE = 'NASA Blue Marble Next Generation, August 2004 (NASA Earth Observatory, Reto Stöckli), at 500 m from NASA GIBS close up; clouds, NASA Blue Marble (Reto Stöckli, NASA GSFC), thinned over Thailand; city lights, NASA Black Marble 2016 (NASA Earth Observatory, VIIRS); relief, GEBCO_08 (NASA Visible Earth); the open sea, NASA Blue Marble Next Generation, April 2004; the Milky Way, NASA/GSFC Scientific Visualization Studio with Gaia DR2 (ESA/Gaia/DPAC); the Moon, NASA LRO (LROC WAC)';
+/* CHANGED (L100): and the HYG database, whose fainter stars a narrow lens draws (CC BY-SA 4.0, which asks for the credit) */
+export const REAL_SOURCE = 'NASA (Blue Marble, Black Marble, GIBS, LRO, SVS), GEBCO, ESA/Gaia/DPAC and the HYG database (CC BY-SA)';
 
 export const REAL_FAILED = 'the realistic look could not be loaded, so this is the plain Blue Marble';

@@ -7,8 +7,10 @@ import { app } from '../../state/app.svelte';
 import { clock } from '../../state/clock.svelte';
 import { BODY, MASK, getObs, satellite } from '../../state/engine';
 import { live } from '../../state/live.svelte';
+import { readView, writeView, type ViewLink, type LinkLayer } from '../../state/url';
 import { CATCOL_CHOICES, CATCOL_FAILED } from '../../lib/text/catcolour';
 import type { KeyItem } from './catcolour';
+import type { AffordReason } from '../../lib/text/realnote';
 
 /* The 3D globe's controller: when the scene is built, what it is told, and what the controls on it say.
  *
@@ -19,18 +21,23 @@ import type { KeyItem } from './catcolour';
  * going, the camera modes, the trail, the layers, the pick-and-confirm, and giving the scene the analysis, the observer and
  * the clock. The stores are read here and pushed into the scene; the scene never reads a store. */
 
-export type CamMode = 'free' | 'sat' | 'site' | 'close' | 'pov';
+export type CamMode = 'free' | 'sat' | 'site' | 'close' | 'onboard' | 'pov';
 export type TrailKey = 'off' | '1800000' | 'orbit' | '21600000' | 'all';
-export interface SurfaceMode { key: string; label: string; note?: string }
+export interface SurfaceMode { key: string; label: string; note?: string; real?: boolean }
 export interface LayerInfo { key: string; label: string }
 export interface SurfaceNote { text: string; warn: boolean }
 export interface Pick { index: number; name: string; satnum: string; x: number; y: number }
 
 const SURFACE_KEY = 'gt.surface';
-/* What the page opens on: the old page's own default, "Blue Marble & city lights" (key 'night'). Its lights used to be a NASA GIBS mosaic
-   fetched at every start (a third-party request on load, and a page that was not offline under ?tle=embedded); they are the file that
-   ships with the page now (CHANGES-FROM-LEGACY.md, L43), so the default asks nobody for anything. A saved choice wins. */
-const DEFAULT_SURFACE = 'night';
+/* What the page opens on: the Realistic surface since CHANGES-FROM-LEGACY.md L98, first in the list; it was the old page's own default,
+   "Blue Marble & city lights" (key 'night'), until then, which the test surface (src/testing/surface.ts) still opens on for the suites
+   that compare with the old page. A saved choice or a linked one wins. Where the device does not look able to afford it, a note says so
+   and offers 'night' (scene/afford.ts, RealNote.svelte); the page never switches by itself. The plain Blue Marble ('marble') is no
+   longer offered (the scene still draws it, for the suites that compare with the old page): a saved or linked choice of it is read as
+   Blue Marble & city lights, the same map with the lights after dark. */
+const DEFAULT_SURFACE = 'real';
+const RETIRED: Record<string, string> = { marble: 'night' };
+const offered = (k: string): string => RETIRED[k] ?? k;
 
 /** The nodes the scene writes words into, by the names it knows them by. */
 export interface GlobeNodes {
@@ -51,6 +58,15 @@ function savedCatColour(): CatColour {
   try { const v = localStorage.getItem(CATCOLOUR_KEY); return CATCOL_CHOICES.find(c => c[0] === v)?.[0] ?? 'one'; } catch { return 'one'; }
 }
 
+/* The globe's view as a link carries it (CHANGES-FROM-LEGACY.md, L96): read once, as the page opens. A link's surface and colouring are
+   taken for this visit and not saved, so opening somebody's link does not change what this browser opens on next time; a choice made
+   in the Layers panel is saved as always. */
+const LINK = readView();
+const TRAIL_OF: Record<ViewLink['trail'], TrailKey> = { off: 'off', '30m': '1800000', orbit: 'orbit', '6h': '21600000', '24h': 'all' };
+const LAYER_OF: Record<LinkLayer, 'earth' | 'catalogue' | 'site' | 'footprint' | 'frame' | 'elements' | 'constellations'> =
+  { earth: 'earth', catalogue: 'catalogue', pin: 'site', footprint: 'footprint', frame: 'frame', elements: 'elements', constellations: 'constellations' };
+const LAYERS_OPEN = { frame: false, elements: false, constellations: false, footprint: false, earth: true, catalogue: false, site: false };
+
 class GlobeState {
   /** idle: not asked for yet; loading: the chunk is on its way; ready: a scene is drawing; unavailable: no WebGL (or it failed) */
   status = $state<'idle' | 'loading' | 'ready' | 'unavailable'>('idle');
@@ -58,10 +74,12 @@ class GlobeState {
   /* The globe opens plain (CHANGES-FROM-LEGACY.md, L80): no trail, no catalogue, no observer's pin and no footprint, the spacecraft
      and its orbit on the Earth; each is one press away in the Layers panel. The old page opened with a 6 h trail and the other three on,
      which is what the test surface (src/testing/surface.ts) sets for the suites that compare with it. */
-  trail = $state<TrailKey>('off');
+  trail = $state<TrailKey>(LINK.trail ? TRAIL_OF[LINK.trail] : 'off');
   /** the switches in the Layers panel (the sky layers, the footprint, the Earth, the catalogue's dots, the observer's pin) */
-  layers = $state({ frame: false, elements: false, constellations: false, footprint: false, earth: true, catalogue: false, site: false });
-  surface = $state(savedSurface());
+  layers = $state(LINK.layers
+    ? Object.fromEntries(Object.keys(LAYERS_OPEN).map(k => [k, LINK.layers!.some(l => LAYER_OF[l] === k)])) as typeof LAYERS_OPEN
+    : { ...LAYERS_OPEN });
+  surface = $state(offered(LINK.surface ?? savedSurface()));
   surfaceNote = $state.raw<SurfaceNote>({ text: '', warn: false });
   surfaces = $state.raw<SurfaceMode[]>([]);
   skyLayers = $state.raw<LayerInfo[]>([]);
@@ -69,9 +87,11 @@ class GlobeState {
   /** is the globe showing and on screen (the scene stops drawing when it is not) */
   showing = $state(false);
   /** how the catalogue's dots are coloured (L76), and while it is by class, the key's rows and the note under the choice */
-  catColour = $state<CatColour>(savedCatColour());
+  catColour = $state<CatColour>(LINK.colour ?? savedCatColour());
   catKey = $state.raw<KeyItem[][]>([]);
   catNote = $state('');
+  /** why this device may not afford the Realistic surface (L98, scene/afford.ts), or null: the note over the globe says it while Realistic is on */
+  advice = $state.raw<{ reason: AffordReason; n: number } | null>(null);
 
   /** Resolves true when the scene is built, false when it cannot be. For the test surface. */
   ready: Promise<boolean>;
@@ -132,14 +152,16 @@ class GlobeState {
         const c = app.catalogue[index];
         if (c) this.pick = { index, name: c.name, satnum: c.satnum, x, y };
       },
-      onFollow: () => this.syncMode(), onSite: () => this.syncMode(), onPov: () => this.syncMode(), onClose: () => this.syncMode(),
-      onActivity: () => this.wake()
+      onFollow: () => this.syncMode(), onSite: () => this.syncMode(), onPov: () => this.syncMode(), onClose: () => this.syncMode(), onOnboard: () => this.syncMode(),
+      onActivity: () => this.wake(),
+      onAfford: v => { this.advice = v; }, onHold: () => this.interact()
     });
     if (!g) { this.status = 'unavailable'; this.settle(false); return; }
     this.g = g;
     this.status = 'ready';
     const o = g.orbit3d;
-    this.surfaces = o.surfaces();
+    /* L98: Realistic first, and the plain Blue Marble left out (see RETIRED) */
+    this.surfaces = (o.surfaces() as SurfaceMode[]).filter(m => !RETIRED[m.key]).sort((a, b) => +!!b.real - +!!a.real);
     this.notes = Object.fromEntries(this.surfaces.map(m => [m.key, m.note || '']));
     this.skyLayers = g.viz ? g.viz.layers().filter((l: LayerInfo) => l.key !== 'stars' && l.key !== 'planets').map((l: LayerInfo) => ({ key: l.key, label: l.label })) : [];
     /* the saved surface, or the coastlines if it is one the page no longer offers */
@@ -150,6 +172,7 @@ class GlobeState {
     this.syncMode();
     this.applyLayers();
     if (this.catColour !== 'one') this.applyCatColour();
+    if (LINK.cam && LINK.cam !== 'sat') this.setMode(LINK.cam);   // a linked camera, once the scene can take it (L96)
     this.wake();
     /* a test that asks for the globe wants the sky as well: ready is when the stars can be drawn */
     void g.skyReady.then(() => { this.settle(true); this.wake(); });
@@ -223,14 +246,24 @@ class GlobeState {
     else if (m === 'site') o.setSite(true);
     else if (m === 'pov') o.setPov(true);
     else if (m === 'close') { o.setClose(true); this.closeup(); }
+    else if (m === 'onboard') { o.setOnboard(true); this.closeup(); }   // L89: its aim is the close-up chunk's
     else o.freeCam();
     this.syncMode();
   }
 
-  /** The camera has one mode with four flags; the scene keeps them exclusive, and the control says which. */
+  /** The camera has one mode with five flags (follow, site, POV, close-up, onboard); the scene keeps them exclusive, and the control says which. */
   syncMode(): void {
     const o = this.g?.orbit3d;
-    if (o) this.mode = o.close ? 'close' : o.pov ? 'pov' : o.site ? 'site' : o.follow ? 'sat' : 'free';
+    if (o) this.mode = o.close ? 'close' : o.onboard ? 'onboard' : o.pov ? 'pov' : o.site ? 'site' : o.follow ? 'sat' : 'free';
+    if (o) this.link();
+  }
+
+  /** The globe's view into the address bar (L96), beside the spacecraft and the site; what the page opens with is left out. */
+  private link(): void {
+    const L = this.layers, lt = Object.entries(TRAIL_OF).find(([, t]) => t === this.trail)![0] as ViewLink['trail'];
+    const layers = (Object.keys(LAYER_OF) as LinkLayer[]).filter(l => L[LAYER_OF[l]]);
+    writeView({ layers, trail: lt, cam: this.mode, surface: this.surface, colour: this.catColour },
+              { layers: ['earth'], trail: 'off', cam: 'sat', surface: DEFAULT_SURFACE, colour: 'one' });
   }
 
   /* The close-up's chunk (L72): the craft, its pass and its card, fetched at the first press and kept; a failed fetch is tried again
@@ -240,7 +273,7 @@ class GlobeState {
     this.closeupLoad ??= import('../closeup/closeup').then(m => m.attach(this, app), () => { this.closeupLoad = null; });
   }
 
-  setTrail(t: TrailKey): void { this.trail = t; this.applyTrail(); }
+  setTrail(t: TrailKey): void { this.trail = t; this.applyTrail(); this.link(); }
 
   applyTrail(): void {
     const o = this.g?.orbit3d, D = app.analysis;
@@ -255,6 +288,7 @@ class GlobeState {
   setLayer(k: keyof typeof this.layers, on: boolean): void {
     this.layers[k] = on;
     this.applyLayers(k);
+    this.link();
   }
 
   private applyLayers(only?: string): void {
@@ -276,12 +310,14 @@ class GlobeState {
   setSurface(key: string): void {
     this.surface = key;
     try { localStorage.setItem(SURFACE_KEY, key); } catch { /* private window: the choice holds for this visit */ }
+    this.link();
     this.g?.orbit3d.setSurface(key, (st: Any) => this.surfaceStatus(st));
   }
 
   setCatColour(m: CatColour): void {
     this.catColour = m;
     try { if (m === 'one') localStorage.removeItem(CATCOLOUR_KEY); else localStorage.setItem(CATCOLOUR_KEY, m); } catch { /* private window: for this visit */ }
+    this.link();
     this.applyCatColour();
   }
 

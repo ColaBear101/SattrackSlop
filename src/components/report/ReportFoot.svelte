@@ -18,7 +18,7 @@
   <span id="footepoch">{epoch}</span>
   <span>SGP4 (WGS-72) · geodetic on WGS-84 · angles in degrees</span>
   <span>Element sets degrade with age; re-fetch before quoting pass times far from epoch.</span>
-  <span>Moon, in testing: <a href="moon-track.html">Lunar track</a> · <a href="moon.html">Earth–Moon</a></span>
+  <span>Moon, in testing: <a href="moon-track.html">Lunar track</a> · <a href="mission.html">Mission planner</a></span>
   <p id="footcredit"><Rich value={credit} /></p>
   <ForgetData />
 </footer>

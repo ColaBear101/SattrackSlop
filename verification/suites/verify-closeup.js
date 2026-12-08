@@ -22,7 +22,20 @@
  *   - the ISS wears NASA's model (tens of thousands of triangles), and its credit says so; the Chinese station's numbers say there is
  *     no model yet when none ships, and the pass draws nothing;
  *   - the "Realistic Earth" tick on the card turns the Layers panel's realistic surface on and off again;
- *   - leaving it for the Satellite camera brings the marker back and the lens back to 42 degrees.
+ *   - leaving it for the Satellite camera brings the marker back and the lens back to 42 degrees;
+ *   - the onboard camera (L89): on KNACKSAT-2 the one camera pressed, its 17-degree lens across the picture's width, turning with the
+ *     spacecraft's spin (90 degrees in 45 s, 180 in 90), looking along the model's -X from the camera's hole, 53.6 mm from its centre,
+ *     its picture's up the model's +Z, the marker, the orbit and the line of sight hidden, the clock's FOV line reading 17.0 degrees
+ *     across; the wheel, a drag and a pinch change nothing of it and reach neither the free camera's range nor its place (the same
+ *     pinch in the Satellite camera doubles the range); leaving it, the lens is 42 again; on the model the close-up has on the craft
+ *     it flies the reader's turn from there (a rate typed at a stopped instant) and hold (fixed among the stars, the spin stopped: its
+ *     look holds still ten minutes on, and the close-up holds it there too); fixed among the stars (the reader's setting) while the
+ *     close-up has another spacecraft on, it turns about one axis fixed among the stars over a fifth of an orbit, its up on that axis;
+ *     set its own way in another tab and among the stars again, it is held where it is then; and the close-up, shown that model next,
+ *     holds it just where the camera had it; with the page's own defaults and its aim not in yet (the close-up's chunk refused), it
+ *     looks straight down from the spacecraft at the base lens, not POV's last view, with no FOV line;
+ *   - the orbit's path in POV (L88): drawn while the scene is asked to (the test surface asks, for the old page's POV), and not by the
+ *     page's own POV.
  *
  *   node verification/suites/verify-closeup.js            (the rebuilt page only)
  *   node verification/suites/verify-closeup.js --shots    also writes verification/screens/closeup-*.png to look at
@@ -53,6 +66,12 @@ const apart = (a, b) => { const r = qmul(qconj(a), b); return 2 * Math.atan2(Mat
 const gap = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]);
 const same = (a, b) => a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
 const fmt = q => '[' + q.map(x => x.toFixed(6)).join(', ') + ']';
+/* ---- vectors, [x, y, z] (the onboard camera, L89) ---- */
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = v => { const n = Math.hypot(v[0], v[1], v[2]); return [v[0] / n, v[1] / n, v[2] / n]; };
+/** the angle between two directions, degrees */
+const ang = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot3(a, b) / Math.hypot(a[0], a[1], a[2]) / Math.hypot(b[0], b[1], b[2])))) * 180 / Math.PI;
 
 (async () => {
   if (H.targetName() !== 'new') { console.log('SKIP  the close-up exists only in the rebuilt page'); return; }
@@ -73,10 +92,10 @@ const fmt = q => '[' + q.map(x => x.toFixed(6)).join(', ') + ']';
   };
   await boot();
 
-  const buttons = () => page.evaluate(() => [...document.querySelectorAll('.camseg .cam')].map(b => b.getAttribute('data-mode') + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')));
-  const pressed = async () => (await buttons()).filter(b => b.endsWith('*'));
+  const buttons = (pg = page) => pg.evaluate(() => [...document.querySelectorAll('.camseg .cam')].map(b => b.getAttribute('data-mode') + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')));
+  const pressed = async (pg = page) => (await buttons(pg)).filter(b => b.endsWith('*'));
   const b0 = await buttons();
-  chk('the camera row is Free, Satellite, the site, Close-up and POV, POV last', b0.map(b => b.replace('*', '')).join(' ') === 'free sat site close pov', b0.join(' '));
+  chk('the camera row is Free, Satellite, the site, Close-up, Onboard and POV, POV last', b0.map(b => b.replace('*', '')).join(' ') === 'free sat site close onboard pov', b0.join(' '));
   chk('...with one button pressed', (await pressed()).length === 1, (await pressed()).join(' '));
   const fetched = re => got.some(p => re.test(p));
   const FLIGHT = /\/flight-[\w-]{8}\.js$/;
@@ -358,6 +377,258 @@ const fmt = q => '[' + q.map(x => x.toFixed(6)).join(', ') + ']';
   chk('leaving it for the Satellite camera brings the marker back and the lens to 42 degrees', !p.close && p.fov === 42 && dot === true, JSON.stringify(p) + ' marker ' + dot);
   chk('...with one button pressed', (await pressed()).join(' ') === 'sat*', (await pressed()).join(' '));
   chk('...and the card goes', (await card()) === null);
+
+  /* ---- the onboard camera (L89), on KNACKSAT-2, and the orbit's path in POV (L88) ---- */
+  await H.pick(page, 'KNACKSAT-2');
+  await page.waitForTimeout(1500);
+  /* the globe's camera (where it looks, where it is, its lens), the marker (where the spacecraft is), the orbit's path, the line of sight
+     (the two-point line to the spacecraft from the site, a point of the ground not under it), the mode and the clock's FOV line */
+  const sky = (pg = page) => pg.evaluate(() => {
+    const cam = Orbit3D.camera, f = new THREE.Vector3(), u = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); cam.getWorldDirection(f);
+    let orbit = null, dot = null, sat = null, sight = null;
+    Orbit3D.scene.traverse(o => {
+      if (o.isLine && o.parent === Orbit3D.scene && o.geometry.attributes.position && o.geometry.attributes.position.count > 100) orbit = o.visible;
+      if (o.geometry && o.geometry.parameters && o.geometry.parameters.radius === 0.016) { dot = o.visible; sat = [o.position.x, o.position.y, o.position.z]; }
+    });
+    if (sat) Orbit3D.scene.traverse(o => {
+      const a = o.isLine && o.parent === Orbit3D.scene && o.geometry.attributes.position;
+      if (!a || a.count !== 2) return;
+      const v = a.array, r = Math.hypot(sat[0], sat[1], sat[2]), b = Math.hypot(v[0], v[1], v[2]);
+      if (Math.hypot(v[3] - sat[0], v[4] - sat[1], v[5] - sat[2]) < 1e-5 && Math.abs(b - 1) < 1e-4
+          && (v[0] * sat[0] + v[1] * sat[1] + v[2] * sat[2]) / (b * r) < 0.999999) sight = o.visible;
+    });
+    const row = document.getElementById('o3fovrow');
+    return { f: [f.x, f.y, f.z], u: [u.x, u.y, u.z], p: [cam.position.x, cam.position.y, cam.position.z], fov: cam.fov, aspect: cam.aspect, orbit, dot, sat, sight,
+             onboard: Orbit3D.onboard, read: row && !row.hidden ? document.getElementById('o3fov3').textContent : null };
+  });
+  /** the clock stopped at `ms`, and what the globe draws there */
+  const skyAt = async (ms, pg = page) => { await pg.evaluate(ms => __gt.seek(ms), ms); await pg.waitForTimeout(600); return sky(pg); };
+  /** the camera's distance from the Earth's centre: the free camera's range, which the Satellite camera holds */
+  const range = (pg = page) => pg.evaluate(() => Orbit3D.camera.position.length());
+  /** a frame asked for, as a pointer moving over the globe asks (with the clock stopped a touch or a switch alone may not draw one) */
+  const nudge = async (pg = page) => {
+    await pg.evaluate(() => document.querySelector('.viewport').dispatchEvent(new PointerEvent('pointermove', { bubbles: true })));
+    await pg.waitForTimeout(300);
+  };
+  /** a pinch on the globe, as two fingers make it: put down `from` px apart, moved to `to` px apart, and lifted */
+  const pinch = async (from, to, pg = page) => {
+    await pg.evaluate(([from, to]) => {
+      const c = Orbit3D.renderer.domElement, r = c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const fire = (on, type, d) => {
+        const e = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperty(e, 'touches', { value: d ? [{ clientX: x - d / 2, clientY: y }, { clientX: x + d / 2, clientY: y }] : [] });
+        on.dispatchEvent(e);
+      };
+      fire(c, 'touchstart', from); fire(c, 'touchmove', to); fire(window, 'touchend', 0);
+    }, [from, to]);
+    await nudge(pg);
+  };
+  /* the Satellite camera at a stopped instant: its range, and where it puts the free camera (cam0), which nothing in the onboard camera may move */
+  const TB = T0 + 5000000;
+  await page.evaluate(ms => __gt.seek(ms), TB - 60000);
+  await nudge();
+  const d0 = await range(), c0 = await page.evaluate(() => Orbit3D.camera.position.toArray());
+  await page.click('.camseg .cam[data-mode=onboard]');
+  await page.waitForTimeout(1500);
+  const o1 = await skyAt(TB), o2 = await skyAt(TB + 45000), o3 = await skyAt(TB + 90000);
+  const want = 2 * Math.atan(Math.tan(8.5 * Math.PI / 180) / o1.aspect) * 180 / Math.PI;
+  chk('the onboard camera is the one camera pressed, and its lens is 17 degrees across the picture\'s width',
+    (await pressed()).join(' ') === 'onboard*' && o1.onboard && Math.abs(o1.fov - want) < 1e-6, (await pressed()).join(' ') + ' fov ' + o1.fov + ' want ' + want);
+  chk('...it turns with the spacecraft\'s spin, 2 degrees a second: 90 degrees in 45 s and 180 in 90 (give or take the frame\'s own turn round the orbit)',
+    Math.abs(ang(o1.f, o2.f) - 90) < 4 && Math.abs(ang(o1.f, o3.f) - 180) < 6, ang(o1.f, o2.f).toFixed(2) + ' and ' + ang(o1.f, o3.f).toFixed(2) + ' deg');
+  /* where it looks and where it is, against the craft's frame at TB (lib/models/attitude.ts lvlh: up from the Earth's centre through the
+     spacecraft, left the orbit's normal, here from its place then and 45 s on, forward the third) and KNACKSAT-2's camera
+     (lib/models/registry.ts: along the model's -X, from the hole at (-49.8, 14.4, 13.6) mm, the model turned about its +Z by the spin) */
+  const zen = unit(o1.sat), lft = unit(cross(o1.sat, o2.sat)), fwd = cross(lft, zen), inFrame = v => [dot3(v, lft), dot3(v, zen), dot3(v, fwd)];
+  const th = ((TB / 1000 * 2) % 360) * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+  const HOLE = [-0.0498, 0.0144, 0.0136], hole = [HOLE[0] * cs - HOLE[1] * sn, HOLE[0] * sn + HOLE[1] * cs, HOLE[2]];
+  const lens = inFrame([0, 1, 2].map(i => (o1.p[i] - o1.sat[i]) * 6378137));
+  chk('...looking along the model\'s -X as the spin has turned it (along the frame\'s left and up, minus the cosine and the sine of the spin\'s angle), its picture\'s up the model\'s +Z (the frame\'s forward, which the spin does not move), from the camera\'s hole, 53.6 mm from the model\'s centre',
+    gap(inFrame(o1.f), [-cs, -sn, 0]) < 1e-3 && gap(inFrame(o1.u), [0, 0, 1]) < 1e-3 && gap(lens, hole) < 1e-4,
+    'look ' + fmt(inFrame(o1.f)) + ' want ' + fmt([-cs, -sn, 0]) + '; up ' + fmt(inFrame(o1.u)) + ' want [0, 0, 1]; lens ' + fmt(lens) + ' m want ' + fmt(hole));
+  chk('...and the marker and the orbit are not drawn through it', o1.orbit === false && o1.dot === false, JSON.stringify({ orbit: o1.orbit, dot: o1.dot }));
+  chk('...and the clock\'s FOV line reads its lens, 17 degrees across', /^17\.0° × /.test(o1.read || ''), String(o1.read));
+  /* the wheel, a drag and a pinch on the globe while it is on: the camera is fixed to the craft, and neither the free camera's range nor its
+     place is touched */
+  const pn0 = await sky();
+  await page.evaluate(() => { const c = Orbit3D.renderer.domElement; for (let k = 0; k < 3; k++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true })); });
+  await nudge();
+  const box = await page.evaluate(() => { const r = Orbit3D.renderer.domElement.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(box.x, box.y); await page.mouse.down(); await page.mouse.move(box.x + 90, box.y + 40, { steps: 6 }); await page.mouse.up();
+  await nudge();
+  await pinch(200, 100);
+  const pn1 = await sky();
+  chk('...the wheel, a drag and a pinch change nothing of its view', pn1.onboard && same(pn0.f, pn1.f) && same(pn0.p, pn1.p) && pn0.fov === pn1.fov,
+    fmt(pn0.f) + ' ' + fmt(pn1.f) + ' fov ' + pn0.fov + ' ' + pn1.fov);
+  /* the line of sight, at the top of the highest pass over the site */
+  const tUp = await page.evaluate(() => {
+    const D = __gt.D, P = D.passes || [];
+    if (!P.length) return null;
+    let k = 0; P.forEach((x, i) => { if (x.maxEl > P[k].maxEl) k = i; });
+    let b = null;
+    for (let t = P[k].t0ms; t <= P[k].t1ms; t += 5000) { const e = __gt.stateAt(D.track, t).el; if (!b || e > b.e) b = { t, e }; }
+    return b && b.t;
+  });
+  const los1 = tUp !== null ? await skyAt(tUp) : null;
+  /* left for Free first: the free camera is where the Satellite camera put it before the onboard camera was pressed */
+  await page.click('.camseg .cam[data-mode=free]');
+  await nudge();
+  const cf = await page.evaluate(() => Orbit3D.camera.position.toArray());
+  chk('...and leaving it for Free, the free camera stands where the Satellite camera left it: the drag did not reach it', same(c0, cf), fmt(c0) + ' then ' + fmt(cf));
+  await page.click('.camseg .cam[data-mode=sat]');
+  await page.waitForTimeout(800);
+  p = await pass();
+  const los2 = await sky(), d1 = await range();
+  chk('...and in the Satellite camera again, the lens is 42 degrees', !(await page.evaluate(() => Orbit3D.onboard)) && p.fov === 42, JSON.stringify(p));
+  chk('...and its range is what it was: neither the wheel nor the pinch reached the free camera', Math.abs(d1 - d0) < 1e-9, d0 + ' then ' + d1);
+  chk('the line of sight, at the top of a pass, is not drawn through the onboard camera, and is from the Satellite camera at that instant',
+    !!los1 && los1.sight === false && los2.sight === true, JSON.stringify({ tUp, onboard: los1 && los1.sight, sat: los2.sight }));
+  /* the same pinch in the Satellite camera does reach the globe, so the one above was heard and let go */
+  await pinch(200, 100);
+  const d2 = await range(), freed = (await pressed()).join(' ');
+  await pinch(100, 200);
+  chk('...where the same pinch takes the range out to twice, and lets the Satellite camera go, as the old page does',
+    Math.abs(d2 - Math.min(28, 2 * d0)) < 1e-9 && freed === 'free*', d0 + ' then ' + d2 + '; ' + freed);
+
+  /* ---- the onboard camera on the model the close-up has on the craft, as the reader has turned it or holds it there (L89: aimOnboard
+     flies the close-up's own spin anchor and hold for that model, not the clock's epoch) ---- */
+  await page.click('.camseg .cam[data-mode=close]');
+  await waitModel();
+  await page.waitForTimeout(800);
+  const TC = T0 + 6000000;
+  await page.evaluate(ms => __gt.seek(ms), TC);
+  await nudge();
+  await set('#spin-Z-n', -5);
+  const m1 = await grab(), mx1 = qrot(qmul(m1.frame, m1.q), [-1, 0, 0]);
+  await page.click('.camseg .cam[data-mode=onboard]');
+  await page.waitForTimeout(800);
+  const ob1 = await skyAt(TC), ob2 = await skyAt(TC + 10000);
+  chk('the onboard camera flies the model the close-up has on the craft as the reader turned it there: at the instant a new rate was typed it looks along the close-up\'s -X as last drawn, and 10 s on it has turned 50 degrees with it (-5 a second)',
+    gap(ob1.f, mx1) < 1e-9 && Math.abs(ang(ob1.f, ob2.f) - 50) < 1,
+    'look ' + fmt(ob1.f) + ', the close-up\'s -X ' + fmt(mx1) + '; turned ' + ang(ob1.f, ob2.f).toFixed(3) + ' deg');
+  await page.click('.camseg .cam[data-mode=close]');
+  await page.waitForTimeout(800);
+  await page.evaluate(ms => __gt.seek(ms), TC);
+  await nudge();
+  await page.click('#spin-stop');
+  await page.waitForTimeout(150);
+  await openFlight();
+  await set('#fly-pointing', 'stars');
+  const m2 = await grab(), mx2 = qrot(qmul(m2.frame, m2.q), [-1, 0, 0]);
+  await page.click('.camseg .cam[data-mode=onboard]');
+  await page.waitForTimeout(800);
+  const ob3 = await skyAt(TC), ob4 = await skyAt(TC + 600000);
+  await page.click('.camseg .cam[data-mode=close]');
+  await page.waitForTimeout(800);
+  const m3 = await grab(), mx3 = qrot(qmul(m3.frame, m3.q), [-1, 0, 0]);
+  chk('...and, its spin stopped and the model fixed among the stars there, the onboard camera looks just where the close-up\'s -X was, and ten minutes on, its frame turned, still does; the close-up, pressed again, holds it there too',
+    gap(ob3.f, mx2) < 1e-9 && gap(ob4.f, mx2) < 1e-9 && ang(ob3.sat, ob4.sat) > 20 && gap(mx3, mx2) < 1e-9,
+    'looks ' + fmt(ob3.f) + ' and ' + fmt(ob4.f) + ', the close-up\'s ' + fmt(mx2) + ' then ' + fmt(mx3) + '; the frame turned ' + ang(ob3.sat, ob4.sat).toFixed(1) + ' deg');
+  await openFlight();
+  await page.click('#fly-own');
+  await page.waitForTimeout(200);
+  await page.click('#flight');          // the panel shut again, for the part below to open it
+  await page.waitForTimeout(150);
+
+  /* ---- fixed among the stars, through the onboard camera (L89): KNACKSAT-2 set to keep its turn among the stars and aimed through while
+     the close-up has another spacecraft on it turns about one axis fixed among the stars however far its frame turns; set its own way in
+     another tab and then among the stars again, it is held where it is then; and the close-up, shown KNACKSAT-2 next, holds it just where
+     the camera had it ---- */
+  await openFlight();
+  await set('#fly-pointing', 'stars');
+  await H.pickExact(page, 'CSS (TIANHE-1)');
+  await page.waitForFunction(() => /CSS \(TIANHE-1\)/.test((document.querySelector('.closecard') || {}).textContent || ''), null, { timeout: 30000 });
+  await waitModel();
+  await page.click('.camseg .cam[data-mode=onboard]');
+  await page.waitForTimeout(800);
+  await H.pick(page, 'KNACKSAT-2');
+  await page.waitForTimeout(1500);
+  const TA = T0 + 7000000;
+  const h1 = await skyAt(TA), h2 = await skyAt(TA + 45000), h3 = await skyAt(TA + 1200000), h4 = await skyAt(TA + 1245000);
+  const axisN = unit(cross(h1.f, h2.f));
+  chk('fixed among the stars (the reader\'s setting), the onboard camera turns with the spin about one axis fixed among the stars, its picture\'s up on that axis: 90 degrees in 45 s, and twenty minutes on, its frame turned with the orbit, still about that axis',
+    Math.abs(ang(h1.f, h2.f) - 90) < 1e-5 && Math.abs(dot3(h3.f, axisN)) < 1e-9 && Math.abs(dot3(h4.f, axisN)) < 1e-9 && Math.abs(ang(h3.f, h4.f) - 90) < 1e-5
+    && Math.abs(dot3(h1.u, axisN) - 1) < 1e-9 && ang(h1.sat, h3.sat) > 60,
+    ang(h1.f, h2.f).toFixed(6) + ' and ' + ang(h3.f, h4.f).toFixed(6) + ' deg; off the axis ' + dot3(h3.f, axisN).toExponential(2) + ', ' + dot3(h4.f, axisN).toExponential(2)
+    + '; up on the axis ' + dot3(h1.u, axisN).toFixed(9) + '; the frame turned ' + ang(h1.sat, h3.sat).toFixed(1) + ' deg');
+  /* another tab's change, as the store hears it (its storage event): KNACKSAT-2 its own way, then fixed among the stars again */
+  const fromTab = async v => {
+    await page.evaluate(v => {
+      if (v === null) localStorage.removeItem('gt.attitude'); else localStorage.setItem('gt.attitude', v);
+      window.dispatchEvent(new StorageEvent('storage', { key: 'gt.attitude', newValue: v, storageArea: localStorage }));
+    }, v);
+    await nudge();
+  };
+  const rec = await stored(), T5 = TA + 1300000;
+  const tb1 = await skyAt(T5);
+  await fromTab(null);
+  const tb2 = await sky();
+  await fromTab(rec);
+  const tb3 = await sky(), tb4 = await skyAt(T5 + 45000);
+  chk('...set its own way in another tab and then fixed among the stars again, it is held where it is then: the view does not jump back to where the first hold had it',
+    /"pointing":"stars"/.test(rec || '') && gap(tb3.f, tb2.f) < 1e-9 && ang(tb1.f, tb2.f) > 1,
+    'its own ' + fmt(tb2.f) + ', among the stars again ' + fmt(tb3.f) + '; the first hold\'s ' + fmt(tb1.f) + ', ' + ang(tb1.f, tb2.f).toFixed(1) + ' deg from its own');
+  const axisM = unit(cross(tb3.f, tb4.f));
+  await page.click('.camseg .cam[data-mode=close]');
+  await page.waitForFunction(() => /KNACKSAT-2/.test((document.querySelector('.closecard') || {}).textContent || ''), null, { timeout: 30000 });
+  await waitModel();
+  await page.waitForTimeout(800);
+  const hc = await grab(), world = qmul(hc.frame, hc.q);
+  chk('...and the close-up, shown KNACKSAT-2 next, holds it just where the camera had it (its -X along the camera\'s last look, its +Z on that axis)',
+    gap(qrot(world, [-1, 0, 0]), tb4.f) < 1e-9 && Math.abs(Math.abs(dot3(qrot(world, [0, 0, 1]), axisM)) - 1) < 1e-9,
+    fmt(qrot(world, [-1, 0, 0])) + ' and the camera\'s ' + fmt(tb4.f));
+  await openFlight();
+  await page.click('#fly-own');
+  await page.waitForTimeout(200);
+  chk('...and "Reset to its own" takes that setting out again', await stored() === null, await stored());
+
+  /* the orbit's path in POV (L88): drawn while the scene is asked to (the test surface asks, as the old page drew it), hidden when not */
+  const was = await page.evaluate(() => Orbit3D.povPath);
+  await page.click('.camseg .cam[data-mode=pov]');
+  await page.waitForTimeout(800);
+  const pv1 = await sky();
+  await page.evaluate(() => Orbit3D.showPovPath(false)); await nudge();
+  const pv2 = await sky();
+  await page.evaluate(() => Orbit3D.showPovPath(true)); await nudge();
+  const pv3 = await sky();
+  chk('in POV the orbit\'s path is drawn while the scene is asked to draw it (the test surface asks, for the old page\'s POV), and not when it is not (L88)',
+    was === true && pv1.orbit === true && pv2.orbit === false && pv3.orbit === true, JSON.stringify({ was, asked: pv1.orbit, not: pv2.orbit, again: pv3.orbit }));
+  await page.click('.camseg .cam[data-mode=sat]');
+  await page.waitForTimeout(500);
+  chk('...and the Satellite camera after it is the one button pressed', (await pressed()).join(' ') === 'sat*', (await pressed()).join(' '));
+
+  /* ---- the page's own defaults (window.__GT_DEFAULTS__: none of the test surface's switches): POV hides the orbit's path (L88), and the
+     onboard camera, its aim not in yet (the close-up's chunk refused here), looks straight down from the spacecraft at the base lens,
+     never POV's last view, with no FOV line (L89) ---- */
+  {
+    const c2 = await browser.newContext({ viewport: { width: 1100, height: 800 }, deviceScaleFactor: 1, timezoneId: 'UTC', locale: 'en-US' });
+    await c2.addInitScript(() => { window.__GT_DEFAULTS__ = true; });
+    const pg = await c2.newPage();
+    const errs2 = [], refused = [];
+    pg.on('pageerror', e => errs2.push(e.message));
+    await pg.route(/\/closeup-[\w-]{8}\.js$/, r => { refused.push(r.request().url()); return r.abort(); });
+    await pg.clock.setFixedTime(new Date(T0));
+    await pg.goto(srv.page, { waitUntil: 'load' });
+    await boot(pg);
+    const g0 = await sky(pg);
+    await pg.click('.camseg .cam[data-mode=pov]');
+    await pg.waitForTimeout(800);
+    const g1 = await sky(pg), asked = await pg.evaluate(() => Orbit3D.povPath);
+    chk('the page\'s own POV does not draw the orbit\'s path, which its other cameras do (L88)', g0.orbit === true && g1.orbit === false && asked === false,
+      JSON.stringify({ before: g0.orbit, pov: g1.orbit, asked }));
+    /* POV's lens widened with the wheel, so that its last view is not the one waited in */
+    await pg.evaluate(() => { const c = Orbit3D.renderer.domElement; for (let k = 0; k < 3; k++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true })); });
+    await pg.waitForTimeout(400);
+    const g2 = await sky(pg);
+    await pg.click('.camseg .cam[data-mode=onboard]');
+    await pg.waitForTimeout(1500);
+    const g3 = await sky(pg), nadir = unit(g3.sat).map(x => -x), lit = (await pressed(pg)).join(' ');
+    chk('...and the onboard camera, its aim not in (its chunk refused here), is the one camera pressed and looks straight down from the spacecraft (89 degrees, the base lens), not POV\'s last view, with no FOV line',
+      refused.length > 0 && lit === 'onboard*' && g3.onboard && g2.fov > 50 && g3.fov === 42 && g3.read === null && Math.abs(ang(g3.f, nadir) - 1) < 1e-6 && gap(g3.p, g3.sat) === 0,
+      JSON.stringify({ refused: refused.length, pressed: lit, povLens: g2.fov, lens: g3.fov, read: g3.read, offNadir: ang(g3.f, nadir) }));
+    chk('...and nothing in that page complained', errs2.length === 0, errs2.join(' | '));
+    await c2.close();
+  }
 
   console.log('\npage errors: ' + (errs.length ? errs.join(' | ') : 'none'));
   chk('nothing in the page complained', errs.length === 0);

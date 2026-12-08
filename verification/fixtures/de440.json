@@ -1,0 +1,165 @@
+{
+  "about": "The DE440 bake (verification/tools/bake-de440.js): its sources, its files, and what it measured. tests/mission/de440.test.ts holds the files to it.",
+  "baked": "2026-10-28",
+  "sources": {
+    "bsp": {
+      "url": "https://ssd.jpl.nasa.gov/ftp/eph/planets/bsp/de440s.bsp",
+      "bytes": 32726016,
+      "sha256": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+      "modified": "Tue, 22 Dec 2020 00:56:36 GMT"
+    },
+    "testpo": {
+      "url": "https://ssd.jpl.nasa.gov/ftp/eph/planets/ascii/de440/testpo.440",
+      "bytes": 858238,
+      "sha256": "45084a7f406b8e41032e7d99dd8042d4df97a9f752a68c06d1a27af16693429f",
+      "modified": "Tue, 22 Dec 2020 00:51:11 GMT"
+    },
+    "gm": {
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/gm_de440.tpc",
+      "bytes": 12406,
+      "sha256": "924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140",
+      "modified": "Wed, 14 Dec 2022 20:00:00 GMT"
+    },
+    "pck": {
+      "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc",
+      "bytes": 131226,
+      "sha256": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1",
+      "modified": "Tue, 27 Dec 2022 16:28:50 GMT"
+    }
+  },
+  "files": [
+    {
+      "file": "data/de440/de440-2000.bin",
+      "bytes": 491552,
+      "sha256": "1a5212e107c9d5d63dab5c10439ba130da5ac529e0fe3df8538f84da24c19f9b"
+    },
+    {
+      "file": "data/de440/de440-2010.bin",
+      "bytes": 492416,
+      "sha256": "4e3485797be1dc0a4c76da6bbcdae091658102f5091b054c9eeb777452b1ba19"
+    },
+    {
+      "file": "data/de440/de440-2020.bin",
+      "bytes": 491200,
+      "sha256": "aa7e3c5f17f9538d95357a05af78090026d93ca0fc26039facf10880169df447"
+    },
+    {
+      "file": "data/de440/de440-2030.bin",
+      "bytes": 491552,
+      "sha256": "43bf3dbb4021857d04c3a540f6fa639a15b00efd0dbd83b577593c283a3bb506"
+    },
+    {
+      "file": "data/de440/de440-2040.bin",
+      "bytes": 493568,
+      "sha256": "4a5a543e8ba5d9458e5f69580b52bd2e9456cb0985cb90381d99278ab835aad1"
+    },
+    {
+      "file": "data/de440/de440-2050.bin",
+      "bytes": 493568,
+      "sha256": "27d3c4252946cd3958588ffb88d3a6a453bc0593869a26639d1570940384fb3d"
+    },
+    {
+      "file": "data/de440/de440-2060.bin",
+      "bytes": 491552,
+      "sha256": "74134fbb787e33f523ffa509d22d03de67bf01d5255278d1fbf2335684007ecf"
+    },
+    {
+      "file": "data/de440/de440-2070.bin",
+      "bytes": 491552,
+      "sha256": "25e1831eab7ca8022220da153716ce92acd9ccb0705aa98f69d3636324bab69d"
+    },
+    {
+      "file": "data/de440/de440-2080.bin",
+      "bytes": 492416,
+      "sha256": "b3873dc84bb822c93fd5ec2cb4376f5f7a1853a46210b2f561d746d2230d5f15"
+    },
+    {
+      "file": "data/de440/de440-2090.bin",
+      "bytes": 491200,
+      "sha256": "c2f16280c82afc30a566b3010b395565f8a41a46201f3cd26252cdcddd3b7168"
+    },
+    {
+      "file": "data/de440/index.json",
+      "bytes": 16554,
+      "sha256": "2a1cd8b5a70e28ed9236a2c137c3f60457cda80aaea82d08fa7cce43e0bac50e"
+    },
+    {
+      "file": "verification/fixtures/testpo-2000-2100.txt",
+      "bytes": 47385,
+      "sha256": "5d4f7895b262cd96a1c0fb87bad30dde9e7834bea011cbe42214bc6b55680ec6"
+    }
+  ],
+  "measured": {
+    "testpo": {
+      "points": 1042,
+      "held": 729,
+      "worstAu": 1.0658141036401503e-14,
+      "worstAuPerDay": 1.3877787807814457e-17
+    },
+    "bakedEqualsSpk": 811,
+    "joins": {
+      "km": 0.0000021851423716334533,
+      "kmPerS": 2.8650638312069753e-14,
+      "byBody": {
+        "1": {
+          "r": 2.3853496601554932e-8,
+          "rel": 4.2319430647146757e-16,
+          "v": 2.8650638312069753e-14
+        },
+        "2": {
+          "r": 4.5472963212928556e-8,
+          "rel": 4.1705846993346673e-16,
+          "v": 1.464821375527116e-14
+        },
+        "3": {
+          "r": 6.188917057900187e-8,
+          "rel": 4.0881137652332934e-16,
+          "v": 1.443119118362539e-14
+        },
+        "4": {
+          "r": 7.598131170262075e-8,
+          "rel": 3.243637105729889e-16,
+          "v": 1.0950198975068618e-14
+        },
+        "5": {
+          "r": 2.682209014892578e-7,
+          "rel": 3.335471438428929e-16,
+          "v": 7.105644194726877e-15
+        },
+        "6": {
+          "r": 5.364418029785156e-7,
+          "rel": 3.8758698396860164e-16,
+          "v": 3.8968670012594065e-15
+        },
+        "7": {
+          "r": 0.0000010679050008755277,
+          "rel": 3.89647093992799e-16,
+          "v": 3.552713678800501e-15
+        },
+        "8": {
+          "r": 0.000001922192036699903,
+          "rel": 4.291285764524028e-16,
+          "v": 2.7012892057857034e-15
+        },
+        "9": {
+          "r": 0.0000021851423716334533,
+          "rel": 4.2340886324487054e-16,
+          "v": 2.2315206618374916e-15
+        },
+        "10": {
+          "r": 4.701867705852349e-10,
+          "rel": 4.352365874499832e-16,
+          "v": 6.938893903907228e-18
+        }
+      }
+    },
+    "earthFromDe440Km": {
+      "max": 0.33088095507119264,
+      "at": "2035-12-15T18:00:00.000Z"
+    },
+    "lunarTsFromDe440Km": {
+      "max": 27.231691884823185,
+      "at": "2035-12-15T18:00:00.000Z"
+    }
+  }
+}

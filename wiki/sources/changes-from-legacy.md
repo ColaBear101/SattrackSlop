@@ -2,11 +2,11 @@
 type: source
 title: "CHANGES-FROM-LEGACY.md: the ledger of differences from the pre-rewrite Earth console"
 authors: ["SattrackSlop project"]
-raw: "CHANGES-FROM-LEGACY.md#L1-L134"
-snapshot: "4ce1719 + uncommitted working-tree edits (2026-11-24)"
+raw: "CHANGES-FROM-LEGACY.md#L1-L151"
+snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-11-24
+updated: 2026-12-07
 tags: [verification, architecture, earth-console, meta]
 entities: [legacy-earth-console, verification-harness, knacksat-2, celestrak, orbit-planner]
 concepts: [change-ledger, verbatim-ports, lazy-chunks-and-entry-budget, test-facade, regression-gate, layer-dependency-rule, assignment-snapshot-tle-embedded, live-element-refresh, ar-radar, ar-snap, realistic-globe, close-up-camera, reader-uploaded-models, spacecraft-attitude, catalogue-colouring, decay-comparison, forget-data, doppler-and-transmitters, sunlit-visibility, satellite-aliases, decayed-objects, page-navigation-and-accessibility]
@@ -18,7 +18,7 @@ concepts: [change-ledger, verbatim-ports, lazy-chunks-and-entry-budget, test-fac
 
 ## A note on citations
 
-Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, `L1`–`L85`) are the ledger's own names for its entries; **file line numbers** are what this wiki's citations use. They are not the same: row L18 sits on file line 73, so it is cited `(CHANGES-FROM-LEGACY.md#L73)`. Where the difference matters, pages in this wiki write both, e.g. "row L18 (CHANGES-FROM-LEGACY.md#L73)". For the look-and-interface table, row L*n* is on file line 55 + *n* for L1–L61; from L66 on the offset changes (L66 is line 117, L71 is line 120, L85 is line 134).
+Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, `L1`–`L100`) are the ledger's own names for its entries; **file line numbers** are what this wiki's citations use. They are not the same: row L18 sits on file line 73, so it is cited `(CHANGES-FROM-LEGACY.md#L73)`. Where the difference matters, pages in this wiki write both, e.g. "row L18 (CHANGES-FROM-LEGACY.md#L73)". For the look-and-interface table, row L*n* is on file line 55 + *n* for L1–L61; from L66 on the offset changes (L66 is line 117, L71 is line 120, L85 is line 134).
 
 ## Structure
 
@@ -27,11 +27,11 @@ Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, 
 | L1–L6 | Title and preamble: the one rule and the status words | — | — |
 | L8–L22 | **Behaviour and data** | numbered rows 1–11 | Change, Why, Status |
 | L24–L50 | **Verification** | lettered rows A–K, M–X (there is no row L in this table) | Change, Why (status only occasionally, in the Change or Why text) |
-| L52–L134 | **Look and interface** | L1–L61, L66–L68, L71–L85 | Change, Why, Status |
+| L52–L151 | **Look and interface** | L1–L61, L66–L100 | Change, Why, Status |
 
-The status vocabulary is **applied** (in the code now) and **planned** (decided, not yet made) (CHANGES-FROM-LEGACY.md#L6). In this snapshot no row is marked planned; besides "applied" the ledger uses "declined" (row 2, CHANGES-FROM-LEGACY.md#L13) and "superseded" (row 11, CHANGES-FROM-LEGACY.md#L22), and many later rows qualify "applied" with "(new in the rebuild, not a regression; the README's …)" plus a pointer to the README section that documents the feature (CHANGES-FROM-LEGACY.md#L100-L126).
+The status vocabulary is **applied** (in the code now) and **planned** (decided, not yet made) (CHANGES-FROM-LEGACY.md#L6). In this snapshot no row is marked planned; besides "applied" the ledger uses "declined" (row 2, CHANGES-FROM-LEGACY.md#L13) and "superseded" (row 11, CHANGES-FROM-LEGACY.md#L22), and many later rows qualify "applied" with "(new in the rebuild, not a regression; the README's …)" plus a pointer to the README section that documents the feature (CHANGES-FROM-LEGACY.md#L100-L128).
 
-Rows **L62–L65 and L69–L70 are absent** from this file. The project instructions say those rows live on other branches (CLAUDE.md#L3); the ledger itself does not say so.
+Rows **L62–L65 are absent** from this file. The project instructions say those rows live on other branches (CLAUDE.md#L3); the ledger itself does not say so. Rows L69–L70 were on the `mission-planner` branch until it was merged (34a23be); they sit before L71, on file lines 120–121.
 
 Milestone tags M6–M9 appear in several statuses and explanations (for example "applied (M6)" in row K, CHANGES-FROM-LEGACY.md#L38; "Fixed (M8)" in row H, CHANGES-FROM-LEGACY.md#L35; "declined at M9" in row 2, CHANGES-FROM-LEGACY.md#L13). The milestones themselves are not defined in the ledger.
 
@@ -55,11 +55,11 @@ These rows record how the old test suites were ported to the rebuilt page and wh
 - **I–K** (CHANGES-FROM-LEGACY.md#L36-L38): new picture and axe tools; harness helpers that let one suite file drive both builds; scene-dependent checks restored at M6.
 - **M, prose parity** (CHANGES-FROM-LEGACY.md#L39): `golden.js` captures the report's words from the old page for 38 spacecraft × {24 h, 72 h} × 3 observers into a 2.2 MB `golden.json`; intended differences go in `golden-diffs.json` with reasons.
 - **N, scene parity** (CHANGES-FROM-LEGACY.md#L40): `ab3d.js` captures the old 3D scene in 16 states and compares the rebuilt one exactly (scene-graph floats to 1e-6, then pixels tile by tile).
-- **O–R, suites run on both builds** (CHANGES-FROM-LEGACY.md#L41-L44): `verify-custom` (204 checks on the old page, 209 on the new, plus a mutation runner), `verify-planner-ui` (665 and 682), the new `verify-visitor` (166 checks, rebuilt page only) and `verify-ar` (120 on both, 278 on the rebuilt page). Each row lists, with reasons, every expectation that reads differently on the rebuilt page.
+- **O–R, suites run on both builds** (CHANGES-FROM-LEGACY.md#L41-L44): `verify-custom` (204 checks on the old page, 209 on the new, plus a mutation runner), `verify-planner-ui` (665 and 698), the new `verify-visitor` (166 checks, rebuilt page only) and `verify-ar` (120 on both, 278 on the rebuilt page). Each row lists, with reasons, every expectation that reads differently on the rebuilt page.
 - **S** (CHANGES-FROM-LEGACY.md#L45): two layout regressions found at 360 px and fixed.
 - **T–X, new suites for new features** (CHANGES-FROM-LEGACY.md#L46-L50): `verify-ar-snap` (79 checks), `verify-realism`, `verify-closeup`, `verify-models`, `verify-catcolour` (which holds all 6,474 colour values to the old page's with `===` by default).
 
-## Look and interface (rows L1–L85, CHANGES-FROM-LEGACY.md#L52-L134)
+## Look and interface (rows L1–L100, CHANGES-FROM-LEGACY.md#L52-L151)
 
 The largest table. The row leads were read for this page; the bodies of the longest rows were sampled rather than read in full. Grouped by theme (rows are not in theme order in the file):
 
@@ -72,31 +72,38 @@ The largest table. The row leads were read for this page; the bodies of the long
 | Spacecraft picker: notes as sentences, pill placement, Plan row, keyboard behaviour | L25, L29, L33, L40 | L80, L84, L88, L95 |
 | Orbit planner: drawer layout, rail hidden while open, planner as lazy chunks, custom orbits never in `?sat=` | L26–L28, L32 | L81–L83, L87 |
 | AR view, radar, radar view, aim switch, Snap | L30, L45–L48 | L85, L100–L103 |
-| Address bar, history and observer persistence | L31, L37 | L86, L92 |
+| Address bar, history and observer persistence; the globe's view in the link | L31, L37, L96 | L86, L92, L147 |
 | Parity-walk differences: finding the report and Moon pages, epoch warning, load failures, identity line, small kept differences, "Outside the brief" notice removed | L35–L36, L38–L39, L41–L42 | L90–L91, L93–L94, L96–L97 |
 | City lights shipped; layout-suite fixes | L43, L44 | L98, L99 |
 | Footer credit and the Forget button | L49–L50 | L104–L105 |
 | Observer grid square, live Doppler line, sunlit-now block, live sky-plot dot, pass list by day, pass filter, one-pass calendar | L51–L57 | L106–L112 |
 | Picker search tiers, "decayed now", watchlist, other names | L58–L61 | L113–L116 |
 | Decay comparison | L66–L68 | L117–L119 |
-| Realistic globe: surface, sharp close-up map, sky, star exposure, Thailand clouds | L71, L74, L75, L83, L84 | L120, L123, L124, L132, L133 |
-| Close-up camera, reader's own models, how the model flies | L72, L73, L77 | L121, L122, L126 |
-| Catalogue colouring | L76 | L125 |
-| Globe size and defaults: full screen, pin switch, plain opening, countdown first, answer-panel order, transport in full screen | L78–L82, L85 | L127–L131, L134 |
+| The [[mission-planner]], a second page (testing); the Earth–Moon page folded into it (`moon.html` a stub to `mission.html#lagrange`) | L69, L70 | L120, L121 |
+| Realistic globe: surface, sharp close-up map, sky, star exposure, Thailand clouds | L71, L74, L75, L83, L84 | L122, L125, L126, L134, L135 |
+| Close-up camera, reader's own models, how the model flies | L72, L73, L77 | L123, L124, L128 |
+| Catalogue colouring | L76 | L127 |
+| Globe size and defaults: full screen, pin switch, plain opening, countdown first, answer-panel order, transport in full screen | L78–L82, L85 | L129–L133, L136 |
+| The flat map's own Layers and full screen; the realistic clouds dark at night | L86, L87 | L137, L138 |
+| POV without the orbit's path; the onboard camera | L88, L89 | L139, L140 |
+| AR on a desktop, the sky looked round with the mouse; a drawn sky with no camera's picture; its Moon, and no mask line; no mask ring on the radar | L90, L91, L92, L93 | L141, L142, L143, L144 |
+| The globe's key in a few words a row, and its drag hint shorter; each row shown only while its Layers switch is on | L94, L95 | L145, L146 |
+| Element sets as an OMM first (Space-Track through the cache API, then CelesTrak's OMM, then the lines); six-digit numbers; the picker's paste or look-up | L97 | L148 |
+| The globe opens on the Realistic surface, first in the list; the plain Blue Marble no longer offered; a note where the device may not afford Realistic | L98 | L149 |
 
-Rows L45–L61 and L66–L77 are marked as new features rather than regressions and point to the README section that documents each (CHANGES-FROM-LEGACY.md#L100-L126); L78–L85 are marked "new in the rebuild" without a README pointer (CHANGES-FROM-LEGACY.md#L127-L134).
+Rows L45–L61 and L66–L77 are marked as new features rather than regressions and point to the README section that documents each (CHANGES-FROM-LEGACY.md#L100-L128); L78–L85 are marked "new in the rebuild" without a README pointer (CHANGES-FROM-LEGACY.md#L129-L136).
 
 ## Recurring patterns across rows
 
-- **Budget accounting.** Many rows state how many gzipped bytes they added to the entry chunk and whether the first screen's JavaScript stayed under its ceiling, which makes the ledger the history of the [[lazy-chunks-and-entry-budget]] (e.g. CHANGES-FROM-LEGACY.md#L110-L119, CHANGES-FROM-LEGACY.md#L121).
+- **Budget accounting.** Many rows state how many gzipped bytes they added to the entry chunk and whether the first screen's JavaScript stayed under its ceiling, which makes the ledger the history of the [[lazy-chunks-and-entry-budget]] (e.g. CHANGES-FROM-LEGACY.md#L110-L119, CHANGES-FROM-LEGACY.md#L123).
 - **Parity guards.** Rows that change anything the golden capture or the ab3d scene reads say so, and new page elements are placed where those captures do not look (e.g. "no element in it has a class or id the golden capture reads", CHANGES-FROM-LEGACY.md#L107).
-- **Marked edits to ported code.** Rows name the `CHANGED (Lnn)` markers placed in ported files such as `orbit3d.ts`, `globetex.ts` and `arview.ts` (CHANGES-FROM-LEGACY.md#L100, CHANGES-FROM-LEGACY.md#L120-L128). See [[verbatim-ports]].
-- **Owner decisions.** Several rows record that a change, download or budget increase was made at the owner's request or with the owner's approval (CHANGES-FROM-LEGACY.md#L14, CHANGES-FROM-LEGACY.md#L97, CHANGES-FROM-LEGACY.md#L121, CHANGES-FROM-LEGACY.md#L129).
-- **Test-surface adjustments.** Rows note when the test-only surface had to gain a getter or set the old page's defaults so parity suites still compare like with like (CHANGES-FROM-LEGACY.md#L107-L108, CHANGES-FROM-LEGACY.md#L129). See [[test-facade]].
+- **Marked edits to ported code.** Rows name the `CHANGED (Lnn)` markers placed in ported files such as `orbit3d.ts`, `globetex.ts` and `arview.ts` (CHANGES-FROM-LEGACY.md#L100, CHANGES-FROM-LEGACY.md#L122-L130, CHANGES-FROM-LEGACY.md#L139-L140). See [[verbatim-ports]].
+- **Owner decisions.** Several rows record that a change, download or budget increase was made at the owner's request or with the owner's approval (CHANGES-FROM-LEGACY.md#L14, CHANGES-FROM-LEGACY.md#L97, CHANGES-FROM-LEGACY.md#L123, CHANGES-FROM-LEGACY.md#L131).
+- **Test-surface adjustments.** Rows note when the test-only surface had to gain a getter or set the old page's defaults so parity suites still compare like with like (CHANGES-FROM-LEGACY.md#L107-L108, CHANGES-FROM-LEGACY.md#L131). See [[test-facade]].
 
 ## Internal tensions noted while reading
 
-- Row Q states that the 90 KB entry budget "is **not** asserted, it is not met yet" (CHANGES-FROM-LEGACY.md#L43), while later rows say the 90 KB budget "binds" (CHANGES-FROM-LEGACY.md#L110), row L72 raised it to 92 KB (CHANGES-FROM-LEGACY.md#L121), and CLAUDE.md says `verify-visitor.js` holds the entry to 92 KB (CLAUDE.md#L16). Row Q's sentence appears stale.
+- Row Q states that the 90 KB entry budget "is **not** asserted, it is not met yet" (CHANGES-FROM-LEGACY.md#L43), while later rows say the 90 KB budget "binds" (CHANGES-FROM-LEGACY.md#L110), row L72 raised it to 92 KB (CHANGES-FROM-LEGACY.md#L123), and CLAUDE.md says `verify-visitor.js` holds the entry to 92 KB (CLAUDE.md#L16). Row Q's sentence appears stale.
 - Row I says the legacy page's axe count "has not been measured yet" (CHANGES-FROM-LEGACY.md#L36); whether that is still true is not stated elsewhere in the ledger.
 - Row B names the baseline-rewrite flag `--write-baseline` (CHANGES-FROM-LEGACY.md#L29); CLAUDE.md says `--write` (CLAUDE.md#L7).
 

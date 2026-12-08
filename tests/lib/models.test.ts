@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { AXES, axisVector, frameMatrix, lvlh, modelFrame, spinAngle, type V3 } from '../../src/lib/models/attitude';
 import { dayBelow, sunlight, RE_KM } from '../../src/lib/models/sunlight';
-import { BUILT_IN, builtInFor } from '../../src/lib/models/registry';
+import { BUILT_IN, builtInFor, NADIR_CAMERA } from '../../src/lib/models/registry';
 import {
   checkSize, cleanModelName, ELEMENTS_MAX, inspect, isRefusal, MODEL_MAX_BYTES, modelKey, readGlb, readGltf, sniff, suggestUnits,
   TRIANGLES_MAX, TRIANGLES_WARN, type Refusal
@@ -143,6 +143,13 @@ describe('which spacecraft wear which model', () => {
     }
     expect(plain(CREDITS.css)).toMatch(/w29572227.*CC BY 4\.0/);
     expect(plain(CREDITS.iss)).toMatch(/NASA does not endorse/);
+  });
+  it('KNACKSAT-2 carries its own camera (L89): in the hole of its -X plate, 49.8 mm out, looking out of that side, the forward end up, 17 degrees across', () => {
+    expect(builtInFor('67683')?.camera).toEqual({ at: [-0.0498, 0.0144, 0.0136], look: '-X', up: '+Z', fovDeg: 17 });
+    /* one with none known here looks straight down from the middle, at the same lens */
+    expect(NADIR_CAMERA).toEqual({ at: [0, 0, 0], look: '-Y', up: '+Z', fovDeg: 17 });
+    /* a picture's up is never the axis it looks along */
+    for (const c of [NADIR_CAMERA, ...BUILT_IN.flatMap(m => (m.camera ? [m.camera] : []))]) expect(c.up[1]).not.toBe(c.look[1]);
   });
 });
 

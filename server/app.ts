@@ -27,6 +27,7 @@ import type { Deps, FetchFn } from './lib/upstream.js';
 import { fallbackRoutes } from './routes/fallback.js';
 import { healthRoutes } from './routes/health.js';
 import { historyRoutes } from './routes/history.js';
+import { horizonsRoutes } from './routes/horizons.js';
 import { tleRoutes } from './routes/tle.js';
 
 export type { Env } from './config.js';
@@ -57,6 +58,7 @@ export function createApi(env: Env = {}, deps: Partial<Deps> = {}) {
     .use(healthRoutes(ctx))
     .use(tleRoutes(ctx))
     .use(historyRoutes(ctx))
+    .use(horizonsRoutes(ctx))
     /* Anything under /api that no route took is answered by the fallback, as JSON and with the API header. Typed as
        a bare Elysia so its `*` routes stay out of what the Eden client sees. */
     .use(fallbackRoutes(ctx) as unknown as Elysia);

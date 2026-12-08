@@ -68,6 +68,13 @@ const pal: RadarPalette = { ink: '#i', ink2: '#i2', halo: '#h', grid: '#g', hori
 const frame = (o: Partial<RadarFrame>): RadarFrame => ({ size: 156, dpr: 2, mask: 5, ms: 0, pass: null, craft: null, aim: null, ...o });
 
 describe('drawRadar', () => {
+  it('draws no mask ring (L93): nothing is stroked in the mask\'s colour', () => {
+    const { ctx, calls } = recorder();
+    drawRadar(ctx, frame({ craft: { az: 10, el: 40 }, aim: { az: 20, el: 30 } }), pal);
+    expect(calls.some(c => c.op === 'stroke')).toBe(true);
+    expect(calls.some(c => c.stroke === '#m' || c.fill === '#m')).toBe(false);
+  });
+
   it('draws no crosshair while the phone\'s heading is unknown, and none for a spacecraft below the horizon', () => {
     const { ctx, calls } = recorder();
     const p = drawRadar(ctx, frame({ craft: { az: 10, el: -5 }, aim: null }), pal);

@@ -78,6 +78,8 @@ export interface Look {
 const CLOUD_H = 0.0018;
 /** The air's density against the real atmosphere's: the owner's renders sit between half (the latest) and one (January). */
 const DENSITY = 0.75;
+/** orbit3d's TEX_SLACK: a map is wide enough while its width is within a quarter of what the view needs */
+const SLACK = 1.25;
 /** City lights, against the full Sun on the ground. */
 const NIGHT_GAIN = 0.55;
 /** The relief map's top (GEBCO's white), Earth radii, and how much its slopes are steepened to be seen from orbit. */
@@ -425,11 +427,17 @@ export function makeLook(h: LookHandles): Look {
   h.renderer.getClearColor(clear0);
   h.renderer.setClearColor(0x000000, 1);
 
-  /* The maps: each the widest rung the GPU and the connection allow, and no wider than 4096 on a phone or a tablet (a coarse pointer),
-     whose memory the full set (some 300 MB of textures at 8192) would crowd. On a lean link, or on a phone, the relief and the sharp sea,
-     which come only at 8192, are not fetched at all, and the coastlines' mask stands in. The two one-channel maps go to the GPU as one
-     channel. Until a map arrives its sampler is bound to the mask rather than to nothing (see applyPhoto: undefined on some drivers),
-     and the look does without it. */
+  /* The maps (L98: sized to the view, as the ground is): each map's rung is the narrowest whose width, with orbit3d's slack of 1.25,
+     covers what the view needs, the texels round the equator that put one under a pixel at the nearest ground (need() below,
+     orbit3d's texNeed from the camera the look is drawn with, so POV, the close-up and Onboard, near the ground or through a narrow
+     lens, ask for the widest). A sharper rung is fetched once the need has stood still for 400 ms, and the map never steps down: one
+     already on the GPU costs nothing more to keep, and the one it replaces is let go. Capped by the GPU, and at 4096 on a phone or a
+     tablet (a coarse pointer), whose memory the full set (some 300 MB of textures at 8192) would crowd; on a lean link the narrowest
+     rung, whatever the view. The relief and the sharp sea come only at 8192 and wait until the view needs more than a 4096 gives (the
+     point the ground's own ladder steps to 8192): until then the coastlines' mask stands in for the sea and the ground is drawn
+     without relief, which from that far is under a pixel; on a phone or a lean link they are not fetched at all. The two one-channel
+     maps go to the GPU as one channel. Until a map arrives its sampler is bound to the mask rather than to nothing (see applyPhoto:
+     undefined on some drivers), and the look does without it. A rung that fails to load is not asked for again. */
   let gone = false;
   const textures: Texture[] = [];
   let small = false;
@@ -437,33 +445,74 @@ export function makeLook(h: LookHandles): Look {
   const gpu = h.renderer.capabilities.maxTextureSize || 4096, maxTex = Math.min(gpu, small ? 4096 : 8192);
   /* the clouds, one channel, may go to 16384 on a desktop whose GPU takes it (scripts/bake-clouds-full.py: 2.4 km a pixel, L87) */
   const cloudMax = Math.min(gpu, small ? 4096 : 16384);
-  const best = (rs: { w: number; url: string }[], cap = maxTex) => { const fit = rs.filter(r => r.w <= cap); return h.lean ? fit[0] : fit[fit.length - 1]; };
-  const fetch = (r: { url: string } | undefined, wrapS: number, done: (t: Texture, im: HTMLImageElement) => void, grey = false) => {
-    if (!r) return;
-    const im = new Image();
-    im.decoding = 'async';
-    im.onload = () => {
-      if (gone) return;
-      const t = new Texture(im);
-      if (grey) t.format = LuminanceFormat;
-      t.wrapS = wrapS as typeof t.wrapS; t.wrapT = ClampToEdgeWrapping;
-      t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter;
-      t.anisotropy = h.renderer.capabilities.getMaxAnisotropy();
-      t.needsUpdate = true;
-      textures.push(t);
-      done(t, im);
-      h.wake?.();
+  const ladder = (rs: { w: number; url: string }[], cap: number, wrapS: number, done: (t: Texture, im: HTMLImageElement) => void,
+                  grey = false, from = 0) => {
+    const fit = rs.filter(r => r.w <= cap);
+    let have: Texture | null = null, w = 0, busy = false;
+    const dead = new Set<number>();
+    /* true while a sharper rung waits for the view to stand still */
+    return (need: number, steady: boolean): boolean => {
+      if (busy || !fit.length || need <= from) return false;
+      const r = h.lean ? fit[0]! : fit.find(x => x.w * SLACK >= need) ?? fit[fit.length - 1]!;
+      if (r.w <= w || dead.has(r.w)) return false;
+      if (w && !steady) return true;
+      busy = true;
+      const im = new Image();
+      im.decoding = 'async';
+      im.onerror = () => { busy = false; dead.add(r.w); };
+      im.onload = () => {
+        busy = false;
+        if (gone) return;
+        const t = new Texture(im);
+        if (grey) t.format = LuminanceFormat;
+        t.wrapS = wrapS as typeof t.wrapS; t.wrapT = ClampToEdgeWrapping;
+        t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter;
+        t.anisotropy = h.renderer.capabilities.getMaxAnisotropy();
+        t.needsUpdate = true;
+        textures.push(t);
+        done(t, im);
+        if (have) { textures.splice(textures.indexOf(have), 1); have.dispose(); }
+        have = t; w = r.w;
+        h.wake?.();
+      };
+      im.src = r.url;
+      return false;
     };
-    im.src = r.url;
   };
-  fetch(best(CLOUD_RUNGS, cloudMax), RepeatWrapping, t => { u.uClouds.value = t; u.uCloudOn.value = 1; }, true);   /* one channel: the shaders read .r */
-  fetch(best(NIGHT_RUNGS), ClampToEdgeWrapping, t => { eu.uNight2!.value = t; eu.uNight2On!.value = 1; });
-  if (!h.lean) {
-    fetch(best(RELIEF_RUNGS), RepeatWrapping, (t, im) => {
+  const BEYOND_2048 = 2048 * SLACK, BEYOND_4096 = 4096 * SLACK;
+  /* L101: the Black Marble's narrowest rung is a 4096, so it waits until the view needs more than a 2048 of the night: until then the
+     ground's own city lights (citylights-2048, which the globe fetches anyway and the shader reads while uNight2On is 0) are as sharp as
+     the view can show, and the opening view is spared 0.57 MB */
+  const maps = [
+    ladder(CLOUD_RUNGS, cloudMax, RepeatWrapping, t => { u.uClouds.value = t; u.uCloudOn.value = 1; }, true),   /* one channel: the shaders read .r */
+    ladder(NIGHT_RUNGS, maxTex, ClampToEdgeWrapping, t => { eu.uNight2!.value = t; eu.uNight2On!.value = 1; }, false, BEYOND_2048)
+  ];
+  if (!h.lean) maps.push(
+    ladder(RELIEF_RUNGS, maxTex, RepeatWrapping, (t, im) => {
       eu.uRelief!.value = t; (eu.uReliefTexel!.value as Vector2).set(1 / im.naturalWidth, 1 / im.naturalHeight); eu.uReliefOn!.value = 1;
-    }, true);
-    fetch(best(OCEAN_RUNGS), ClampToEdgeWrapping, t => { eu.uMask!.value = t; }, true);
-  }
+    }, true, BEYOND_4096),
+    ladder(OCEAN_RUNGS, maxTex, ClampToEdgeWrapping, t => { eu.uMask!.value = t; }, true, BEYOND_4096));
+  let needWas = -1, stillAt = 0, skySharp = false;
+  /** texels round the equator the view needs (orbit3d's texNeed): the pixels a radian makes at the middle of the view, round the
+   *  circle, over the camera's height above the ground in Earth radii; in steps of a sixteenth of an octave, so a camera that drifts
+   *  (POV's, riding the craft) is still once its need has */
+  const need = (cam: PerspectiveCamera): number => {
+    const hPx = h.renderer.domElement.height || 0, d = cam.position.length();
+    if (!(hPx > 0) || !(d >= 1)) return 0;                 /* no buffer yet, or a camera not yet placed */
+    const f = hPx / 2 / Math.tan(cam.fov * Math.PI / 360);
+    return 2 ** (Math.round(Math.log2(2 * Math.PI * f / Math.max(d - 1, 1e-3)) * 16) / 16);
+  };
+  const size = (cam: PerspectiveCamera) => {
+    const n = need(cam), ts = performance.now();
+    if (n !== needWas) { needWas = n; stillAt = ts; }
+    const steady = ts - stillAt >= 400;
+    let waiting = false;
+    for (const m of maps) waiting = m(n, steady) || waiting;
+    /* L101: the sky's sharp Milky Way comes with the relief and the sharp sea, once the view needs more than a 4096 and has stood still */
+    if (sky && !skySharp && n > BEYOND_4096) { if (steady) skySharp = sky.sharpen(); else waiting = true; }
+    /* a sharper map waits for the view to stand still: a frame later, to see whether it has */
+    if (waiting) h.wake?.();
+  };
 
   return {
     surface(photo) {
@@ -478,6 +527,7 @@ export function makeLook(h: LookHandles): Look {
       const a = -h.earthGroup.rotation.y, ca = Math.cos(a), sa = Math.sin(a);
       sunO.set(ca * sunW.x + sa * sunW.z, sunW.y, -sa * sunW.x + ca * sunW.z);
       clouds.visible = h.earth.visible;
+      if (h.earth.visible) size(cam);
       /* the 500 m tiles are for the ground in view: none is asked for while the planet is switched off */
       if (h.earth.visible) detail?.frame(cam, h.earthGroup.rotation.y, h.renderer.domElement.height || 800);
       else if (detail) detail.uniforms.uDetailOn.value = 0;

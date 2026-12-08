@@ -16,8 +16,9 @@
 
 /* ---- the number -------------------------------------------------------------------------------------- */
 
-/** One to five digits: the only thing that is ever put in a URL or used as a storage key. */
-export const NORAD_RE = /^\d{1,5}$/;
+/** One to six digits: the only thing that is ever put in a URL or used as a storage key. CHANGED (L97): six, not five, since a number
+ *  past 99999 is carried by an OMM (and by a TLE's Alpha-5 columns up to 339999, shared/omm.ts). */
+export const NORAD_RE = /^\d{1,6}$/;
 
 /** The legacy second-layer guard of fetchTLE: `/^\d{1,5}$/.test(String(satnum))`. It coerces, as the original did
  *  (a number passes, `null`, `undefined`, `'25544\n'` and `' 25544'` do not). */
@@ -83,8 +84,19 @@ export const TLE_LINE = /^[\x20-\x7E]{69,71}$/;
 export function tleOk(rec: { l1?: unknown; l2?: unknown } | null | undefined, satnum: unknown): boolean {
   return !!rec && typeof rec.l1 === 'string' && typeof rec.l2 === 'string'
     && TLE_LINE.test(rec.l1) && TLE_LINE.test(rec.l2)
-    && rec.l1.substring(2, 7).trim() === String(satnum)
-    && rec.l2.substring(2, 7).trim() === String(satnum);
+    && sameNumber(rec.l1.substring(2, 7).trim(), satnum)
+    && sameNumber(rec.l2.substring(2, 7).trim(), satnum);
+}
+
+/* CHANGED (L97): columns 3-7 in the Alpha-5 form (a letter, A-Z without I and O, then four digits: A0000 is 100000) are the number
+   they stand for. Only a number asked in digits is read that way, so every comparison the original made is made as it was (a column
+   that starts with a letter never matched a number before), and the reader's own orbits' placeholders ("O0001") are not numbers. */
+const ALPHA5 = /^[A-HJ-NP-Z]\d{4}$/;
+function sameNumber(cols: string, satnum: unknown): boolean {
+  const want = String(satnum);
+  if (cols === want) return true;
+  if (!ALPHA5.test(cols) || !/^\d{6}$/.test(want)) return false;
+  return ('ABCDEFGHJKLMNPQRSTUVWXYZ'.indexOf(cols[0]!) + 10) * 10_000 + Number(cols.slice(1)) === Number(want);
 }
 
 /** tleOk for a canonical number ("1804"). A TLE spells the number zero-padded to five columns ("01804"); the

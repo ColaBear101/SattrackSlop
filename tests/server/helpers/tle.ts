@@ -50,6 +50,50 @@ export function mirrorJson(name: string, t: MakeTle, id: number | string): strin
     satelliteId: Number(id), name, date: '2026-09-12T04:59:21+00:00', line1: t.l1, line2: t.l2 });
 }
 
+/* ---- the same set as an OMM (L97) --------------------------------------------------------------------------- */
+
+/** "-12345-4" -> -0.12345e-4: a TLE's assumed-decimal exponent field. */
+const expoField = (s: string): number => {
+  const t = s.replace(/\s/g, '');
+  const m = /^([+-]?)(\d+)([+-]\d)$/.exec(t);
+  return m ? (m[1] === '-' ? -1 : 1) * Number('0.' + m[2]) * Math.pow(10, Number(m[3])) : NaN;
+};
+
+/** A TLE read into the OMM that Space-Track and CelesTrak would serve for it (CelesTrak's numbers; `strings` for Space-Track's way
+ *  of writing every value as a string). The epoch is written to the microsecond, as both do. */
+export function tleToOmm(name: string, t: MakeTle, o: { strings?: boolean } = {}): Record<string, unknown> {
+  const { l1, l2 } = t;
+  const yy = Number(l1.substring(18, 20)), year = yy < 57 ? 2000 + yy : 1900 + yy;
+  const doy = Number(l1.substring(20, 32));
+  const day = Math.floor(doy), us = Math.round((doy - day) * 864e8);
+  const d = new Date(Date.UTC(year, 0, day) + Math.floor(us / 1000));
+  const epoch = d.toISOString().slice(0, 19) + '.' + String(us % 1e6).padStart(6, '0');
+  const intl = l1.substring(9, 17).trim();
+  const id = /^(\d{2})(\d{3})([A-Z]+)$/.exec(intl);
+  const col = l1.substring(2, 7).trim();
+  const norad = /^[A-Z]/.test(col) ? ('ABCDEFGHJKLMNPQRSTUVWXYZ'.indexOf(col[0]!) + 10) * 10000 + Number(col.slice(1)) : Number(col);
+  const v = (x: number | string) => (o.strings ? String(x) : x);
+  return {
+    OBJECT_NAME: name,
+    OBJECT_ID: id ? (Number(id[1]) < 57 ? '20' : '19') + id[1] + '-' + id[2] + id[3] : '',
+    EPOCH: epoch,
+    MEAN_MOTION: v(Number(l2.substring(52, 63))),
+    ECCENTRICITY: v(Number('0.' + l2.substring(26, 33))),
+    INCLINATION: v(Number(l2.substring(8, 16))),
+    RA_OF_ASC_NODE: v(Number(l2.substring(17, 25))),
+    ARG_OF_PERICENTER: v(Number(l2.substring(34, 42))),
+    MEAN_ANOMALY: v(Number(l2.substring(43, 51))),
+    EPHEMERIS_TYPE: v(0),
+    CLASSIFICATION_TYPE: l1[7],
+    NORAD_CAT_ID: v(norad),
+    ELEMENT_SET_NO: v(Number(l1.substring(64, 68))),
+    REV_AT_EPOCH: v(Number(l2.substring(63, 68))),
+    BSTAR: v(expoField(l1.substring(53, 61))),
+    MEAN_MOTION_DOT: v(Number(l1.substring(33, 43).replace(' ', ''))),
+    MEAN_MOTION_DDOT: v(expoField(l1.substring(44, 52)))
+  };
+}
+
 /* ---- the decay-history page (the shapes verification/suites/verify-lifetime.js builds) ----------------------- */
 
 const DAY = 86400000;

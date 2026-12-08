@@ -6,7 +6,8 @@
  *     ship are each refused with their own sentence, and nothing is kept;
  *   - a valid model is shown at once in place of the spacecraft's own, with its size, and "Keep" files it: its list in localStorage
  *     (gt.models) and the file in IndexedDB (the database gt-models), and nothing is sent anywhere;
- *   - after a reload the spacecraft wears it in the close-up, credited as the reader's;
+ *   - after a reload the spacecraft wears it in the close-up, credited as the reader's, and the onboard camera (L89) flies it as the
+ *     close-up does, with no spin, not as the page's model turns;
  *   - "Remove my model" gives the spacecraft the page's model back;
  *   - "Forget what this page stored" takes the list and the database with everything else.
  *
@@ -113,11 +114,36 @@ const FILES = {
   /* ---- after a reload ---- */
   await page.reload({ waitUntil: 'load' });
   await boot();
+  /* The onboard camera (L89) flies the model the close-up would put on the spacecraft: the reader's, whose own attitude has no spin,
+     and not the page's model, which turns 2 degrees a second (90 in 45 s). KNACKSAT-2's camera looks along the model's -X, out of the
+     orbit's plane, and its frame turns round the orbit about that line, so with no spin the look holds still. Asked twice: first with
+     nothing on the craft (the close-up not opened since the reload: the camera flies the model from what it is handed), then with the
+     reader's model on it (the camera flies the craft's own). Each time once its aim is in: its own 17-degree lens, not the 42 one it
+     waits with, and the FOV line that says so. */
+  const look = () => page.evaluate(() => { const f = new THREE.Vector3(); Orbit3D.camera.getWorldDirection(f); return { f: [f.x, f.y, f.z], fov: Orbit3D.camera.fov }; });
+  const at = async ms => { await page.evaluate(ms => __gt.seek(ms), ms); await page.waitForTimeout(600); return look(); };
+  const onboardTurn = async () => {
+    await page.click('.camseg .cam[data-mode=onboard]');
+    await page.waitForFunction(() => { const r = document.getElementById('o3fovrow'); return !!r && !r.hidden; }, null, { timeout: 30000 });
+    const t0 = await page.evaluate(() => __gt.D.start.getTime() + 3600000);
+    const l1 = await at(t0), l2 = await at(t0 + 45000);
+    if ((await page.getAttribute('#tpplay', 'aria-label')) === 'Play') await page.click('#tpplay');   // the clock running again, as it was
+    const d = l1.f[0] * l2.f[0] + l1.f[1] * l2.f[1] + l1.f[2] * l2.f[2];
+    return { turn: Math.acos(Math.max(-1, Math.min(1, d))) * 180 / Math.PI, fov: l2.fov };
+  };
+  const bare = await onboardTurn();
   await page.click('.camseg .cam[data-mode=close]');
   await settle();
   await page.waitForTimeout(800);
   const t2 = await tris();
   chk('after a reload the spacecraft wears it in the close-up, credited as the reader\'s', t2 === 12 && /Your model, test cube, kept only in this browser\./.test(await card()), t2 + ' triangles; ' + await card());
+  const worn = await onboardTurn();
+  chk('the onboard camera flies the reader\'s model, which does not spin, whether or not the close-up has put it on the craft: in 45 s its look holds still, where the page\'s model would have turned it 90 degrees',
+    bare.turn < 1 && worn.turn < 1 && bare.fov < 20 && worn.fov < 20,
+    'not on the craft ' + bare.turn.toFixed(4) + ' deg, on it ' + worn.turn.toFixed(4) + ' deg; lens ' + bare.fov.toFixed(2) + ', ' + worn.fov.toFixed(2));
+  await page.click('.camseg .cam[data-mode=close]');
+  await settle();
+  await page.waitForTimeout(800);
 
   /* ---- removed ---- */
   await page.click('#mymodel');

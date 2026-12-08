@@ -910,7 +910,7 @@ its own (`realism`, `src/scene/realism.ts`) and its maps, which no other surface
 Every map comes at the size the view needs (L98; until then the look's own came at the GPU's
 widest): the narrowest whose width, a quarter to spare, puts a texel under a pixel at the nearest
 ground, a sharper one once the view has stood still for 400 ms, never a coarser one. The opening
-view takes the 2048 clouds and the ground's own 2048 city lights, the Black Marble waiting until the view needs more than a 2048 of the night (L101); POV, the close-up and Onboard take the widest. They
+view takes the 2048 clouds and the ground's own 2048 city lights, the Black Marble waiting until the view needs more than a 2048 of the night (L101); POV, the close-up and Onboard take the widest. The first screen so weighs 2,733.5 kB from the page's own origin, 356.1 kB of it JavaScript (6,066 kB before L101), and `npm run visitor` holds it to 5 % over each, the entry to its 92 KB budget. They
 are no wider than 4096 on a phone or a tablet, whose memory the full set would crowd, and the
 narrowest on a slow connection or with Save-Data. The relief and the sharp sea, which come only at
 8192, wait until the view needs more than a 4096 gives, and are left out on both; until then the
@@ -5333,7 +5333,7 @@ npm run layout       # the rebuilt console at twelve sizes, light and dark: noth
 npm run planner-ui   # the planner's own screen, driven as a student drives it: the form, the
                      # Professor's panel, the fixes, the saved list, the layouts, the details
 npm run visitor      # the page with no test flag, as a visitor gets it: how the planner and the
-                     # AR view arrive, what the first screen weighs, a page that is refused
+                     # AR view arrive, what the first screen weighs (L101), a page that is refused
                      # what it asks for (site data, the element sets, a chunk), and forgetting
                      # what the page stored
 npm run axe          # axe-core at five viewports in both colour schemes, in the states that change

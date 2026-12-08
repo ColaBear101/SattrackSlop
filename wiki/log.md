@@ -131,3 +131,7 @@ Operations:
 - Sources: changes-from-legacy (row L101, CHANGES-FROM-LEGACY.md#L152: the owner had the ceilings re-measured once the trims were in), claude-md-project-instructions (CLAUDE.md#L16: 356.1 kB of JavaScript since L101, 327.9 with L71-L73, and 2,733.5 kB in all).
 - Updated: lazy-chunks-and-entry-budget (the ceilings' bullet and a history row for L101), index (the page's line).
 - Closes what the two entries above left open: `verify-visitor.js`'s `MEASURED` is total 356120 and all 2733481 bytes; the entry keeps 89992, the 92 KB budget binding.
+
+## [2026-12-08] update | README states the first screen's weight (L101)
+- Sources: readme-globe-and-views (README "The realistic globe": the map-sizes paragraph now gives the first screen's 2,733.5 kB, 356.1 kB of it JavaScript, and verify-visitor's 5 % ceilings over each), README "Running it" (`npm run visitor`'s line names L101).
+- Edited line for line, so no citation moved; the quoted-number check reads 468 of 493 as before.

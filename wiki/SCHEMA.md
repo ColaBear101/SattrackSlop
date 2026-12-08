@@ -24,7 +24,7 @@ The project's own documents are the raw layer, read in place rather than copied 
 - `CLAUDE.md` — the agent instructions and working rules.
 - Source code under `src/`, `server/`, `verification/` — cite only when a page needs it.
 
-Because these files change, every source page records `raw:` as `<path>#L<start>-L<end>` plus `snapshot:` (the git `HEAD` short hash and whether the working tree had uncommitted edits). Cite claims in page bodies as `(README.md#L443)` line references so they can be re-checked. **The project files win over the wiki**: when they disagree, the wiki page is stale — fix it and note it in the log. External material (articles, papers, standards) still goes into `raw/` verbatim.
+Because these files change, every source page records `raw:` as `<path>#L<start>-L<end>` plus `snapshot:` (the git `HEAD` short hash and whether the working tree had uncommitted edits). Cite claims in page bodies as `(README.md#L459)` line references so they can be re-checked. **The project files win over the wiki**: when they disagree, the wiki page is stale — fix it and note it in the log. External material (articles, papers, standards) still goes into `raw/` verbatim.
 
 ## Page types
 

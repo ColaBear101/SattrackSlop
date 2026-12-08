@@ -109,9 +109,9 @@ Recorded on [[mission-planner]], unresolved:
 ## Open flags from the first ingest
 
 Possible inconsistencies the writers found in the sources. They are recorded on the pages named here and are unresolved:
-- KNACKSAT-2 SGP4 B* date (2027-06-09) vs trend date (2027-04-16), described as "within a day" (README.md#L2262-L2266) → [[knacksat-2]], [[readme-decay-and-planner]].
+- KNACKSAT-2 SGP4 B* date (2027-06-09) vs trend date (2027-04-16), described as "within a day" (README.md#L2278-L2282) → [[knacksat-2]], [[readme-decay-and-planner]].
 - Ledger row Q says the 90 KB entry budget is "not asserted"; rows L55/L72 and CLAUDE.md say it binds at 92 KB → [[lazy-chunks-and-entry-budget]].
 - Baseline write flag: `--write-baseline` (ledger row B) vs `--write` (CLAUDE.md) → [[regression-gate]].
-- "Stable to 10 milliarcseconds" for a time total (README.md#L690) → [[readme-overview-and-assignment]].
-- PA–ME frame offset ~875 m vs "the 860 m" (README.md#L4265-L4267) → [[lunar-track-console]].
-- README says the technical README is "about 3,600 lines"; it runs ~5,200 since the mission planner's section (README.md#L119) → [[readme-overview-and-assignment]].
+- "Stable to 10 milliarcseconds" for a time total (README.md#L706) → [[readme-overview-and-assignment]].
+- PA–ME frame offset ~875 m vs "the 860 m" (README.md#L4281-L4283) → [[lunar-track-console]].
+- README says the technical README is "about 3,600 lines"; it runs ~5,200 since the mission planner's section (README.md#L135) → [[readme-overview-and-assignment]].

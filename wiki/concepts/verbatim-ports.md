@@ -51,7 +51,7 @@ Several rows show features built around a port rather than inside it:
 
 ## The mission planner's ports of the Moon pages
 
-The [[mission-planner]] carries its own verbatim ports of the Moon pages' scripts: the lunar ephemeris `src/lib/core/lunar.ts`, the Moon's rotation `moon-body.ts` and the two-body track `kepler-track.ts`, held to them bit for bit by `tests/lib/lunar-equivalence.test.ts` (CLAUDE.md#L18). Since the Earth–Moon page was folded into the planner (ledger row L70) its `lunar.js` is no longer under `public/`: it is kept as it was in `verification/reference/lunar.js` (README.md#L3912-L3914), and both `lunar.ts` and the realistic sky's `moon.ts` (above) are now held to that file; `moon-equivalence.test.ts` was pointed there at the merge (34a23be). The project thus has two ports of one `lunar.js`, each checked against the same original; the sources do not say whether they are meant to stay apart.
+The [[mission-planner]] carries its own verbatim ports of the Moon pages' scripts: the lunar ephemeris `src/lib/core/lunar.ts`, the Moon's rotation `moon-body.ts` and the two-body track `kepler-track.ts`, held to them bit for bit by `tests/lib/lunar-equivalence.test.ts` (CLAUDE.md#L18). Since the Earth–Moon page was folded into the planner (ledger row L70) its `lunar.js` is no longer under `public/`: it is kept as it was in `verification/reference/lunar.js` (README.md#L3928-L3930), and both `lunar.ts` and the realistic sky's `moon.ts` (above) are now held to that file; `moon-equivalence.test.ts` was pointed there at the merge (34a23be). The project thus has two ports of one `lunar.js`, each checked against the same original; the sources do not say whether they are meant to stay apart.
 
 ## Why the checks trust ports
 

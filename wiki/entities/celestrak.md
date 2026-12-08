@@ -10,7 +10,7 @@ updated: 2026-12-07
 
 # CelesTrak
 
-CelesTrak (celestrak.org) is the external service the Earth console asks for current element sets and for element-set histories, when the project's own optional cache API is absent (README.md#L71, L87-L88). It is also where the original assignment starts: the brief asks for a satellite from CelesTrak's Earth Resources group (README.md#L354).
+CelesTrak (celestrak.org) is the external service the Earth console asks for current element sets and for element-set histories, when the project's own optional cache API is absent (README.md#L71, L87-L88). It is also where the original assignment starts: the brief asks for a satellite from CelesTrak's Earth Resources group (README.md#L370).
 
 ## What the console asks it for
 
@@ -19,7 +19,7 @@ CelesTrak (celestrak.org) is the external service the Earth console asks for cur
 | Current element set for the spacecraft on screen | `gp.php`, with `tle.ivanstanojevic.me` as fallback | when a spacecraft is put on screen and every three hours while it stays; an answer reused for three hours, a failure retried after five minutes | README.md#L87, L156-L161 |
 | An object's element-set history | `graph-orbit-data.php` | only when a remaining-life estimate is asked for | README.md#L88, L165-L168 |
 
-In both cases the page asks its own cache API first (`/api/tle/<n>`, `/api/history/<n>`) if one answers as itself, and goes to CelesTrak only otherwise; without the API the page asks CelesTrak itself, "as it always did" (README.md#L71, L154-L168). The README's lib layout notes the element-set code asks CelesTrak and its mirror "as the old page asked them" (README.md#L216-L218). See [[live-element-refresh]].
+In both cases the page asks its own cache API first (`/api/tle/<n>`, `/api/history/<n>`) if one answers as itself, and goes to CelesTrak only otherwise; without the API the page asks CelesTrak itself, "as it always did" (README.md#L71, L154-L168). The README's lib layout notes the element-set code asks CelesTrak and its mirror "as the old page asked them" (README.md#L232-L234). See [[live-element-refresh]].
 
 It is never asked for an orbit the user designed, and never under `?tle=embedded` (README.md#L87, L160-L161) — see [[assignment-snapshot-tle-embedded]].
 
@@ -29,9 +29,9 @@ The README notes that CelesTrak and the other external services see the user's I
 
 ## CelesTrak data inside the project
 
-- `data/` holds "what CelesTrak says each of its objects is" (README.md#L108); the *By type* and *By purpose* catalogue colourings fetch that CelesTrak table (`satcat`) as a chunk of the page (README.md#L867-L869) — see [[catalogue-colouring]] and [[data-provenance]].
-- `verification/fixtures/resource.txt` is a copy of the Earth Resources group's 167 element sets, used by the [[independent-reference-checks]] (README.md#L366, L684).
-- Not every catalogue object comes from a CelesTrak group: [[knacksat-2]] came from SatNOGS, which is why it is outside the assignment's brief (README.md#L365-L368).
+- `data/` holds "what CelesTrak says each of its objects is" (README.md#L108); the *By type* and *By purpose* catalogue colourings fetch that CelesTrak table (`satcat`) as a chunk of the page (README.md#L883-L885) — see [[catalogue-colouring]] and [[data-provenance]].
+- `verification/fixtures/resource.txt` is a copy of the Earth Resources group's 167 element sets, used by the [[independent-reference-checks]] (README.md#L382, L684).
+- Not every catalogue object comes from a CelesTrak group: [[knacksat-2]] came from SatNOGS, which is why it is outside the assignment's brief (README.md#L381-L384).
 
 ## Related
 

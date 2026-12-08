@@ -1,6 +1,8 @@
 <script lang="ts">
   import { app, PINNED } from '../../state/app.svelte';
   import { custom } from '../../state/custom.svelte';
+  import { added } from '../../state/added.svelte';
+  import { ADD_OPEN, ADDED_GROUP } from '../../lib/text/addset-open';
   import { isCustom } from '../../lib/planner/custom';
   import { rank, SHOWN_MAX } from '../../lib/catalogue/rank';
   import { watchedFirst } from '../../lib/catalogue/watch';
@@ -39,7 +41,15 @@
   }, () => { alDone = true; }));
   const ranked = $derived.by(() => { void custom.rev; return rank(app.catalogue, query, custom.list); });
   const said = $derived(al && query.trim() ? al(app.catalogue, query, ranked) : null);
-  const hits = $derived(watchedFirst(said?.size ? ranked.concat([...said.keys()]) : ranked, lead));
+  /* What the reader brought in this visit (CHANGES-FROM-LEGACY.md, L97), after the reader's orbits in the index space: listed first, by
+     name or number, since it is what was just asked for. */
+  const extra = $derived.by(() => {
+    void added.rev; void custom.rev;
+    const q = query.trim().toLowerCase(), base = app.catalogue.length + custom.list.length;
+    return added.list.map((e, k) => (!q || e.name.toLowerCase().includes(q) || e.satnum.startsWith(q) || String(Number(e.satnum)).startsWith(q)) ? base + k : -1)
+      .filter(i => i >= 0);
+  });
+  const hits = $derived(extra.concat(watchedFirst(said?.size ? ranked.concat([...said.keys()]) : ranked, lead)));
   const shown = $derived(hits.slice(0, SHOWN_MAX));
   const more = $derived(hits.length - shown.length);
   /* the row in the list that is on screen: the entry may carry a live set's lines, so a spacecraft is its number, an orbit its object */
@@ -48,9 +58,13 @@
      watch, their orbits, then the catalogue. They are presentation: not options, not in `shown`, so every index below is still a
      position in it. The empty query lists the watched, then every orbit of the reader's, then the catalogue, so a group starts at a
      count of rows. */
-  const groups = $derived(!query.trim() && custom.count + lead.length > 0);
-  const head = (k: number): string => !groups ? '' : k === 0 && lead.length ? WATCHED : k === lead.length && custom.count ? 'Your orbits'
-    : k === lead.length + custom.count ? 'Catalogue' : '';
+  const groups = $derived(!query.trim() && custom.count + lead.length + extra.length > 0);
+  const head = (k: number): string => {
+    if (!groups) return '';
+    const a = extra.length;
+    return k === 0 && a ? ADDED_GROUP : k === a && lead.length ? WATCHED : k === a + lead.length && custom.count ? 'Your orbits'
+      : k === a + lead.length + custom.count ? 'Catalogue' : '';
+  };
   /* Only a planner that is up may be offered: not before it has been built, not after a failed build, and not in the snapshot, where the
      pill says why instead. */
   const planOn = $derived(session.enabled && !PINNED);
@@ -62,7 +76,17 @@
      chunk of its own the first time the list opens, and never in the snapshot (?tle=embedded). A mark only: no row is taken away. */
   let dk = $state.raw<typeof import('../../state/decayed.svelte')['decayed'] | null>(null);
 
-  $effect(() => { if (open) { query = ''; active = 0; if (!PINNED) import('../../state/decayed.svelte').then(m => { dk = m.decayed.ensure(app.catalogue); }, () => {}); } });
+  /* The panel for what the reader brings in (L97): a chunk of its own, made at the first press of its button. */
+  let Add = $state.raw<typeof import('./AddSet.svelte').default | null>(null);
+  let adding = $state(false);
+  let seed = $state('');
+  function openAdd() {
+    seed = /^\d{1,6}$/.test(query.trim()) ? query.trim() : '';
+    adding = true;
+    if (!Add) import('./AddSet.svelte').then(m => { Add = m.default; }, () => { adding = false; });
+  }
+
+  $effect(() => { if (open) { query = ''; active = 0; adding = false; if (!PINNED) import('../../state/decayed.svelte').then(m => { dk = m.decayed.ensure(app.catalogue); }, () => {}); } });
   $effect(() => { active = 0; if (query.trim()) void aliases(); });
 
   /* Closed whether or not it loaded: the title names the spacecraft on screen, and a refusal is said in the note under the bar
@@ -159,9 +183,13 @@
     </ul>
   {/if}
   {#if !shown.length && !wait}<p class="note">Nothing in the catalogue matches that.</p>{/if}
+  {#if !PINNED}
+    {#if adding && Add}<Add initial={seed} done={() => (open = false)} />
+    {:else}<button type="button" class="addopen" onmousedown={e => e.preventDefault()} onclick={openAdd}>{ADD_OPEN}</button>{/if}
+  {/if}
   {#if more > 0}<p class="note">{more.toLocaleString('en-US')} more match. Keep typing to narrow them.</p>{/if}
   {#if dk?.any(shown)}<p id="satdecayed" class="dkn">{dk.note}</p>{/if}
-  <p id="satcount" class="count mono">{app.catalogue.length.toLocaleString('en-US')}{custom.count ? ' + ' + custom.count + ' of yours' : ' spacecraft'}</p>
+  <p id="satcount" class="count mono">{app.catalogue.length.toLocaleString('en-US')}{custom.count ? ' + ' + custom.count + ' of yours' : ' spacecraft'}{added.count ? ' + ' + added.count + ' added' : ''}</p>
 </Popover>
 
 <style>
@@ -205,5 +233,12 @@
   /* the other name a search matched (L61): plain text in the option, after the name, in the muted ink of the number */
   li .al { margin-right: auto; color: var(--muted); font-size: var(--fs-0); overflow-wrap: anywhere; }
   .note, .dkn { padding: var(--space-2) var(--space-3); color: var(--muted); font-size: var(--fs-1); }
+  /* the button that opens the panel for what the reader brings in (L97): a quiet link-like row under the list */
+  .addopen {
+    display: block; width: 100%; margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border: 0; border-top: 1px solid var(--rule);
+    background: transparent; color: var(--ink2); font-size: var(--fs-1); text-align: left; cursor: pointer;
+  }
+  .addopen:hover { background: var(--hover); color: var(--ink); }
+  @media (pointer: coarse) { .addopen { min-height: var(--tap); } }
   .count { margin: var(--space-2) 0 0; padding: 0 var(--space-3); color: var(--muted); font-size: var(--fs-0); }
 </style>

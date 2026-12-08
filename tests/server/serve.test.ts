@@ -66,13 +66,13 @@ describe('serve.ts', () => {
       expect(health.headers.get('x-gt-api')).toBe('1');
       expect(await health.json()).toMatchObject({ ok: true, version: PKG.version });
 
-      const first = await fetch(base + '/api/tle/25544');
-      expect(first.status).toBe(200);
+      const first = await fetch(base + '/api/tle/25544');      expect(first.status).toBe(200);
       expect(first.headers.get('x-gt-cache')).toBe('miss');
       expect(await first.json()).toMatchObject({ status: 'ok', norad: '25544', l1: t.l1, src: 'CelesTrak' });
       const second = await fetch(base + '/api/tle/25544');
       expect(second.headers.get('x-gt-cache')).toBe('hit');
-      expect(hits).toEqual(['/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE']);   // one request for both
+      /* one lookup for both: CelesTrak's OMM first (L97), which this upstream does not serve, then its two lines */
+      expect(hits).toEqual(['/NORAD/elements/gp.php?CATNR=25544&FORMAT=JSON', '/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE']);
 
       const bad = await fetch(base + '/api/tle/abc');
       expect(bad.status).toBe(400);
@@ -131,7 +131,7 @@ describe('serve.ts', () => {
     await waitUp(port);
     const base = `http://127.0.0.1:${port}`;
     expect(log()).toContain('production');
-    expect(log()).not.toContain('http://127.0.0.1:1');             // not announced, because not honoured
+    expect(log()).not.toMatch(/http:\/\/127\.0\.0\.1:1(?!\d)/);    // not announced, because not honoured (the page's own port may start with 1)
     expect(log()).not.toContain('docs at');
     const docs = await fetch(base + '/api/docs');
     expect([docs.status, docs.headers.get('x-gt-api')]).toEqual([404, '1']);            // an unknown path under /api: our JSON 404

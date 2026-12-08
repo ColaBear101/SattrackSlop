@@ -19,7 +19,7 @@ It started as a coursework assignment: read a Two-Line Element set, report the o
 - **Search 2,158 spacecraft** by name (its words in any order), NORAD number, or another name it goes by (AO-7, SO-50, RS-44), and see the answer straight away: how many minutes it is above 5° from your place in the next 24 hours, when the next pass starts, and the passes one by one, the selected one with its sky plot. Star the ones you follow, and they head the list when you open the search.
 - **Read the passes by your own day.** They come under each date at your place, with that day's sunrise, sunset and hours of darkness; the passes already flown turn grey, and while the selected pass is flown, its sky plot shows where the spacecraft is on it. *Filter* can keep only the passes that peak high enough, that the naked eye can see, or that rise in the hours you choose.
 - **Watch it move.** A 3D globe and a flat map, a clock you can run up to 3,600× or scrub, trails, the footprint on the ground, and a camera that can ride on the satellite or look from your site. *Layers → Catalogue* colours the catalogue's dots by orbit, by type or by purpose. *Full screen*, beside Layers, puts the globe over the whole screen, and on a wide screen the arrow at the stage's top right folds the answer panel away so the globe takes the width.
-- **See the real Earth, and the spacecraft itself.** *Layers → Realistic: clouds & atmosphere* draws the globe the way a camera in orbit would see it: NASA's Blue Marble, down to half a kilometre when you come close, NASA's clouds and their shadows, a blue scattering sky, red sunsets along the terminator, the Sun's glint off the sea, mountains in relief and the Black Marble's city lights at night, and behind it the Milky Way, the stars in their colours, the Sun's glare and the Moon in its phase. The *Close-up* camera puts you a few metres from the spacecraft, lit by the real Sun (it goes red, then dark, as the spacecraft enters the Earth's shadow), with a 3D model of KNACKSAT-2 or the ISS, flying as it does or as you set it (where it points, and how fast it spins); for any other spacecraft you can give it a model of your own (.glb), which stays in your browser.
+- **See the real Earth, and the spacecraft itself.** The globe opens on *Realistic: clouds & atmosphere*, which draws it the way a camera in orbit would see it: NASA's Blue Marble, down to half a kilometre when you come close, NASA's clouds and their shadows, a blue scattering sky, red sunsets along the terminator, the Sun's glint off the sea, mountains in relief and the Black Marble's city lights at night, and behind it the Milky Way, the stars in their colours, the Sun's glare and the Moon in its phase. The *Close-up* camera puts you a few metres from the spacecraft, lit by the real Sun (it goes red, then dark, as the spacecraft enters the Earth's shadow), with a 3D model of KNACKSAT-2 or the ISS, flying as it does or as you set it (where it points, and how fast it spins); for any other spacecraft you can give it a model of your own (.glb), which stays in your browser.
 - **Set your own place.** Bangkok is the default; search for a town, use your location, type coordinates, or type a Maidenhead grid square such as OK03gs, which the page reads itself and sends nowhere. The form names your site's own square too. Times are shown in UTC and in the observer's local time (exact for a town or your device's location; for typed coordinates or a grid square, the nearest hour of solar time unless you enter an offset).
 - **Take it with you.** Download the passes as a spreadsheet (CSV) or add them to your calendar, every pass at once or the selected one alone (on a phone, offered to the share sheet); the address carries the spacecraft, the window length, the place and the tab, so a link opens what you were looking at.
 - **Design your own orbit.** *Plan an orbit* lets you type altitude, inclination and the rest, and *the Professor* explains in plain words what that orbit does (sun-synchronous or not, how long it survives, when it sees the Sun). Your orbits stay in your browser.
@@ -45,7 +45,14 @@ Links open the console already set up:
 | [`/?sat=25544`](https://sattrackslop.vercel.app/?sat=25544) | the ISS |
 | [`/?sat=25544&span=72&tab=map`](https://sattrackslop.vercel.app/?sat=25544&span=72&tab=map) | the ISS, a three-day window, on the flat map |
 | [`/?site=35.6762,139.6503`](https://sattrackslop.vercel.app/?site=35.6762,139.6503) | passes seen from Tokyo |
+| [`/?sat=25544&layers=earth,catalogue,pin,footprint&trail=6h&cam=free`](https://sattrackslop.vercel.app/?sat=25544&layers=earth,catalogue,pin,footprint&trail=6h&cam=free) | the ISS on a globe with the catalogue, the observer's pin and circle, the footprint, a six-hour trail and the free camera |
 | [`/?tle=embedded`](https://sattrackslop.vercel.app/?tle=embedded) | the *assignment snapshot*: the element sets that ship with the page, each window opening at its set's epoch, and no element-set requests at all (the planner is switched off) |
+
+The globe's view travels in the link too, as the page writes it while you change it (L96): `layers=` the Layers panel's switches that
+are on (`earth`, `catalogue`, `pin`, `footprint`, `frame`, `elements`, `constellations`; `layers=` alone is every one off), `trail=`
+`30m`, `orbit`, `6h` or `24h`, `cam=` `free`, `site`, `close`, `onboard` or `pov`, `surface=` a surface's key and `colour=` `orbit`,
+`type` or `purpose`. What the page opens with is left out, so a plain page keeps a plain address, and a linked surface or colouring is
+taken for that visit without being saved over your own.
 
 Keys: <kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> a minute back/forward (with <kbd>Shift</kbd>, an hour) · <kbd>[</kbd> <kbd>]</kbd> slower/faster · <kbd>g</kbd> globe · <kbd>m</kbd> map · <kbd>/</kbd> search for a spacecraft.
 
@@ -147,7 +154,8 @@ ephemerides ship with the pages. What they fetch, and what happens without it:
   otherwise); the Earth page's fonts are files of its own. On the Earth page, the current element
   set for the spacecraft on screen (never for an orbit you designed yourself), from the page's own
   cache API, `/api/tle/<n>`, if one answers as itself (see **Staying current**), and otherwise
-  from CelesTrak's `gp.php` with `tle.ivanstanojevic.me` as the fallback, asked for when a
+  from CelesTrak's `gp.php` (its OMM first, then its lines) with `tle.ivanstanojevic.me` as the
+  fallback (Space-Track is asked by the cache API only, never by the page), asked for when a
   spacecraft is put on screen and every three hours while it stays there; an answer is reused for
   three hours and a failure retried after five minutes (the embedded snapshot otherwise; never
   under `?tle=embedded`, which asks no one for an element set, the page's own API included). On
@@ -161,7 +169,7 @@ ephemerides ship with the pages. What they fetch, and what happens without it:
   nobody); and yesterday's VIIRS true colour from NASA GIBS, if *Yesterday's clouds* is picked
   (the drawn coastlines otherwise), and its Blue Marble at 500 m for the ground in view when you
   come close on the *Realistic* surface (never on a slow connection or with Save-Data). The
-  default globe asks nobody for anything: the Blue Marble
+  globe as it opens asks nobody for anything: the Blue Marble, the realistic surface's own maps
   and the city lights (`citylights-2048.jpg`, the VIIRS 2012 night-lights mosaic, saved once from
   GIBS on 2026-10-08) ship with the page. On a phone or tablet, the AR view asks the device, not a
   server, for its rear camera, its motion sensors and — if *Use my location* is pressed — its
@@ -771,7 +779,11 @@ pink the site and its access circle, pale the footprint, and orange **in view fr
 line of sight, and the marker while a pass is up. The orbit ring used to be orange too. In the
 Satellite camera it runs edge-on straight through the marker, and read as the stretch of orbit
 Bangkok can see; it is a neutral blue-grey now, as reference geometry rather than data. A key sits
-in the bottom-left corner, which it gives up to the POV minimap, and on a phone it is dropped for the
+in the bottom-left corner, in a few words a row (*Orbit*, *Ground track*, *Visible from Bangkok*,
+*Footprint*, *Bangkok's range*, *Other satellites*, and under it *Drag · zoom · tap a dot to select*;
+L94: the 5° mask they all assume is in the glossary and the answer panel, not repeated on the globe;
+and a row shows only while its switch in the Layers panel is on, the trail, the footprint, the pin and
+its circle, the catalogue, L95, so the key names what the globe draws), which it gives up to the POV minimap, and on a phone it is dropped for the
 same lack of room. While the orbital-elements layer is on, the key also names its symbols. The layer
 draws Ω, i, ω, θ, h, e and v as bare letters and gives the full sentence only under the pointer,
 which a newcomer has no reason to go looking for; the key lists each one in its label's colour.
@@ -833,7 +845,7 @@ tab is shown.
 
 *Layers → Catalogue* has four choices under the switch (CHANGES-FROM-LEGACY.md, L76). *One colour*,
 the default, is the old page's: every dot in the track's cyan, dimmed. The other three give each
-dot the colour of its class, the key's "Rest of the catalogue" becomes the classes, each in the
+dot the colour of its class, the key's "Other satellites" becomes the classes, each in the
 colour its dots rest in, and under the pointer a dot's name is followed by its class, so no dot is
 known by its colour alone.
 
@@ -866,9 +878,14 @@ ab3d gate, which never chooses a colouring, sees none of it.
 ##### The realistic globe
 
 *Layers → Globe surface → Realistic: clouds & atmosphere* (CHANGES-FROM-LEGACY.md, L71, L74 and
-L75) draws the Earth the way the owner's Blender renders draw it. It is off unless chosen, and
-remembered like the other surfaces (`gt.surface`). Choosing it fetches a chunk of its own
-(`realism`, `src/scene/realism.ts`) and its maps, which no other view asks for:
+L75) draws the Earth the way the owner's Blender renders draw it. It is the surface the page opens
+with, first in the list (L98; it was off unless chosen, and the page opened on *Blue Marble & city
+lights*, the old page's default, until then), and a surface chosen in the list is remembered as
+before (`gt.surface`). The list is *Realistic*, *Coastlines*, *Blue Marble & city lights* and
+*Yesterday's clouds*: the plain *Blue Marble* is no longer offered, and a saved or linked
+`surface=marble` opens *Blue Marble & city lights*, the same map with the lights after dark (the
+scene still draws the plain one, for the suites that compare with the old page). It has a chunk of
+its own (`realism`, `src/scene/realism.ts`) and its maps, which no other surface asks for:
 
 - the ground: NASA's Blue Marble Next Generation for August 2004 (`bmng-2048.jpg`, `-4096` and
   `-8192`), the month NASA's tile service serves, so the sharper tiles below match it in colour
@@ -890,13 +907,37 @@ remembered like the other surfaces (`gt.surface`). Choosing it fetches a chunk o
 - the Black Marble 2016's city lights (`blackmarble-8192.jpg`), fading in through twilight;
 - the sky beyond, below, on black, and AgX, the owner's view transform, over all of it.
 
-The ground comes at the size the view needs, as the other surfaces' maps do. The look's own maps
-come at the widest size the GPU allows, but no wider than 4096 on a phone or a tablet, whose memory
-the full set would crowd, and at the narrowest on a slow connection or with Save-Data; the relief
-and the sharp sea, which come only at 8192, are left out on both, and the coastlines stand in for
-the sea. Optical depth is never marched: it is Chapman's grazing-incidence
+Every map comes at the size the view needs (L98; until then the look's own came at the GPU's
+widest): the narrowest whose width, a quarter to spare, puts a texel under a pixel at the nearest
+ground, a sharper one once the view has stood still for 400 ms, never a coarser one. The opening
+view takes the 2048 clouds and the ground's own 2048 city lights, the Black Marble waiting until the view needs more than a 2048 of the night (L101); POV, the close-up and Onboard take the widest. They
+are no wider than 4096 on a phone or a tablet, whose memory the full set would crowd, and the
+narrowest on a slow connection or with Save-Data. The relief and the sharp sea, which come only at
+8192, wait until the view needs more than a 4096 gives, and are left out on both; until then the
+coastlines stand in for the sea. Optical depth is never marched: it is Chapman's grazing-incidence
 function in Schüler's form (`src/scene/look-glsl.ts`), which the close-up's lighting shares
 (`src/lib/models/sunlight.ts`).
+
+**Where the device may not afford it (L98).** The page does not switch surfaces for the reader.
+Where the device does not look able to draw the realistic surface well, a note under the globe's
+controls (`src/components/stage/RealNote.svelte`, a chunk of its own, its words in
+`src/lib/text/realnote.ts`) says why and offers *Blue Marble & city lights* in one press, beside
+*Keep Realistic*; either answer puts the note away for good (`gt.realnote`). The test
+(`src/scene/afford.ts`) has two parts, and the first that fails is the one the note names:
+
+- at once, as the scene is built, from what the browser reports: no WebGL 2; a largest texture
+  under 8192 px (the look's maps are 8192 wide on a desktop); under 4 GB of memory
+  (`navigator.deviceMemory`, where the browser gives it); or a software renderer (SwiftShader,
+  llvmpipe, Microsoft's Basic Render Driver: no graphics chip at all);
+- measured, once the look is on: four seconds after it is put on, the page draws every frame for
+  two seconds and times the interval between them; under 20 frames a second at the median fails
+  (the median, so the one long frame a large map's upload takes does not count). A run that saw
+  fewer than three frames (the globe hidden, covered by the AR view, or the tab in the background)
+  proves nothing and is tried again, up to five times; it runs once a visit.
+
+The suites arm the answer before the page loads (`window.__GT_FAULT__ = { afford: ... }`), and the
+test surface still opens on *Blue Marble & city lights* for the suites that compare with the old
+page, unless a suite asks for the page's own defaults (`window.__GT_DEFAULTS__`).
 
 **Closer than the map (L74).** The sharpest map is 4.9 km a texel, and the closest views want half
 a kilometre. One larger map cannot give it: 16384 is the most most GPUs take, and that would still
@@ -927,15 +968,16 @@ Earth's centre sees it:
 
 - the Milky Way: NASA's Scientific Visualization Studio's starless map of the sky (Deep Star Maps
   2020: the light of the Gaia DR2 stars too faint to draw one by one), baked by
-  `scripts/bake-milkyway.py` to `src/assets/sky/milkyway-4096.jpg` (2048 on a phone or a slow
-  connection), in linear light;
+  `scripts/bake-milkyway.py` to `src/assets/sky/milkyway-4096.jpg` and a 2048 (the 2048 first; the 4096, five times its weight, once the view needs more than a 4096 of the ground, with the relief: POV, the close-up, Onboard, a camera brought close, L101; never on a phone or a slow
+  connection), in linear light; under a narrow lens, where one of its texels would span more than 3 CSS pixels (the Onboard camera's 17 degrees: about 10), it is read from a coarser level and dimmed, so its grain of stars too faint to draw is not blown up into grey blotches (L99);
 - the stars: the page's own catalogue (HYG, to magnitude 5.5, 2,865 stars), each a soft point whose
-  brightness and size follow its magnitude and whose colour follows its B−V as a black body's;
+  brightness and size follow its magnitude and whose colour follows its B−V as a black body's; and under a narrow lens, as the Milky Way is softened, the HYG database's 38,617 fainter stars to magnitude 8.0 (`src/assets/sky/stars-faint.bin`, 232 KB, baked by `scripts/bake-stars.py` from HYG v4.4 and fetched the first time a lens is that narrow), the faintest drawn deepening from 5.5 at 3 pixels a texel of the Milky Way's map to 8.0 at 8, each dimmer than the page's own (L100);
 - the Sun: its disc and its glare (a wide bloom, six diffraction spikes with six fainter between, a
   faint ghost ring), in the colour and the share of the Sun that reach the camera, so the Earth's
   limb puts it out and the air reddens it on the way;
 - the Moon: NASA's Lunar Reconnaissance Orbiter's colour map (the CGI Moon Kit, baked by
-  `scripts/bake-moon.py` to `moon-2048.jpg`, 1024 on a phone) on a sphere lit by the Sun with the
+  `scripts/bake-moon.py` to `moon-2048.jpg`; the 1024 first, the 2048 once a narrow lens makes the
+  disc some 400 px wide, never on a phone, L98) on a sphere lit by the Sun with the
   regolith's Lommel–Seeliger law, in its true direction, size and phase as seen from the camera,
   with its face turned and librating as the ephemeris says, and dark in the Earth's shadow.
 
@@ -1215,8 +1257,8 @@ ignored, and so are the repeats of a held Enter, so the first press's words are 
 before anything goes. The second press removes every key in those four namespaces,
 and no other key the origin holds, and opens the page again, so that nothing held in memory from
 what was stored (the site, the orbits, the theme) outlives it. It opens the same address without
-`site` and `tab`: the first is the observer's position, which the page writes into the address
-itself, and a page opened with the second saves it as a choice at once. With nothing stored the
+`site`, `tab` and the globe's view (`layers`, `trail`, `cam`, `surface`, `colour`): the first is the observer's position, which the page writes into the address
+itself, a page opened with the second saves it as a choice at once, and the view is written there from your own choices, a linked surface or colouring being the one just forgotten. With nothing stored the
 press says so and arms nothing, and where the browser refuses site data it says there is nothing
 to forget. Two limits: a live visit keeps the element set it fetches for the spacecraft on screen,
 so the page that opens afterwards keeps one again as soon as it has fetched it (not under
@@ -4292,8 +4334,8 @@ copy of NASA's file, whose size and ETag match NASA's, since NASA's own host no 
 it); the Black Marble 2016 (NASA Earth Observatory, VIIRS); Visible Earth's GEBCO_08 topography;
 the Blue Marble Next Generation for April 2004, for where the open sea is; the Deep Star Maps 2020
 starless Milky Way (NASA/Goddard Space Flight Center Scientific Visualization Studio, from Gaia DR2:
-ESA/Gaia/DPAC); and the CGI Moon Kit's colour map (NASA's Scientific Visualization Studio; LRO LROC
-WAC, NASA/GSFC/Arizona State University). The page names them under the surface's choice.
+ESA/Gaia/DPAC); the fainter stars, the HYG database v4.4 (David Nash, astronexus; from Hipparcos, Yale and Gliese; CC BY-SA 4.0, and so is `stars-faint.bin`, L100); and the CGI Moon Kit's colour map (NASA's Scientific Visualization Studio; LRO LROC
+WAC, NASA/GSFC/Arizona State University). The page names their makers under the surface's choice, short (L99); this is the full list.
 
 **Orbits you design are not in this catalogue.** One made in the planner is built in the page from
 the elements typed and is never added to the 2,158: the catalogue, its count in the regression gate
@@ -4866,10 +4908,13 @@ week-old set is quoting fiction. So the page does not rely on what is baked into
 the current element set for that one object** — not the whole catalogue. A few hundred bytes, for
 the object actually being analysed:
 
-1. The page's own cache API, `/api/tle/<id>`, if one answers as itself (below).
-2. `celestrak.org/NORAD/elements/gp.php?CATNR=<id>&FORMAT=tle` — authoritative, ~170 bytes.
-3. `tle.ivanstanojevic.me/api/tle/<id>` — fallback, JSON.
-4. The embedded snapshot, if none of them answers.
+1. The page's own cache API, `/api/tle/<id>`, if one answers as itself (below). It asks
+   Space-Track for the object's OMM first when it has an account, then the sources below.
+2. `celestrak.org/NORAD/elements/gp.php?CATNR=<id>&FORMAT=json` — the same set as an OMM
+   (see **OMM first, and Space-Track**).
+3. `celestrak.org/NORAD/elements/gp.php?CATNR=<id>&FORMAT=tle` — the two lines, ~170 bytes.
+4. `tle.ivanstanojevic.me/api/tle/<id>` — fallback, JSON.
+5. The embedded snapshot, if none of them answers.
 
 Both live sources send `Access-Control-Allow-Origin: *`, which is the only reason a static page with
 no backend can do this at all, and the way every visit goes where there is no cache API. (CelesTrak
@@ -4947,6 +4992,72 @@ the other 2,157 objects in the 3D catalogue cloud are still drawn from it — th
 analysis. To refresh that baseline, rebuild the catalogue and replace `data/catalogue.txt` (and
 `data/catalogue.meta.json`) with it, together with `verification/fixtures/catalog.txt`, its independent
 copy, which a unit test holds equal to it.
+
+##### OMM first, and Space-Track
+
+A TLE is one way of writing an element set: two 69-character lines, with every value squeezed
+into fixed columns. The same set can be written as an OMM, the CCSDS Orbit Mean-Elements Message,
+which CelesTrak and Space-Track serve as JSON: one field a value, the epoch to the microsecond,
+and room for a catalogue number past 99999, which the TLE's five columns cannot hold. The page
+now asks for the OMM first and the lines second (L97):
+
+- **The cache API asks Space-Track first, when it has an account.** `SPACETRACK_USER` and
+  `SPACETRACK_PASS` (both or neither) give the server one; it logs in with them
+  (`/ajaxauth/login`), keeps the session cookie, and asks `class/gp` for the object's newest
+  OMM (`server/lib/spacetrack.ts`). A query refused for the session logs in once more and asks
+  once more. A login that fails is not tried again for 30 minutes, so a wrong password cannot
+  lock the account, and every request to Space-Track counts against a budget of 20 a minute and
+  250 an hour (`RATE_SPACETRACK_PER_MIN`, `RATE_SPACETRACK_PER_HOUR`), under the limits
+  Space-Track sets. The password never reaches the page, and the page never asks Space-Track:
+  it sends no CORS headers, and the credentials are the server's. Without an account the server
+  skips it.
+- **Then CelesTrak's OMM, then the lines.** The server and the page both ask CelesTrak for
+  `FORMAT=json` before `FORMAT=tle`; once an OMM has answered the lines are not asked for.
+  CelesTrak's "No GP data found" is the same answer in either format. `OMM_FIRST=0` turns the
+  server back to the lines alone (its own tests run that way, so the TLE path keeps its checks).
+- **The OMM is the set; the lines are written from it.** `shared/omm.ts` reads an OMM, Space-Track's
+  (every value a string) or CelesTrak's (numbers), and refuses one whose values a TLE's columns
+  cannot hold, whose number is not the one asked for, or whose ephemeris type is not 0 (SGP4's own
+  mean elements). It writes the two lines from it, the checksums recomputed, so the rest of the page
+  (the elements table, the exports, the decay history's matching) reads a set as it always did.
+  SGP4 itself is started from the OMM with `json2satrec` (`src/lib/core/propagator.ts`, a CHANGED
+  line), the epoch rounded to the millisecond as `satellite.js` reads it. The page reads again every
+  OMM the API sends and writes its lines itself, whatever lines came with it, and a stored one is
+  read again before it is used. The two starts agree to within 50 m three hours after the epoch,
+  for every seventh set in the catalogue (`tests/shared/omm.test.ts`): the epoch is good to
+  0.864 ms in a TLE and 1 ms through `json2satrec`, a few metres at 8 km/s. The embedded catalogue and the gate stay on the
+  lines, so no number the gate holds moves.
+- **Numbers past 99999.** A link, the picker and the API take a number of up to six digits. A TLE
+  writes 100000 to 339999 in the Alpha-5 form (`A0000` to `Z9999`, without I and O), which
+  `shared/tle.ts` reads and `shared/omm.ts` writes; a number past 339999 cannot be written in a TLE
+  at all and is refused.
+
+The provenance line names which it was: "Updated live from Space-Track (OMM)", "…from CelesTrak
+(OMM)", or "…from CelesTrak" when only the lines answered.
+
+##### Your own element set, in the picker
+
+Under the picker's list, *Paste a TLE or OMM, or look up a NORAD number…* opens one field (its own
+chunk, `AddSet.svelte`, made at the first press). It takes three things, and its button says which
+it will do:
+
+- **A TLE**, two lines or three with a name (Space-Track's `0 ` before the name dropped). Both
+  checksums are checked, and the two lines must name the same object.
+- **An OMM**, the JSON of one, or a list of them, from either source; the newest for its number is
+  taken.
+- **A NORAD number**, one to six digits, which is looked up as the page looks up any spacecraft:
+  the cache API, then CelesTrak.
+
+A pasted set for an object in the catalogue replaces that object's set for this visit; one for
+any other object, and any number looked up that the catalogue does not hold, joins the list under
+*Added this visit*, above the catalogue, and the count says "+ N added". Either way it is on screen
+at once, and the live check (above) treats it as it treats any set: a pasted set is checked
+against the sources in three hours, and the provenance line says until then "Pasted here as a
+TLE — not from any source". A link to a number the catalogue does not hold (`?sat=148493`) looks
+it up the same way when the page opens. Nothing pasted is saved: a reload is the catalogue again.
+A paste is read in the browser (`src/lib/catalogue/addset.ts`), and is refused, with the reason,
+when it is not one of the three; the exports say "pasted by the reader" of a set that came this
+way.
 
 ##### When the object is no longer there
 

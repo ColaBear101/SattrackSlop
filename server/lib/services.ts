@@ -2,6 +2,9 @@
  * request. Everything the routes need that has state lives here and is created once per createApi(), so two
  * apps (two tests) never share a cache.
  *
+ * Space-Track (L97) is asked through one session for the whole server (spacetrack.ts), so its login and its budget are shared by
+ * every client, as the cache is.
+ *
  * The rules, each with a test in tests/server:
  *   - a record is served from memory while less than its TTL has passed since the instant its upstream request
  *     was MADE (`at`); after that the next request asks again;
@@ -17,6 +20,7 @@ import { Flights, Lru, isFresh } from './cache.js';
 import { clientKey, createLimiter } from './limit.js';
 import { fetchHistory, fetchHorizons, fetchTle, type Deps, type HistoryFetch, type HorizonsFetch, type TleFetch } from './upstream.js';
 import type { Probe } from '../../shared/probes.js';
+import { createSpaceTrack } from './spacetrack.js';
 
 export type CacheLabel = 'hit' | 'miss' | 'coalesced';
 export interface Served<R> { result: R; cache: CacheLabel }
@@ -46,6 +50,8 @@ export function createServices(cfg: Config, deps: Deps): Services {
   let line: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(f: () => Promise<T>): Promise<T> => { const p = line.then(f, f); line = p.catch(() => {}); return p; };
   const limiter = createLimiter(deps.now);
+  /* Space-Track's one session, when the server has an account (L97) */
+  const spacetrack = createSpaceTrack(cfg, deps);
 
   return {
     async tle(norad) {
@@ -53,7 +59,7 @@ export function createServices(cfg: Config, deps: Deps): Services {
       if (held && isFresh(held.at, cfg.tleTtlMs, deps.now())) return { result: held, cache: 'hit' };
       const floor = held && held.kind === 'ok' ? held.epoch : null;
       const { promise, shared } = tleFlights.run(norad, async () => {
-        const got = await fetchTle(deps, cfg, norad, floor);
+        const got = await fetchTle(deps, cfg, norad, floor, spacetrack);
         if (got.kind !== 'failed') tleCache.set(norad, got);
         return got;
       });

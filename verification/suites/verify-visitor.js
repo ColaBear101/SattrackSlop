@@ -272,12 +272,16 @@ const ENTRY_GRAPH = ['index', 'index-client', 'rich', 'rolldown-runtime'];
    each is counted whether or not the visit fetched it */
 const DECAY_OWN = ['life', 'draw-life', 'Report', 'reporter', 'treaty2', ...ENTRY_GRAPH];
 /* all: every file of this origin the visit fetches, of any kind (the JavaScript above; the stylesheet; the catalogue and the world map; the six
-   fonts; the globe's two 2048 px textures, the Blue Marble and the city lights, the images that are most of the weight), the planner's own five chunks and its stylesheet apart. Images
+   fonts; the globe's maps, the images that are most of the weight: since L98 the Realistic surface's clouds, Milky Way, Moon, day and night maps), the planner's own five chunks and its stylesheet apart. Images
    and woff2 do not shrink under gzip, so the figure is what the browser pays for them too. */
 /* entry and total re-measured with the owner's agreement when the realistic globe, the close-up and the reader's models came (CHANGES-FROM-LEGACY.md,
    L71-L73): the entry 89992 (the Close-up button and what calls its chunk), the total 327910 (three.js a chunk of its own, the scene's hooks, the
    Report's Forget for the models); the budget for the entry, which binds, raised from 90 to 92 KB at the same time (ENTRY_BUDGET) */
-const MEASURED = { entry: 89992, total: 327910, all: 1324275 };   // all was 1194100 before the city lights (132570 bytes) became a file of the page's own   // entry was 87601 (index 68948 + index-client 18441 + rich 212), and 83274 (index 64538 + index-client 18483 + rich 253) until the pass list's day headers (CHANGES-FROM-LEGACY.md, L55) took it 163 bytes past the ceiling 5 % above that; total was 309367
+/* total and all re-measured with the owner's agreement once the opening view was trimmed (CHANGES-FROM-LEGACY.md, L101): the Realistic surface,
+   the page's opening surface since L98, brings its own chunks (realism, look-glsl, moon, attitude, RealNote: total 356120, was 327910 on Blue
+   Marble & city lights) and its maps (the clouds, the Milky Way's 2048, the Moon, and the day and night maps it draws on: all 2733481, was
+   1324275, and 6066 kB before L101's trims); the entry keeps its measurement, since the 92 KB budget binds below its ceiling */
+const MEASURED = { entry: 89992, total: 356120, all: 2733481 };   // total was 327910 and all 1324275 until L101; all was 1194100 before the city lights (132570 bytes) became a file of the page's own   // entry was 87601 (index 68948 + index-client 18441 + rich 212), and 83274 (index 64538 + index-client 18483 + rich 253) until the pass list's day headers (CHANGES-FROM-LEGACY.md, L55) took it 163 bytes past the ceiling 5 % above that; total was 309367
 const ENTRY_BUDGET = 92000;                                        // the budget that binds for the entry: 90 KB until L71-L73
 const CEIL = { entry: Math.ceil(MEASURED.entry * 1.05), total: Math.ceil(MEASURED.total * 1.05), all: Math.ceil(MEASURED.all * 1.05), entryMeasured: MEASURED.entry, totalMeasured: MEASURED.total, allMeasured: MEASURED.all };
 const kB = n => (n / 1000).toFixed(1) + ' kB';
@@ -371,8 +375,12 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
       const hosts = [...new Set(w.reqs.map(u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.origin !== srv.origin ? x.hostname : null; } catch (e) { return null; } }).filter(Boolean))];
       chk('no host is contacted but the two element-set sources the page asks when no cache API answers (CelesTrak and its mirror)', hosts.every(h => ELEMENT_SET_HOSTS.includes(h)),
         hosts.join(', ') || 'none');
-      /* the globe opens on the old page's own default, "Blue Marble & city lights", from files of the page's own: the lights were a GIBS mosaic fetched at every start */
-      const lights = w.reqs.filter(u => /\/assets\/citylights-2048-[A-Za-z0-9_-]{8}\.jpg$/.test(u)), marble = w.reqs.filter(u => /\/assets\/bluemarble-2048-[A-Za-z0-9_-]{8}\.jpg$/.test(u));
+      /* the globe opens on the Realistic surface since L98 (it opened on the old page's own default, "Blue Marble & city lights", until then), from
+         files of the page's own: its 2048 day map (Blue Marble Next Generation), the city lights (a GIBS mosaic the old page fetched at every
+         start), the look's chunk and its cloud map; the 500 m tiles from NASA only close up, so nothing from NASA at the opening view */
+      const lights = w.reqs.filter(u => /\/assets\/citylights-2048-[A-Za-z0-9_-]{8}\.jpg$/.test(u)), marble = w.reqs.filter(u => /\/assets\/bmng-2048-[A-Za-z0-9_-]{8}\.jpg$/.test(u));
+      const realism = w.reqs.filter(u => /\/assets\/realism-[A-Za-z0-9_-]{8}\.js$/.test(u)), clouds = w.reqs.filter(u => /\/assets\/clouds-\d+-[A-Za-z0-9_-]{8}\.jpg$/.test(u));
+      const surface = await w.page.evaluate(() => { const r = document.querySelector('input[name=globesurf]:checked'); return r ? r.value : null; });
       /* L80: the globe opens plain, as a visitor gets it (the test surface puts the old page's switches back for the other suites) */
       const plain = await w.page.evaluate(() => {
         const on = id => { const e = document.getElementById(id); return e ? e.checked : null; };
@@ -383,7 +391,9 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
       chk("the globe opens with the trail off and the catalogue, the footprint and the observer's pin switched off, the Earth on, the trail's buttons in the Layers panel (L80)",
         plain.trail === 'off' && plain.catalogue === false && plain.footprint === false && plain.pin === false && plain.earth === true && plain.inPanel && !plain.overGlobe,
         JSON.stringify(plain));
-      chk('the globe opens on Blue Marble & city lights from files of its own: the lights once, the 2048 Blue Marble once, and nothing from NASA', lights.length === 1 && marble.length === 1 && !w.reqs.some(u => /gibs|nasa/i.test(u)), 'lights ' + lights.length + ', marble ' + marble.length);
+      chk('the globe opens on the Realistic surface (L98) from files of its own: its chunk once, a cloud map once, the lights once, the 2048 day map once, and nothing from NASA',
+        surface === 'real' && realism.length === 1 && clouds.length === 1 && lights.length === 1 && marble.length === 1 && !w.reqs.some(u => /gibs|nasa/i.test(u)),
+        'surface ' + surface + ', realism ' + realism.length + ', clouds ' + clouds.length + ', lights ' + lights.length + ', day map ' + marble.length);
       const st = await storeNow(w.page);
       chk('localStorage is empty after the page has settled', Array.isArray(st.keys) && st.keys.length === 0, JSON.stringify(st.keys));
       chk('...and nothing was written to or removed from any storage, by the page or by the planner', v.writes.length === 0, v.writes.join(' ') || 'none');
@@ -406,7 +416,7 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
       chk('the entry (the entry chunk, the Svelte runtime it shares, the rich-text chunk and the bundler\'s helper) is no heavier than ' + (CEIL.entry / 1000).toFixed(1) + ' kB gzipped (measured ' + (CEIL.entryMeasured / 1000).toFixed(1) + ' kB, +5 %), and is within the ' + ENTRY_BUDGET / 1000 + ' kB budget', entry.n === ENTRY_GRAPH.length && entry.gz <= CEIL.entry && entry.gz <= ENTRY_BUDGET,
         'now ' + (entry.gz / 1000).toFixed(2) + ' kB gzipped in ' + entry.n + ' files; the ' + ENTRY_BUDGET / 1000 + ' kB budget is ' + (entry.gz <= ENTRY_BUDGET ? 'met' : 'NOT met'));
       chk('all the first screen\'s JavaScript (what the visitor fetched, and the Decay panel\'s own chunks whether or not this visit was near enough to fetch them) but the planner\'s five chunks is no heavier than ' + (CEIL.total / 1000).toFixed(1) + ' kB gzipped (measured ' + (CEIL.totalMeasured / 1000).toFixed(1) + ' kB, +5 %)', total <= CEIL.total,
-        'now ' + (total / 1000).toFixed(2) + ' kB in ' + sizes.length + ' files');
+        'now ' + (total / 1000).toFixed(2) + ' kB (' + total + ' bytes) in ' + sizes.length + ' files');
       /* The weight of everything else the first screen fetches. The JavaScript is not the heaviest part of it: the globe's texture alone is more
          than the JavaScript of the entry chunk, and a scene that asked for a larger tier of it would cost the visitor megabytes. Every distinct file of
          this origin the visit asked for, but the planner's own (five chunks and the stylesheet that comes with `parts`) and the page's API, and the
@@ -418,8 +428,7 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
       for (const x of sizes.filter(s => s.unfetched)) weigh.push({ p: x.name, gz: x.gz, kind: 'JavaScript' });
       const byKind = {};
       for (const x of weigh) byKind[x.kind] = (byKind[x.kind] || 0) + x.gz;
-      const everything = weigh.reduce((s, x) => s + x.gz, 0);
-      note(Object.keys(byKind).sort((a, b) => byKind[b] - byKind[a]).map(k => k + ' ' + kB(byKind[k])).join(', ') + '; the largest: ' + weigh.slice().sort((a, b) => b.gz - a.gz).slice(0, 3).map(x => x.p.replace(/^\/assets\//, '') + ' ' + kB(x.gz)).join(', '));
+      const everything = weigh.reduce((s, x) => s + x.gz, 0);      note(Object.keys(byKind).sort((a, b) => byKind[b] - byKind[a]).map(k => k + ' ' + kB(byKind[k])).join(', ') + '; the largest: ' + weigh.slice().sort((a, b) => b.gz - a.gz).slice(0, 3).map(x => x.p.replace(/^\/assets\//, '') + ' ' + kB(x.gz)).join(', '));
       chk('everything the first screen fetches from this origin (the JavaScript above and the stylesheet, the catalogue, the world map, the fonts and the globe\'s texture; not the planner\'s five chunks and its stylesheet) is no heavier than ' + kB(CEIL.all) + ' gzipped (measured ' + kB(CEIL.allMeasured) + ', +5 %)',
         everything <= CEIL.all, 'now ' + kB(everything) + ' (' + everything + ' bytes) in ' + weigh.length + ' files');
       /* what strictly came before the first planner chunk is printed as well, for whoever lowers the ceilings; it depends on when the browser idles, so it is not asserted */

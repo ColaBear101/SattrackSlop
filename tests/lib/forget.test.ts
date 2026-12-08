@@ -133,6 +133,12 @@ describe('the address it opens afterwards', () => {
     expect(searchAfterForget('?')).toBe('');
     expect(searchAfterForget('?%73ite=1,2&tabs=1')).toBe('?tabs=1');     // an encoded name is still the site; a longer name is not the tab
   });
+  it('drops the globe\'s view (L96), which would bring back a forgotten surface or colouring', () => {
+    expect(searchAfterForget('?sat=67683&surface=night&trail=6h&layers=earth,catalogue,pin,footprint&colour=purpose&cam=free'))
+      .toBe('?sat=67683');
+    expect(searchAfterForget('?layers=&tle=embedded')).toBe('?tle=embedded');   // `layers=` alone (every switch off) is the view too
+    expect(searchAfterForget('?colours=1&cameras=2')).toBe('?colours=1&cameras=2');   // a longer name is not one of them
+  });
 });
 
 describe('the words', () => {

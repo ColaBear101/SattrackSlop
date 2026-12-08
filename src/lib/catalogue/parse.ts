@@ -7,7 +7,9 @@
  * BODY, OBS, MASK and satellite.js are now the arguments of makeEngine(), and the observer is a value
  * the caller replaces (a new engine) rather than an object mutated in place.
  */
-export interface CatalogueEntry { name: string; l1: string; l2: string; satnum: string }
+/* CHANGED (L97): `omm`, an element set taken as an OMM (live, pasted or fetched from the picker); the embedded catalogue has none.
+   `added`: an object the reader brought in from the picker that is not in the catalogue (state/added.svelte.ts). */
+export interface CatalogueEntry { name: string; l1: string; l2: string; satnum: string; omm?: import('../../../shared/omm').Omm; added?: true }
 
 export function parseCatalog(txt: string): CatalogueEntry[] {
   const lines = txt.split(/\r?\n/).map(s=>s.replace(/\s+$/,'')).filter(s=>s.length);

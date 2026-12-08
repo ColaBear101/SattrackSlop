@@ -123,13 +123,13 @@ describe('tleOk - what a usable element set is', () => {
 });
 
 describe('isNoradId / canonicalNorad - the digits guard', () => {
-  it('passes one to five digits, as a string or a number', () => {
-    for (const n of ['25544', 25544, '0', '00001', '1', '99999', 7]) expect(isNoradId(n), String(n)).toBe(true);
+  it('passes one to six digits, as a string or a number (six since L97: a number past 99999 comes as an OMM)', () => {
+    for (const n of ['25544', 25544, '0', '00001', '1', '99999', 7, '123456', 123456, '339999']) expect(isNoradId(n), String(n)).toBe(true);
   });
 
   it('refuses everything verify-custom group 11 throws at fetchTLE, and a little more', () => {
-    for (const n of ['O0001', 'O1', '25544x', '123456', ' 25544', '', null, undefined, '25544\n', '2554 4',
-      '-1', '1e3', '0x1f', '٢٥٥٤٤', '１２３', '25544\u0000', '25/44', '../1', {}, NaN, 123456, -5, 1.5]) {
+    for (const n of ['O0001', 'O1', '25544x', '1234567', 'A0000', ' 25544', '', null, undefined, '25544\n', '2554 4',
+      '-1', '1e3', '0x1f', '٢٥٥٤٤', '１２３', '25544\u0000', '25/44', '../1', {}, NaN, 1234567, -5, 1.5]) {
       expect(isNoradId(n), JSON.stringify(n)).toBe(false);
     }
   });
@@ -147,8 +147,10 @@ describe('isNoradId / canonicalNorad - the digits guard', () => {
     expect(canonicalNorad('99999')).toBe('99999');
   });
 
-  it('canonicalNorad refuses what is not one to five digits', () => {
-    for (const n of ['', 'abc', '123456', '-1', ' 1', '1 ', '1\n', 25544, null, undefined, '٢']) {
+  it('canonicalNorad refuses what is not one to six digits', () => {
+    expect(canonicalNorad('123456')).toBe('123456');
+    expect(canonicalNorad('012345')).toBe('12345');
+    for (const n of ['', 'abc', '1234567', '-1', ' 1', '1 ', '1\n', 25544, null, undefined, '٢']) {
       expect(canonicalNorad(n), JSON.stringify(n)).toBeNull();
     }
   });

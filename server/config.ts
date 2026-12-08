@@ -22,6 +22,13 @@
  *   UPSTREAM_CELESTRAK      https://celestrak.org            only honoured when NODE_ENV is not "production"
  *   UPSTREAM_MIRROR         https://tle.ivanstanojevic.me    only honoured when NODE_ENV is not "production"
  *   UPSTREAM_HORIZONS       https://ssd.jpl.nasa.gov         only honoured when NODE_ENV is not "production"
+ *   OMM_FIRST               1              "0": ask for the two lines only, as before L97 (neither Space-Track nor CelesTrak's OMM)
+ *   SPACETRACK_USER         (none)         a Space-Track.org account's user name (its e-mail address); with SPACETRACK_PASS, the
+ *   SPACETRACK_PASS         (none)         element sets are asked of Space-Track first, as OMM (L97). Both or neither. Never logged,
+ *                                          never sent anywhere but Space-Track's login, never in an answer.
+ *   RATE_SPACETRACK_PER_MIN 20             every request to Space-Track, across every client (its own limit is 30 a minute, 300 an
+ *   RATE_SPACETRACK_PER_HOUR 250           hour); past either, Space-Track is skipped and CelesTrak asked; 0 turns one off
+ *   UPSTREAM_SPACETRACK     https://www.space-track.org     only honoured when NODE_ENV is not "production"
  */
 
 export type Env = Readonly<Record<string, string | undefined>>;
@@ -30,6 +37,7 @@ export type Env = Readonly<Record<string, string | undefined>>;
 export const CELESTRAK_BASE = 'https://celestrak.org';
 export const MIRROR_BASE = 'https://tle.ivanstanojevic.me';
 export const HORIZONS_BASE = 'https://ssd.jpl.nasa.gov';
+export const SPACETRACK_BASE = 'https://www.space-track.org';
 export const REPO_URL = 'https://github.com/ColaBear101/SattrackSlop';
 
 export interface Config {
@@ -55,6 +63,13 @@ export interface Config {
   celestrakBase: string;
   mirrorBase: string;
   horizonsBase: string;
+  spacetrackBase: string;
+  /** ask for an OMM before the two lines (L97) */
+  ommFirst: boolean;
+  /** Space-Track's account, or null: without one, Space-Track is not asked at all */
+  spacetrack: { readonly user: string; readonly pass: string } | null;
+  rateSpacetrackPerMin: number;
+  rateSpacetrackPerHour: number;
   /** in-memory LRU sizes */
   tleCacheMax: number;
   historyCacheMax: number;
@@ -130,6 +145,16 @@ export function loadConfig(env: Env = {}): Config {
     }
   }
 
+  /* the account: both or neither, and printable ASCII only (it goes into a form body, never into a URL or a header) */
+  const stUser = raw('SPACETRACK_USER'), stPass = env['SPACETRACK_PASS'] ?? '';
+  let spacetrack: Config['spacetrack'] = null;
+  if (stUser !== undefined || stPass !== '') {
+    if (stUser === undefined || stPass === '') problems.push('SPACETRACK_USER and SPACETRACK_PASS go together: set both or neither');
+    else if (/[^ -~]/.test(stUser + stPass) || stUser.length > 200 || stPass.length > 200)
+      problems.push('SPACETRACK_USER and SPACETRACK_PASS must be printable ASCII of at most 200 characters');
+    else spacetrack = Object.freeze({ user: stUser, pass: stPass });
+  }
+
   const cfg: Config = {
     port: int('PORT', 3001, 0, 65535),
     host: raw('HOST') ?? '127.0.0.1',
@@ -153,6 +178,11 @@ export function loadConfig(env: Env = {}): Config {
     celestrakBase: origin('UPSTREAM_CELESTRAK', CELESTRAK_BASE, !production),
     mirrorBase: origin('UPSTREAM_MIRROR', MIRROR_BASE, !production),
     horizonsBase: origin('UPSTREAM_HORIZONS', HORIZONS_BASE, !production),
+    spacetrackBase: origin('UPSTREAM_SPACETRACK', SPACETRACK_BASE, !production),
+    spacetrack,
+    ommFirst: env['OMM_FIRST'] === undefined || env['OMM_FIRST'].trim() === '' ? true : bool('OMM_FIRST'),
+    rateSpacetrackPerMin: int('RATE_SPACETRACK_PER_MIN', 20, 0, 30),
+    rateSpacetrackPerHour: int('RATE_SPACETRACK_PER_HOUR', 250, 0, 300),
     tleCacheMax: 512,
     historyCacheMax: 48,
     horizonsCacheMax: 256,

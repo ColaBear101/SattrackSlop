@@ -16,7 +16,9 @@
  * an error (a redirect is somewhere else the question was not about), and a body is read as a stream and
  * dropped the moment it passes its cap.
  */
-import { SRC_CELESTRAK, SRC_HORIZONS, SRC_MIRROR, type Outcome, type Tried } from '../../shared/api-types.js';
+import { SRC_CELESTRAK, SRC_CELESTRAK_OMM, SRC_HORIZONS, SRC_MIRROR, SRC_SPACETRACK_OMM, type Outcome, type Tried } from '../../shared/api-types.js';
+import { ommFrom, ommToTle, type Omm } from '../../shared/omm.js';
+import type { SpaceTrack } from './spacetrack.js';
 import type { HistoryRow } from '../../shared/api-types.js';
 import { jdUtOf, type Probe } from '../../shared/probes.js';
 import { readPlot } from '../../shared/plot.js';
@@ -35,7 +37,7 @@ export const MAX_EPOCH_AHEAD_MS = 3 * 86_400_000;
 /* ---- one request ------------------------------------------------------------------------------------- */
 
 export type Reply =
-  | { ok: true; status: number; text: string }
+  | { ok: true; status: number; text: string; headers: Headers }
   | { ok: false; outcome: 'unreachable' | 'timeout' | 'too_large' };
 
 const DEADLINE = Symbol('deadline');
@@ -60,10 +62,11 @@ async function readCapped(res: Response, maxBytes: number): Promise<string | nul
 }
 
 /** One GET with a deadline over the whole exchange (headers AND body) and a size cap. Never throws. The
- *  deadline is raced as well as signalled, so it holds even for a fetch that ignores its AbortSignal. */
+ *  deadline is raced as well as signalled, so it holds even for a fetch that ignores its AbortSignal. A POST with a form body
+ *  and a cookie are for Space-Track's login and its queries (spacetrack.ts), and nothing else. */
 export async function httpGet(
   deps: Deps, url: string,
-  o: { timeoutMs: number; maxBytes: number; accept: string; userAgent: string }
+  o: { timeoutMs: number; maxBytes: number; accept: string; userAgent: string; form?: URLSearchParams; cookie?: string }
 ): Promise<Reply> {
   const ctl = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -71,14 +74,18 @@ export async function httpGet(
     timer = setTimeout(() => { ctl.abort(); reject(DEADLINE); }, o.timeoutMs);
   });
   const work = (async (): Promise<Reply> => {
+    const headers: Record<string, string> = { 'user-agent': o.userAgent, accept: o.accept };
+    if (o.form) headers['content-type'] = 'application/x-www-form-urlencoded';
+    if (o.cookie) headers.cookie = o.cookie;
     const res = await deps.fetch(url, {
-      method: 'GET',
+      method: o.form ? 'POST' : 'GET',
       redirect: 'error',
       signal: ctl.signal,
-      headers: { 'user-agent': o.userAgent, accept: o.accept }
+      headers,
+      ...(o.form ? { body: o.form.toString() } : {})
     });
     const text = await readCapped(res, o.maxBytes);
-    return text === null ? { ok: false, outcome: 'too_large' } : { ok: true, status: res.status, text };
+    return text === null ? { ok: false, outcome: 'too_large' } : { ok: true, status: res.status, text, headers: res.headers };
   })();
   work.catch(() => {});                       // if the deadline wins, what the work does afterwards is nobody's business
   try {
@@ -117,15 +124,69 @@ export function tleSources(cfg: Pick<Config, 'celestrakBase' | 'mirrorBase'>): r
 }
 
 export type TleFetch =
-  | { kind: 'ok'; l1: string; l2: string; src: string; at: number; epoch: number }
+  | { kind: 'ok'; l1: string; l2: string; src: string; at: number; epoch: number; omm?: Omm }
   | { kind: 'gone'; src: string; at: number }
   | { kind: 'failed'; tried: Tried[] };
 
-/** Ask CelesTrak, then the mirror, for the element set of `norad` (canonical). `floorEpoch` is the epoch of the
- *  record already held, or null: an answer older than it is refused, so a stale mirror cannot walk the
- *  cache backwards. `at` on the result is the instant the successful request was MADE. */
-export async function fetchTle(deps: Deps, cfg: Config, norad: string, floorEpoch: number | null): Promise<TleFetch> {
+/** CelesTrak's GP record as an OMM in JSON (L97): the same element set its TLE carries, in the form that also holds a number past 99999. */
+export function celestrakOmmUrl(cfg: Pick<Config, 'celestrakBase'>, norad: string): string {
+  return cfg.celestrakBase + '/NORAD/elements/gp.php?CATNR=' + digits(norad) + '&FORMAT=JSON';
+}
+
+/** Ask for the element set of `norad` (canonical): as an OMM, from Space-Track (when the server has an account) and then from
+ *  CelesTrak; then as a TLE, from CelesTrak and then the mirror (CHANGES-FROM-LEGACY.md, L97). An OMM is believed only if
+ *  shared/omm.ts reads it as one for this number, and its two lines are written from it, so every answer carries lines. `floorEpoch`
+ *  is the epoch of the record already held, or null: an answer older than it is refused, so a stale source cannot walk the cache
+ *  backwards. `at` on the result is the instant the successful request was MADE. Only CelesTrak's "No GP data found" says the object
+ *  is gone; Space-Track not having it is not an answer, and CelesTrak is asked. */
+export async function fetchTle(deps: Deps, cfg: Config, norad: string, floorEpoch: number | null, st: SpaceTrack | null = null): Promise<TleFetch> {
   const tried: Tried[] = [];
+  digits(norad);
+  /* OMM_FIRST=0 asks for the two lines only, as the page did before L97 */
+
+  /* an element set read from a source, held to the same tests whatever its form */
+  const settle = (src: string, at: number, l1: unknown, l2: unknown, omm?: Omm): TleFetch | null => {
+    if (typeof l1 !== 'string' || typeof l2 !== 'string' || !tleOkForNorad({ l1, l2 }, norad)) { tried.push({ src, outcome: 'unreadable' }); return null; }
+    const epoch = tleEpochMs(l1);
+    if (!Number.isFinite(epoch) || epoch > deps.now() + MAX_EPOCH_AHEAD_MS) { tried.push({ src, outcome: 'unreadable' }); return null; }
+    /* Only ever move forward. */
+    if (floorEpoch !== null && epoch < floorEpoch) { tried.push({ src, outcome: 'older' }); return null; }
+    return omm ? { kind: 'ok', l1, l2, src, at, epoch, omm } : { kind: 'ok', l1, l2, src, at, epoch };
+  };
+  const fromOmm = (src: string, at: number, text: string): TleFetch | null => {
+    let j: unknown;
+    try { j = JSON.parse(text); } catch { tried.push({ src, outcome: 'unreadable' }); return null; }
+    const omm = ommFrom(j, norad);
+    const lines = omm && ommToTle(omm);
+    if (!omm || !lines) { tried.push({ src, outcome: 'unreadable' }); return null; }
+    return settle(src, at, lines.l1, lines.l2, omm);
+  };
+
+  /* 1. Space-Track, as an OMM */
+  if (st && cfg.ommFirst) {
+    const at = deps.now();
+    const got = await st.gp(norad);
+    if (got.ok) {
+      if (got.status < 200 || got.status > 299) tried.push({ src: SRC_SPACETRACK_OMM, outcome: 'http', status: got.status });
+      else { const r = fromOmm(SRC_SPACETRACK_OMM, at, got.text); if (r) return r; }
+    } else if (got.outcome === 'login_failed') tried.push({ src: SRC_SPACETRACK_OMM, outcome: 'http', status: 401 });
+    else if (got.outcome !== 'skipped') tried.push({ src: SRC_SPACETRACK_OMM, outcome: got.outcome });
+  }
+
+  /* 2. CelesTrak, as an OMM */
+  if (cfg.ommFirst) {
+    const at = deps.now();
+    const got = await httpGet(deps, celestrakOmmUrl(cfg, norad), {
+      timeoutMs: cfg.tleTimeoutMs, maxBytes: cfg.tleMaxBytes, accept: 'application/json', userAgent: cfg.userAgent
+    });
+    if (!got.ok) tried.push({ src: SRC_CELESTRAK_OMM, outcome: got.outcome });
+    /* Read before the status check, since the answer that matters most comes back as a 404. */
+    else if (isNoGpData(got.text)) return { kind: 'gone', src: SRC_CELESTRAK, at };
+    else if (got.status < 200 || got.status > 299) tried.push({ src: SRC_CELESTRAK_OMM, outcome: 'http', status: got.status });
+    else { const r = fromOmm(SRC_CELESTRAK_OMM, at, got.text); if (r) return r; }
+  }
+
+  /* 3. the two lines, as the page always asked for them */
   for (const s of tleSources(cfg)) {
     const at = deps.now();
     const got = await httpGet(deps, s.url(norad), {
@@ -138,16 +199,8 @@ export async function fetchTle(deps: Deps, cfg: Config, norad: string, floorEpoc
     /* A source that is up but has no such object answers 200 with an error page, so validate the shape
        before believing it. */
     const read = s.read(got.text);
-    const l1 = read && read.l1, l2 = read && read.l2;
-    if (typeof l1 !== 'string' || typeof l2 !== 'string' || !tleOkForNorad({ l1, l2 }, norad)) {
-      tried.push({ src: s.name, outcome: 'unreadable' });
-      continue;
-    }
-    const epoch = tleEpochMs(l1);
-    if (!Number.isFinite(epoch) || epoch > deps.now() + MAX_EPOCH_AHEAD_MS) { tried.push({ src: s.name, outcome: 'unreadable' }); continue; }
-    /* Only ever move forward. */
-    if (floorEpoch !== null && epoch < floorEpoch) { tried.push({ src: s.name, outcome: 'older' }); continue; }
-    return { kind: 'ok', l1, l2, src: s.name, at, epoch };
+    const r = settle(s.name, at, read && read.l1, read && read.l2);
+    if (r) return r;
   }
   return { kind: 'failed', tried };
 }

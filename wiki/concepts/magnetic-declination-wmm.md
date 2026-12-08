@@ -9,19 +9,19 @@ updated: 2026-12-07
 
 # Magnetic declination (WMM2025)
 
-**Magnetic declination** is the correction the [[ar-sky-view]] applies to turn the magnetic heading every phone platform reports into a true azimuth. The README defines it as true azimuth = magnetic azimuth + D, with D positive east of true north (README.md#L1379). Every platform gives magnetic north and none corrects it, so without this step the drawn sky would be rotated away from the real one by D (README.md#L1341).
+**Magnetic declination** is the correction the [[ar-sky-view]] applies to turn the magnetic heading every phone platform reports into a true azimuth. The README defines it as true azimuth = magnetic azimuth + D, with D positive east of true north (README.md#L1421). Every platform gives magnetic north and none corrects it, so without this step the drawn sky would be rotated away from the real one by D (README.md#L1383).
 
 ## Source of D
 
-D comes from the **World Magnetic Model 2025** evaluated at the observer for today, using the wall clock rather than the console's clock, because it corrects the compass in the reader's hand now (README.md#L1379-L1381). The implementation is `src/lib/ar/wmm.ts` (README.md#L1381).
+D comes from the **World Magnetic Model 2025** evaluated at the observer for today, using the wall clock rather than the console's clock, because it corrects the compass in the reader's hand now (README.md#L1421-L1423). The implementation is `src/lib/ar/wmm.ts` (README.md#L1423).
 
 ## Validation against NOAA
 
-`wmm.ts` reproduces all 100 rows of NOAA's test file to within 0.005° in declination and inclination (the file itself prints them to 0.01°), and the twelve rows of NOAA's separate table to the 0.01° given there (README.md#L1381-L1383). This comparison is part of the maths phase of the AR suite (README.md#L1751-L1753).
+`wmm.ts` reproduces all 100 rows of NOAA's test file to within 0.005° in declination and inclination (the file itself prints them to 0.01°), and the twelve rows of NOAA's separate table to the 0.01° given there (README.md#L1423-L1425). This comparison is part of the maths phase of the AR suite (README.md#L1793-L1795).
 
 ## Example values
 
-At the end of September 2026 (decimal year 2026.74), at sea level, the README gives (README.md#L1384-L1392):
+At the end of September 2026 (decimal year 2026.74), at sea level, the README gives (README.md#L1426-L1434):
 
 | Site | D |
 |---|---|
@@ -31,23 +31,23 @@ At the end of September 2026 (decimal year 2026.74), at sea level, the README gi
 | Seattle | 14.88° E |
 | Cape Town | 26.80° W |
 
-In Bangkok, the default observer, the correction is smaller than the spacecraft's marker — which the README notes is exactly why omitting it would be easy to miss when testing from there (README.md#L1394-L1395).
+In Bangkok, the default observer, the correction is smaller than the spacecraft's marker — which the README notes is exactly why omitting it would be easy to miss when testing from there (README.md#L1436-L1437).
 
 ## The Cape Town check
 
-The AR suite moves the observer to Cape Town, aims the phone, and finds that without the correction the view faces 26.8° away from the spacecraft (README.md#L1395-L1396). Because an azimuth offset on screen shrinks by the cosine of the elevation, the suite sets its own clock and advances along the pass until the spacecraft is about 35° up (or to culmination if the pass never gets that high), so the measured displacement does not depend on the day the suite runs (README.md#L1396-L1400). In the last run the marker was then 335 px off centre — off a 34.6°-wide portrait frame altogether (README.md#L1400-L1401). Before the suite fixed its clock, the result depended on the day: one run hit a 77° culmination and measured only 85 px (README.md#L1401-L1403).
+The AR suite moves the observer to Cape Town, aims the phone, and finds that without the correction the view faces 26.8° away from the spacecraft (README.md#L1437-L1438). Because an azimuth offset on screen shrinks by the cosine of the elevation, the suite sets its own clock and advances along the pass until the spacecraft is about 35° up (or to culmination if the pass never gets that high), so the measured displacement does not depend on the day the suite runs (README.md#L1438-L1442). In the last run the marker was then 335 px off centre — off a 34.6°-wide portrait frame altogether (README.md#L1442-L1443). Before the suite fixed its clock, the result depended on the day: one run hit a 77° culmination and measured only 85 px (README.md#L1443-L1445).
 
-A fault-injection run that flipped the declination's sign failed 10 checks (README.md#L1760-L1761).
+A fault-injection run that flipped the declination's sign failed 10 checks (README.md#L1802-L1803).
 
 ## Limits
 
-- **Expiry.** The model expires at 2030.0; after that the view still uses it and says so (README.md#L1403).
-- **Magnetic poles.** Where the horizontal field is under 2000 nT — NOAA's "blackout zone" — a compass is no guide, and the view says so instead of applying a figure (README.md#L1404-L1405). In the radar view the corresponding sentence tells the reader to use Align and turn the crosshair onto something of known bearing (README.md#L1572-L1573; see [[ar-radar]]).
-- **Compass error dominates.** Typical compass error after calibration is 5°–10° outdoors and 20° is common, larger than D in many places; the hand turn in the view handles that separately (README.md#L1416-L1420).
+- **Expiry.** The model expires at 2030.0; after that the view still uses it and says so (README.md#L1445).
+- **Magnetic poles.** Where the horizontal field is under 2000 nT — NOAA's "blackout zone" — a compass is no guide, and the view says so instead of applying a figure (README.md#L1446-L1447). In the radar view the corresponding sentence tells the reader to use Align and turn the crosshair onto something of known bearing (README.md#L1614-L1615; see [[ar-radar]]).
+- **Compass error dominates.** Typical compass error after calibration is 5°–10° outdoors and 20° is common, larger than D in many places; the hand turn in the view handles that separately (README.md#L1458-L1462).
 
 ## Where it sits in the pipeline
 
-The declination is applied to the pose before drawing; the radar's crosshair uses the same pose "after the declination, the hand turn and the smoothing", so picture and radar cannot disagree (README.md#L1450-L1451). The readout shows the declination applied (README.md#L1275), though held sideways, or upright on screens up to 700 px tall in the radar view, the Declination row is dropped for room (README.md#L1278-L1279, README.md#L1566-L1567).
+The declination is applied to the pose before drawing; the radar's crosshair uses the same pose "after the declination, the hand turn and the smoothing", so picture and radar cannot disagree (README.md#L1492-L1493). The readout shows the declination applied (README.md#L1317), though held sideways, or upright on screens up to 700 px tall in the radar view, the Declination row is dropped for room (README.md#L1320-L1321, README.md#L1608-L1609).
 
 ## Related
 

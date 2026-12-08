@@ -9,13 +9,13 @@ updated: 2026-12-07
 
 # Orbital decay forecast
 
-The **orbital decay forecast** is the Earth console's estimate of when a spacecraft runs out of altitude and re-enters, called at 120 km mean altitude (README.md#L2025). For a catalogue spacecraft it is a drag model calibrated against the object's own history of mean element sets from [[celestrak]]; for an orbit designed in the [[orbit-planner]], which has no history, it is an assumed range from three uncalibrated runs and is never stated as a date (README.md#L2530-L2539). The worked example throughout is [[knacksat-2]].
+The **orbital decay forecast** is the Earth console's estimate of when a spacecraft runs out of altitude and re-enters, called at 120 km mean altitude (README.md#L2067). For a catalogue spacecraft it is a drag model calibrated against the object's own history of mean element sets from [[celestrak]]; for an orbit designed in the [[orbit-planner]], which has no history, it is an assumed range from three uncalibrated runs and is never stated as a date (README.md#L2572-L2581). The worked example throughout is [[knacksat-2]].
 
 ## Input: the element-set history
 
-The history comes from CelesTrak's `graph-orbit-data.php` page, whose embedded `plotData` string holds date, RAAN, inclination, argument of perigee, "SMA" and eccentricity for every element set CelesTrak has held; the "SMA" column is the mean altitude a − Rₑ, not the semi-major axis (README.md#L1954-L1957). The page keeps date, mean altitude and eccentricity, plus inclination and RAAN for the [[decay-comparison]] (README.md#L1957-L1959). Rows outside 80–400,000 km mean altitude are discarded as garbage (README.md#L1972-L1973).
+The history comes from CelesTrak's `graph-orbit-data.php` page, whose embedded `plotData` string holds date, RAAN, inclination, argument of perigee, "SMA" and eccentricity for every element set CelesTrak has held; the "SMA" column is the mean altitude a − Rₑ, not the semi-major axis (README.md#L1996-L1999). The page keeps date, mean altitude and eccentricity, plus inclination and RAAN for the [[decay-comparison]] (README.md#L1999-L2001). Rows outside 80–400,000 km mean altitude are discarded as garbage (README.md#L2014-L2015).
 
-The fetch is button-triggered rather than automatic because CelesTrak rebuilds the archive per request and response times ranged from 2 s to more than 90 s in the project's measurements; the page gives up at 75 s and caches a history for 12 hours (README.md#L1980-L1986, README.md#L1968-L1970). It tries its own cache API, `/api/history/<id>`, before CelesTrak directly (README.md#L1962-L1964).
+The fetch is button-triggered rather than automatic because CelesTrak rebuilds the archive per request and response times ranged from 2 s to more than 90 s in the project's measurements; the page gives up at 75 s and caches a history for 12 hours (README.md#L2022-L2028, README.md#L2010-L2012). It tries its own cache API, `/api/history/<id>`, before CelesTrak directly (README.md#L2004-L2006).
 
 ## The model (catalogue spacecraft)
 
@@ -25,23 +25,23 @@ The README states the near-circular drag equation as
 da/dt = -rho(h) * B * sqrt(mu*a),    B = Cd*A/m
 ```
 
-(README.md#L1991-L1995). The **shape** of the density profile rho(h) comes from a piecewise-exponential atmosphere (US Standard 1976 + CIRA-72, Vallado Table 8-4); the **amplitude** and the ballistic coefficient B are calibrated from the object's history, so only the ratio rho(h)/rho(h_now) is taken from the table (README.md#L1997-L2001).
+(README.md#L2033-L2037). The **shape** of the density profile rho(h) comes from a piecewise-exponential atmosphere (US Standard 1976 + CIRA-72, Vallado Table 8-4); the **amplitude** and the ballistic coefficient B are calibrated from the object's history, so only the ratio rho(h)/rho(h_now) is taken from the table (README.md#L2039-L2043).
 
-**The density scale cancels.** Multiplying rho by k divides the calibrated B by k and leaves the forecast unchanged, so an "uncertainty band" built by scaling density is exactly zero wide; an early version printed such a band (85 to 341 days) and the README calls it meaningless (README.md#L2003-L2006).
+**The density scale cancels.** Multiplying rho by k divides the calibrated B by k and leaves the forecast unchanged, so an "uncertainty band" built by scaling density is exactly zero wide; an early version printed such a band (85 to 341 days) and the README calls it meaningless (README.md#L2045-L2048).
 
-The README lists three implementation details that each changed the answer (README.md#L2008-L2023):
+The README lists three implementation details that each changed the answer (README.md#L2050-L2065):
 
 - **Integrate in altitude, not time** — a fixed time step overshoots during the final plunge; an altitude march is stable and lands on the threshold, with a floor guard against a floating-point infinite loop near the radius's ULP.
-- **Calibrate exactly** — since time is inversely proportional to B, one integration at B = 1 and a divide reproduces the observed drop including its curvature; this cut the 30-day-out mean error from 108 days to 3 (README.md#L2015-L2019).
-- **Fit the solar trend** — a second parameter, a log-linear density trend read from the object's own record. For KNACKSAT-2 it is −0.24 %/day, which the README links to solar cycle 25 being past maximum (README.md#L2020-L2023).
+- **Calibrate exactly** — since time is inversely proportional to B, one integration at B = 1 and a divide reproduces the observed drop including its curvature; this cut the 30-day-out mean error from 108 days to 3 (README.md#L2057-L2061).
+- **Fit the solar trend** — a second parameter, a log-linear density trend read from the object's own record. For KNACKSAT-2 it is −0.24 %/day, which the README links to solar cycle 25 being past maximum (README.md#L2062-L2065).
 
-The page names two models, *fixed atmosphere* and *fitted trend*, with the fitted trend as the headline. The band between them on the chart is labelled as model disagreement, not as an uncertainty band (README.md#L2052-L2056).
+The page names two models, *fixed atmosphere* and *fitted trend*, with the fitted trend as the headline. The band between them on the chart is labelled as model disagreement, not as an uncertainty band (README.md#L2094-L2098).
 
-The 120 km re-entry threshold barely matters: moving it to 100 or 150 km shifts a 170-day answer by 0.16 days (README.md#L2025-L2026).
+The 120 km re-entry threshold barely matters: moving it to 100 or 150 km shifts a 170-day answer by 0.16 days (README.md#L2067-L2068).
 
 ## Accuracy: the backtest
 
-The forecast was validated on objects that actually re-entered, with decay dates from the CelesTrak SATCAT, by truncating each history at a fixed lead time (README.md#L2030-L2032):
+The forecast was validated on objects that actually re-entered, with decay dates from the CelesTrak SATCAT, by truncating each history at a fixed lead time (README.md#L2072-L2074):
 
 | Lead time | n | Median error | Half-IQR |
 |---|---|---|---|
@@ -53,25 +53,25 @@ The forecast was validated on objects that actually re-entered, with decay dates
 | 270 d | 17 | −144 d | 5 d |
 | 365 d | 17 | +56 d | 166 d |
 
-(README.md#L2034-L2042). The README's reading: usable to about four months, months early beyond that, and not a forecast past a year (README.md#L2044-L2045). Where the bias has a direction (the 180- and 270-day rows) the page also states the month the median moves the date to, using the nearest row (README.md#L2046-L2050).
+(README.md#L2076-L2084). The README's reading: usable to about four months, months early beyond that, and not a forecast past a year (README.md#L2086-L2087). Where the bias has a direction (the 180- and 270-day rows) the page also states the month the median moves the date to, using the nearest row (README.md#L2088-L2092).
 
-**Validation limitation.** All 24 objects re-entered between 28 Aug and 12 Sep 2026, so their errors are correlated by shared solar weather; the tight 270-day half-IQR is called an artefact, and the bias partly reflects one phase of one solar cycle (README.md#L2058-L2062). Running on full histories reproduces real decay dates to ±1 day, but the README excludes this from the table as it only confirms the endgame integration (README.md#L2064-L2067).
+**Validation limitation.** All 24 objects re-entered between 28 Aug and 12 Sep 2026, so their errors are correlated by shared solar weather; the tight 270-day half-IQR is called an artefact, and the bias partly reflects one phase of one solar cycle (README.md#L2100-L2104). Running on full histories reproduces real decay dates to ±1 day, but the README excludes this from the table as it only confirms the endgame integration (README.md#L2106-L2109).
 
 ## Refusals
 
-The estimator declines to give a date when (README.md#L2071-L2112):
+The estimator declines to give a date when (README.md#L2113-L2154):
 
 - **Boosted** — sustained rises in the record (e.g. PROGRESS-MS 33, which climbed 271 → 420 km before a deorbit burn).
 - **No measurable decay** — station-kept or too high for drag.
 - **Too little history** — under about 25 element sets or 45 days.
-- **Eccentric** — median eccentricity above 0.02 over the last 45 days. The model applies drag at mean altitude, but an eccentric orbit loses energy at perigee. The page instead reports perigee: under 120 km it says re-entering; above 1,000 km that drag is not what moves the orbit; in between that a circular-orbit date would answer the wrong question. It further distinguishes low-apogee orbits (below 5,000 km; drag brings apogee down first while perigee holds) from high-apogee ones, where lunar and solar perturbations move perigee — a split the README says is not sharp near the 63.4° critical inclination (README.md#L2077-L2105). Near-circular objects, KNACKSAT-2 included (e 0.0008), take the same path as before, "to the bit" (README.md#L2087-L2088).
-- **A date already past** — CelesTrak stops publishing element sets once an object is down, so a record ending before its own forecast date reads **Probably re-entered**, with no accuracy claim (README.md#L2107-L2112).
+- **Eccentric** — median eccentricity above 0.02 over the last 45 days. The model applies drag at mean altitude, but an eccentric orbit loses energy at perigee. The page instead reports perigee: under 120 km it says re-entering; above 1,000 km that drag is not what moves the orbit; in between that a circular-orbit date would answer the wrong question. It further distinguishes low-apogee orbits (below 5,000 km; drag brings apogee down first while perigee holds) from high-apogee ones, where lunar and solar perturbations move perigee — a split the README says is not sharp near the 63.4° critical inclination (README.md#L2119-L2147). Near-circular objects, KNACKSAT-2 included (e 0.0008), take the same path as before, "to the bit" (README.md#L2129-L2130).
+- **A date already past** — CelesTrak stops publishing element sets once an object is down, so a record ending before its own forecast date reads **Probably re-entered**, with no accuracy claim (README.md#L2149-L2154).
 
 ## Planned orbits: an assumed band
 
-For a planned orbit there is no history and the Decay section makes no request. It runs the page's own atmosphere three times using the [[drag-area-over-mass]] as typed: drag ×1, ×3 and ×⅓ (README.md#L2530-L2533). The README contrasts this explicitly with the calibrated case: there a density-scaled band is zero wide; here B is a guess, "so the band is the point" (README.md#L2535-L2537). The factor of 3 is an assumed range covering air density and the craft guess together; the README notes a solar cycle alone swings density at 400 km by about ten (README.md#L2533-L2535).
+For a planned orbit there is no history and the Decay section makes no request. It runs the page's own atmosphere three times using the [[drag-area-over-mass]] as typed: drag ×1, ×3 and ×⅓ (README.md#L2572-L2575). The README contrasts this explicitly with the calibrated case: there a density-scaled band is zero wide; here B is a guess, "so the band is the point" (README.md#L2577-L2579). The factor of 3 is an assumed range covering air density and the craft guess together; the README notes a solar cycle alone swings density at 400 km by about ten (README.md#L2575-L2577).
 
-The output is a duration and a range after the epoch, never a calendar date (README.md#L2539-L2543). For the typical satellite (area over mass 0.0043, circular, 51.6°) (README.md#L2546-L2552):
+The output is a duration and a range after the epoch, never a calendar date (README.md#L2581-L2585). For the typical satellite (area over mass 0.0043, circular, 51.6°) (README.md#L2588-L2594):
 
 | Height | Drag ×3 | Middle | Drag ×⅓ |
 |---|---|---|---|
@@ -81,9 +81,9 @@ The output is a duration and a range after the epoch, never a calendar date (REA
 | 600 km | 9.2 years | 27.5 years | 82.5 years |
 | 700 km | 40.7 years | more than a century | more than a century |
 
-The circular model (`Lifetime.integrate`, e under 0.002) hands over to an orbit-averaged perigee march for 0.002 ≤ e ≤ 0.3 with apogee up to 5,000 km and perigee 120–1,000 km; the two agree within 1 % at the boundary (README.md#L2554-L2557). Outside that domain the section gives no estimate and says why: period ≥ 225 minutes, perigee above 1,000 km, apogee past 5,000 km or e above 0.3, perigee under 120 km (*Re-entering*), or zero area over mass (*No drag*) (README.md#L2557-L2561).
+The circular model (`Lifetime.integrate`, e under 0.002) hands over to an orbit-averaged perigee march for 0.002 ≤ e ≤ 0.3 with apogee up to 5,000 km and perigee 120–1,000 km; the two agree within 1 % at the boundary (README.md#L2596-L2599). Outside that domain the section gives no estimate and says why: period ≥ 225 minutes, perigee above 1,000 km, apogee past 5,000 km or e above 0.3, perigee under 120 km (*Re-entering*), or zero area over mass (*No drag*) (README.md#L2599-L2603).
 
-The globe's SGP4 propagation and this model agree on the decay rate at the epoch but then diverge; see [[drag-area-over-mass]] for the comparison tables. The README lists among its limits that the lifetime is "an assumed band, not a forecast", with no solar-cycle model (README.md#L2708-L2714).
+The globe's SGP4 propagation and this model agree on the decay rate at the epoch but then diverge; see [[drag-area-over-mass]] for the comparison tables. The README lists among its limits that the lifetime is "an assumed band, not a forecast", with no solar-cycle model (README.md#L2750-L2756).
 
 ## Related
 

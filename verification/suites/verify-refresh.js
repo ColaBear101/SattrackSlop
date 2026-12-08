@@ -22,6 +22,11 @@
  * SGP4 cannot propagate has to be refused, and CelesTrak's "No GP data found"
  * has to be reported as a withdrawal rather than an outage.
  *
+ * Phase 3b is the same set as an OMM (CHANGES-FROM-LEGACY.md, L97): CelesTrak's OMM is
+ * the first source asked, and its lines are then not asked for at all. Every other
+ * phase answers the OMM request with a refusal it does not count, so the lines are
+ * what those phases are about, as they always were.
+ *
  * Phase 9 is the refresh switched off on purpose: ?tle=embedded, the assignment
  * snapshot, which keeps the embedded sets and opens each window at its set's
  * epoch so that the README's figures can be reproduced on the page itself.
@@ -58,13 +63,35 @@ function withMeanMotion(l2, n) {
   return body + checksum(body);
 }
 
+/* An OMM of the same set (CHANGES-FROM-LEGACY.md, L97), as CelesTrak writes one: numbers, the epoch to the microsecond. */
+function expoField(f) {                        // ' 97729-4' -> 0.97729e-4
+  const m = Number((f[0] === '-' ? '-' : '') + '0.' + f.substring(1, 6));
+  return m * Math.pow(10, Number(f.substring(6, 8)));
+}
+function tleToOmm(name, l1, l2) {
+  const yy = Number(l1.substring(18, 20)), year = yy < 57 ? 2000 + yy : 1900 + yy;
+  const doy = Number(l1.substring(20, 32)), day = Math.floor(doy), us = Math.round((doy - day) * 864e8);
+  const d = new Date(Date.UTC(year, 0, day) + Math.floor(us / 1000));
+  const id = /^(\d{2})(\d{3})([A-Z]+)$/.exec(l1.substring(9, 17).trim());   // 98067A -> 1998-067A
+  return {
+    OBJECT_NAME: name, OBJECT_ID: id ? (Number(id[1]) < 57 ? '20' : '19') + id[1] + '-' + id[2] + id[3] : '', EPOCH: d.toISOString().slice(0, 19) + '.' + String(us % 1e6).padStart(6, '0'),
+    MEAN_MOTION: Number(l2.substring(52, 63)), ECCENTRICITY: Number('0.' + l2.substring(26, 33)),
+    INCLINATION: Number(l2.substring(8, 16)), RA_OF_ASC_NODE: Number(l2.substring(17, 25)),
+    ARG_OF_PERICENTER: Number(l2.substring(34, 42)), MEAN_ANOMALY: Number(l2.substring(43, 51)),
+    EPHEMERIS_TYPE: 0, CLASSIFICATION_TYPE: l1[7], NORAD_CAT_ID: Number(l1.substring(2, 7)),
+    ELEMENT_SET_NO: Number(l1.substring(64, 68)), REV_AT_EPOCH: Number(l2.substring(63, 68)),
+    BSTAR: expoField(l1.substring(53, 61)), MEAN_MOTION_DOT: Number(l1.substring(33, 43).replace(' ', '')),
+    MEAN_MOTION_DDOT: expoField(l1.substring(44, 52))
+  };
+}
+
 /* The page asks the data-cache API first and the sources directly only when no API answers (CHANGES-FROM-LEGACY.md, 7).
    Run as it is, this checks the path the old page had, since the harness answers /api/** with a 503 and the page falls
    back. Run with GT_API=up (the "refresh-api" stage), /api/tle/<n> answers as the real API does from what this suite serves,
    and every phase is checked again through it: same outcomes, and the sources are asked by the API, not the page. */
 const API_UP = process.env.GT_API === 'up';
 
-let served = null, hits = 0, fails = 0, directMine = 0;
+let served = null, ommServed = null, ommHits = 0, hits = 0, fails = 0, directMine = 0;
 let mine = null, gone = false, altServed = null, altHits = 0;
 const chk = (name, ok, detail) => {
   if (!ok) fails++;
@@ -90,9 +117,16 @@ const chk = (name, ok, detail) => {
      Blocked, so the page takes its documented fallback to the drawn coastlines. */
   await page.route('**gibs.earthdata.nasa.gov/**', r => r.abort());
   await page.route(GP, async r => {
+    const u = new URL(r.request().url()), id = u.searchParams.get('CATNR');
+    /* CelesTrak's OMM, the first source the page asks (L97). Refused at once and not counted, except in phase 3b: the phases
+       around it are about the lines, and phase 6's slow failure is the lines' own. */
+    if (/^json$/i.test(u.searchParams.get('FORMAT') || '')) {
+      if (!ommServed || id !== mine) return r.abort();
+      hits++; ommHits++; directMine++;
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([ommServed]) });
+    }
     /* Any other spacecraft (phase 6) gets a slow failure, so there is a moment
        in which its own check is visibly still running. */
-    const id = new URL(r.request().url()).searchParams.get('CATNR');
     if (mine && id !== mine) { await new Promise(res => setTimeout(res, 1500)); return r.abort(); }
     hits++; directMine++;
     if (gone) return r.fulfill({ status: 404, contentType: 'text/plain', body: 'No GP data found' });
@@ -113,6 +147,7 @@ const chk = (name, ok, detail) => {
     if (gone) return json(200, { status: 'gone', norad: String(+id), src: 'CelesTrak', at });
     if (!served) return json(502, { error: 'upstream_unavailable', tried: [{ src: 'CelesTrak', outcome: 'unreachable' }, { src: 'TLE API', outcome: 'unreachable' }] });
     const [l1, l2] = served.split('\n');
+    if (ommServed) return json(200, { status: 'ok', norad: String(+id), l1, l2, src: 'CelesTrak (OMM)', at, epoch: at, omm: ommServed });
     return json(200, { status: 'ok', norad: String(+id), l1, l2, src: 'CelesTrak', at, epoch: at });
   };
   if (API_UP) await page.route('**/api/tle/*', apiAnswer);
@@ -183,6 +218,23 @@ const chk = (name, ok, detail) => {
   chk('...and the page says it updated live', /Updated live/.test(st.meta));
   chk('...and re-arms at the TTL again', Math.abs((st.next - st.now) - TTL) < 60e3,
       'due in ' + ((st.next - st.now) / HOUR).toFixed(2) + ' h');
+
+  // ---- phase 3b: a newer set as an OMM -------------------------------------
+  /* The old page never asked for one, so this phase is the rebuild's alone. Through the API the OMM comes with lines a day
+     older than it: the page writes its lines from the OMM, whatever lines came with it. */
+  if (H.targetName() === 'new') {
+    const l1b = withEpoch(base.l1, 2), lineHits = hits - ommHits;
+    ommServed = tleToOmm(base.name, l1b, base.l2);
+    await tick();
+    st = await state();
+    const adv = (st.epoch - base.epoch) / 86400e3;
+    const lines = await page.evaluate(() => __gt.D.entry.l1);    chk('a newer set served as an OMM is adopted', Math.abs(adv - 2) < 1e-6, 'epoch advanced ' + adv.toFixed(6) + ' days (expect 2)');
+    chk('...its lines written from it, as the lines of the same set', lines === l1b, lines);
+    chk('...and the page names the OMM as its source', /Updated live/.test(st.meta) && /CelesTrak \(OMM\)/.test(st.meta), st.meta.slice(0, 80));
+    if (!API_UP) chk('...and the lines are not asked for once the OMM has answered', hits - ommHits === lineHits,
+      'line requests ' + lineHits + ' -> ' + (hits - ommHits));
+    ommServed = null;
+  }
 
   // ---- phase 4: an older set is refused -----------------------------------
   /* The rule that matters most: a mirror can legitimately serve an element set

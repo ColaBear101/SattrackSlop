@@ -77,8 +77,9 @@ export function scripted(s: Script): Handler {
   };
 }
 
-/** The environment most tests want: no rate limit (the limiter has its own tests), a known version. */
-export const TEST_ENV: Env = { RATE_TLE_PER_MIN: '0', RATE_HISTORY_PER_MIN: '0', GT_VERSION: '9.9.9-test' };
+/** The environment most tests want: no rate limit (the limiter has its own tests), a known version, and the two lines only
+ *  (OMM_FIRST=0): the tests written about the TLE path keep testing it, and the OMM's (tests/server/omm.test.ts) turn it on. */
+export const TEST_ENV: Env = { RATE_TLE_PER_MIN: '0', RATE_HISTORY_PER_MIN: '0', GT_VERSION: '9.9.9-test', OMM_FIRST: '0' };
 
 export interface Reply { res: Response; status: number; body: any; headers: Headers }   // eslint-disable-line @typescript-eslint/no-explicit-any
 

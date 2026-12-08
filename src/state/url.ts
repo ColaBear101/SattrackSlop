@@ -17,7 +17,8 @@ export function readUrl(search = location.search): UrlState {
   const p = new URLSearchParams(search);
   const out: UrlState = {};
   const sat = p.get('sat');
-  if (sat && /^\d{1,5}$/.test(sat)) out.sat = String(Number(sat)).padStart(5, '0');
+  /* CHANGED (L97): six digits, written as the catalogue writes a number (five, zero-padded) or plain past 99999 */
+  if (sat && /^\d{1,6}$/.test(sat)) out.sat = Number(sat) <= 99999 ? String(Number(sat)).padStart(5, '0') : String(Number(sat));
   const span = Number(p.get('span'));
   if ((SPANS as readonly number[]).includes(span)) out.span = span;
   const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(p.get('site') || '');
@@ -38,7 +39,57 @@ export function writeUrl(s: UrlState, defaults: { span: number; atHome: boolean 
   set('span', s.span !== undefined && s.span !== defaults.span ? String(s.span) : null);
   set('site', s.site && !defaults.atHome ? s.site.lat.toFixed(4) + ',' + s.site.lon.toFixed(4) : null);
   set('tab', s.tab ?? null);
-  const q = p.toString();
+  replace(p);
+}
+
+function replace(p: URLSearchParams): void {
+  /* the layer list's commas are legal in a query and read plainer than %2C: `layers=earth,catalogue` (the site's stay as they were) */
+  const q = p.toString().replace(/(^|&)layers=[^&]*/, m => m.replace(/%2C/g, ','));
   const url = location.pathname + (q ? '?' + q : '') + location.hash;
   if (url !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', url);   // the state is kept: the AR view's own entry lives in it
+}
+
+/* The globe's view in the link (CHANGES-FROM-LEGACY.md, L96): the Layers panel's switches, its trail, surface and catalogue colouring, and
+   the camera, so a link opens the globe as it was shared. Each is written only when it is not what the page opens with, and read only when
+   it is one of the values below; anything else in the address is passed over, as for the spacecraft and the site. The observer's pin is
+   `pin` in the list, since `site` is the observer's own parameter. */
+export const LINK_LAYERS = ['earth', 'catalogue', 'pin', 'footprint', 'frame', 'elements', 'constellations'] as const;
+export type LinkLayer = (typeof LINK_LAYERS)[number];
+export const LINK_TRAILS = ['off', '30m', 'orbit', '6h', '24h'] as const;
+export const LINK_CAMS = ['sat', 'free', 'site', 'close', 'onboard', 'pov'] as const;
+export const LINK_COLOURS = ['one', 'orbit', 'type', 'purpose'] as const;
+
+export interface ViewLink {
+  layers: LinkLayer[];
+  trail: (typeof LINK_TRAILS)[number];
+  cam: (typeof LINK_CAMS)[number];
+  /** a surface's key; the globe takes it only if it is one it offers */
+  surface: string;
+  colour: (typeof LINK_COLOURS)[number];
+}
+
+const pick = <T extends string>(list: readonly T[], v: string | null): T | undefined => list.find(x => x === v);
+
+export function readView(search = location.search): Partial<ViewLink> {
+  const p = new URLSearchParams(search);
+  const out: Partial<ViewLink> = {};
+  const layers = p.get('layers');
+  if (layers !== null) out.layers = LINK_LAYERS.filter(k => layers.split(',').includes(k));   // `layers=` alone: every switch off
+  const trail = pick(LINK_TRAILS, p.get('trail')); if (trail) out.trail = trail;
+  const cam = pick(LINK_CAMS, p.get('cam')); if (cam) out.cam = cam;
+  const surface = p.get('surface'); if (surface && /^[a-z]{1,16}$/.test(surface)) out.surface = surface;
+  const colour = pick(LINK_COLOURS, p.get('colour')); if (colour) out.colour = colour;
+  return out;
+}
+
+/** Write the globe's view into the address, beside whatever else is there; a value that is the page's own opening one is left out. */
+export function writeView(v: ViewLink, defaults: ViewLink): void {
+  const p = new URLSearchParams(location.search);
+  const set = (k: string, val: string, d: string) => (val === d ? p.delete(k) : p.set(k, val));
+  set('layers', v.layers.join(','), defaults.layers.join(','));
+  set('trail', v.trail, defaults.trail);
+  set('cam', v.cam, defaults.cam);
+  set('surface', v.surface, defaults.surface);
+  set('colour', v.colour, defaults.colour);
+  replace(p);
 }

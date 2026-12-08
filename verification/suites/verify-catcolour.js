@@ -6,7 +6,7 @@
  * way until it is chosen, does what it says when it is, and puts every last thing back when it is left:
  *
  *   - a first load fetches neither the colours' chunk (catcolour) nor CelesTrak's table (satcat), stores nothing, has "One colour"
- *     chosen and the key's "Rest of the catalogue", and every dot is the old file's colour: SPACE.track at 0.55, the selected
+ *     chosen and the key's "Other satellites" ("Rest of the catalogue" until L94), and every dot is the old file's colour: SPACE.track at 0.55, the selected
  *     spacecraft's SPACE.contact at 1, the one under the pointer SPACE.track at 1, named by its name alone;
  *   - "By orbit" fetches the chunk and not the table, and every dot is its class's colour at the same dims, the selected one still
  *     orange; the key holds the seven classes in the colour their dots rest in, every dot is one of them and each of them has dots,
@@ -83,7 +83,7 @@ const state = findCloud => {
     colour: Array.from(cloud.geometry.attributes.color.array), tint: t ? Array.from(t) : null,
     key: [...document.querySelectorAll('#o3key li.kcc')].map(li => [...li.querySelectorAll(':scope > span')].map(s => ({
       t: s.textContent.trim(), c: (s.querySelector('i') || { style: { getPropertyValue: () => '' } }).style.getPropertyValue('--c').trim().toUpperCase() }))),
-    restLine: [...document.querySelectorAll('#o3key li')].filter(li => li.querySelector('i.k-cat') && li.textContent.trim() === 'Rest of the catalogue').length,
+    restLine: [...document.querySelectorAll('#o3key li')].filter(li => li.querySelector('i.k-cat') && li.textContent.trim() === 'Other satellites').length,
     note: (document.getElementById('catnote') || { textContent: null }).textContent,
     stored: localStorage.getItem('gt.catcolour'),
     chosen: (document.querySelector('input[name=catcolour]:checked') || { value: null }).value,
@@ -209,7 +209,7 @@ const isolated = findCloud => {
   chk('...stores no choice, and offers four with "One colour" chosen, as a group with a name', before.stored === null && before.chosen === 'one'
     && before.radios.join(' | ') === 'one=One colour | orbit=By orbit | type=By type | purpose=By purpose' && before.group === 'Colour the catalogue > 4',
     JSON.stringify({ stored: before.stored, chosen: before.chosen, radios: before.radios, group: before.group }));
-  chk('...the key says "Rest of the catalogue", and there is no note under the choice', before.restLine === 1 && before.key.length === 0 && before.note === null);
+  chk('...the key says "Other satellites", and there is no note under the choice', before.restLine === 1 && before.key.length === 0 && before.note === null);
   chk('...the scene holds no tint', before.tint === null);
   chk('every dot is the old file\'s colour: SPACE.track at 0.55, the selected spacecraft\'s SPACE.contact at 1 (and the one under a pointer, if any, SPACE.track at 1)',
     n === 2158 && c0.wrong.length === 0 && c0.hot === 1 && c0.lit <= 1 && c0.rest >= n - 2, JSON.stringify({ n, rest: c0.rest, hot: c0.hot, lit: c0.lit, wrong: c0.wrong.slice(0, 5) }));
@@ -242,7 +242,7 @@ const isolated = findCloud => {
     chk('...every dot is drawn in its class\'s colour at the old dims (0.55 at rest, 1 under the pointer), the selected spacecraft\'s still SPACE.contact at 1',
       !!st.tint && st.tint.length === n * 3 && c.wrong.length === 0 && c.hot === 1 && c.lit <= 1 && c.rest >= n - 2,
       JSON.stringify({ rest: c.rest, hot: c.hot, lit: c.lit, wrong: c.wrong.slice(0, 5) }));
-    chk('...the key holds the classes, row by row, in place of "Rest of the catalogue"', JSON.stringify(st.key.map(r => r.map(k => k.t))) === JSON.stringify(M.rows) && st.restLine === 0,
+    chk('...the key holds the classes, row by row, in place of "Other satellites"', JSON.stringify(st.key.map(r => r.map(k => k.t))) === JSON.stringify(M.rows) && st.restLine === 0,
       JSON.stringify(st.key));
     const cls = Array.from({ length: n }, (_, i) => classOf(st, i));
     const per = {};
@@ -282,7 +282,7 @@ const isolated = findCloud => {
   const diff = after.colour.reduce((k, v, i) => k + (v === before.colour[i] ? 0 : 1), 0);
   chk('every value of the colour attribute is what it was before any colouring was chosen (=== on all ' + after.colour.length + ')',
     after.colour.length === before.colour.length && diff === 0, diff + ' differ');
-  chk('...the key says "Rest of the catalogue" again, the note is gone, the scene holds no tint, and the store holds no choice',
+  chk('...the key says "Other satellites" again, the note is gone, the scene holds no tint, and the store holds no choice',
     after.restLine === 1 && after.key.length === 0 && after.note === null && after.tint === null && after.stored === null && after.chosen === 'one',
     JSON.stringify({ restLine: after.restLine, key: after.key.length, note: after.note, stored: after.stored, chosen: after.chosen }));
   chk('...and the scene is the one it was: as many objects, the cloud\'s own geometry, attributes and material', after.objects === before.objects
@@ -345,8 +345,7 @@ const isolated = findCloud => {
   const armed = await page.textContent('#forgetsay');
   chk('"Forget" counts it among the display choices', /your display choices/.test(armed || ''), armed);
   mark = got.length;
-  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 30000 }), page.click('#forgetbtn')]);
-  await boot();
+  await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 30000 }), page.click('#forgetbtn')]);  await boot();
   await drawn(n);
   const gone = await read();
   chk('...and the second press takes it: the page after it opens on "One colour", with the key\'s line and the old colours, and no choice stored',

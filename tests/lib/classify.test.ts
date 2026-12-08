@@ -130,7 +130,7 @@ const cvd = (a: string, b: string) => Math.min(dE(a, b, MACHADO.protan), dE(a, b
 
 describe('the palette, as the dots are seen', () => {
   it('is the one colour\'s formula: the old swatch, the hovered dot and the selected one', () => {
-    expect(seenAs('#17A3CC')).toBe('#3A93A3');                       // the key's "Rest of the catalogue", Globe.svelte .k-cat
+    expect(seenAs('#17A3CC')).toBe('#3A93A3');                       // the key's "Other satellites" (L94), Globe.svelte .k-cat
     expect(seenAs('#17A3CC', 1)).toBe('#4EC0D5');
     expect(seenAs('#CE801A', 1)).toBe('#D6AD53');
   });

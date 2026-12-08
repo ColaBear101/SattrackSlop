@@ -1348,10 +1348,12 @@ const PRISTINE_HEADER = () => {
       {
         const r = await open(browser);
         await r.page.click('#planopen');
-        await r.page.click('#satsearch'); await r.page.fill('#satsearch', '26702'); await r.page.keyboard.press('Enter');
+        /* STARLINK-2342 (47883), not ODIN (26702): the window opens now, and SGP4 propagates ODIN's set again for part of a 24 h window from
+           2026-12-08; STARLINK-2342's is refused (error 1) from 2026-08-11 and for at least five years from 2026-12-07 (verify-custom, group 4) */
+        await r.page.click('#satsearch'); await r.page.fill('#satsearch', '47883'); await r.page.keyboard.press('Enter');
         await r.page.waitForFunction(() => !document.getElementById('loadnote').hidden, null, { timeout: 30000 }).catch(() => {});
         const d = await ev(r.page, () => ({ note: document.getElementById('loadnote').textContent, name: __gt.D.entry.name }));
-        chk('62 a decayed catalogue object (ODIN, perigee below the ground) picked with the planner present: refused by the console\'s own note, zero page errors, the loaded spacecraft stays', /ODIN/.test(d.note) && d.name === 'KNACKSAT-2' && r.errs.length === 0, JSON.stringify(d) + ' ' + r.errs.join('|'));
+        chk('62 a decayed catalogue object (STARLINK-2342, which SGP4 refuses) picked with the planner present: refused by the console\'s own note, zero page errors, the loaded spacecraft stays', /STARLINK-2342/.test(d.note) && d.name === 'KNACKSAT-2' && r.errs.length === 0, JSON.stringify(d) + ' ' + r.errs.join('|'));
         await r.ctx.close();
       }
     }

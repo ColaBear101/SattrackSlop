@@ -11,13 +11,13 @@ Keep summaries to one line. When this file passes ~300 lines or the wiki passes 
 ## Sources
 
 - [[sattrackslop-readme]] — Parent page for README.md: front matter summary and line-range map to the five section pages.
-- [[readme-overview-and-assignment]] — README L1–704: front page, assignment, KNACKSAT-2, parts (a)–(c), how Earth numbers are checked.
-- [[readme-globe-and-views]] — README L705–1244: cameras/POV, the onboard camera, globe legibility, catalogue colouring, realistic globe, close-up, attitude, models, layout.
-- [[readme-ar-and-architecture]] — README L1245–1944: AR sky view, declination, radar, snap; central-body seam; the gate.
-- [[readme-decay-and-planner]] — README L1945–2755: decay history, model, backtest, refusals, comparison, planner, Professor, checks.
-- [[readme-mission-planner]] — README L2756–3865: the mission planner, its build, panels, maths, trips, probes, link, checks.
-- [[readme-moon-data-and-radio]] — README L3866–5318: Moon pages (the Earth–Moon page as a record), provenance, exports, observer, optics, Doppler, refresh, decayed objects, running it.
-- [[changes-from-legacy]] — The ledger: three tables, row ids vs file lines, themed map of rows 1–11, A–X, L1–L93 (L62–L65 elsewhere).
+- [[readme-overview-and-assignment]] — README L1–712: front page, assignment, KNACKSAT-2, parts (a)–(c), how Earth numbers are checked.
+- [[readme-globe-and-views]] — README L713–1286: cameras/POV, the onboard camera, globe legibility, catalogue colouring, realistic globe, close-up, attitude, models, layout.
+- [[readme-ar-and-architecture]] — README L1287–1986: AR sky view, declination, radar, snap; central-body seam; the gate.
+- [[readme-decay-and-planner]] — README L1987–2797: decay history, model, backtest, refusals, comparison, planner, Professor, checks.
+- [[readme-mission-planner]] — README L2798–3907: the mission planner, its build, panels, maths, trips, probes, link, checks.
+- [[readme-moon-data-and-radio]] — README L3908–5429: Moon pages (the Earth–Moon page as a record), provenance, exports, observer, optics, Doppler, refresh, decayed objects, running it.
+- [[changes-from-legacy]] — The ledger: three tables, row ids vs file lines, themed map of rows 1–11, A–X, L1–L97 (L62–L65 elsewhere).
 - [[claude-md-project-instructions]] — CLAUDE.md: the one rule, layout, commands, working rules, each linked to concept pages.
 - [[llm-wiki-idea-file]] — The LLM Wiki pattern this wiki follows, and how it is adapted here.
 
@@ -73,7 +73,7 @@ Keep summaries to one line. When this file passes ~300 lines or the wiki passes 
 
 ### Data, privacy and freshness
 - [[data-provenance]] — Catalogue sources (SatNOGS + CelesTrak), validation, satcat/WMM/imagery origins, licences.
-- [[live-element-refresh]] — Per-object TLE fetch every 3 h: cache API → CelesTrak → mirror → embedded; circuit breaker.
+- [[live-element-refresh]] — Per-object element-set fetch every 3 h: cache API (Space-Track's OMM first) → CelesTrak OMM → CelesTrak TLE → mirror → embedded; the picker's paste; circuit breaker.
 - [[assignment-snapshot-tle-embedded]] — `?tle=embedded`: shipped sets, epoch windows, no requests, planner off.
 - [[satellite-aliases]] — data/aliases.json: 712 other names for 494 objects from SatNOGS, filtering, lazy loading.
 - [[forget-data]] — "Forget what this page stored": what is stored, two-press flow, limits, tests.
@@ -90,7 +90,7 @@ Keep summaries to one line. When this file passes ~300 lines or the wiki passes 
 
 ### Architecture
 - [[layer-dependency-rule]] — lib ← state ← components, `check:deps`, pure `src/lib`, text as data.
-- [[lazy-chunks-and-entry-budget]] — Chunk/trigger table, import rule, 92 KB entry budget, 327.9 kB first-screen ceiling.
+- [[lazy-chunks-and-entry-budget]] — Chunk/trigger table, import rule, 92 KB entry budget, first-screen ceilings (356.1 kB of JavaScript, 2,733.5 kB in all, since L101).
 - [[verbatim-ports]] — Ported files keep arithmetic order; CHANGED (Lnn) markers; moon.ts copy.
 
 ## Open flags from the mission planner's ingest
@@ -109,9 +109,9 @@ Recorded on [[mission-planner]], unresolved:
 ## Open flags from the first ingest
 
 Possible inconsistencies the writers found in the sources. They are recorded on the pages named here and are unresolved:
-- KNACKSAT-2 SGP4 B* date (2027-06-09) vs trend date (2027-04-16), described as "within a day" (README.md#L2220-L2224) → [[knacksat-2]], [[readme-decay-and-planner]].
+- KNACKSAT-2 SGP4 B* date (2027-06-09) vs trend date (2027-04-16), described as "within a day" (README.md#L2262-L2266) → [[knacksat-2]], [[readme-decay-and-planner]].
 - Ledger row Q says the 90 KB entry budget is "not asserted"; rows L55/L72 and CLAUDE.md say it binds at 92 KB → [[lazy-chunks-and-entry-budget]].
 - Baseline write flag: `--write-baseline` (ledger row B) vs `--write` (CLAUDE.md) → [[regression-gate]].
-- "Stable to 10 milliarcseconds" for a time total (README.md#L682) → [[readme-overview-and-assignment]].
-- PA–ME frame offset ~875 m vs "the 860 m" (README.md#L4223-L4225) → [[lunar-track-console]].
-- README says the technical README is "about 3,600 lines"; it runs ~5,200 since the mission planner's section (README.md#L112) → [[readme-overview-and-assignment]].
+- "Stable to 10 milliarcseconds" for a time total (README.md#L690) → [[readme-overview-and-assignment]].
+- PA–ME frame offset ~875 m vs "the 860 m" (README.md#L4265-L4267) → [[lunar-track-console]].
+- README says the technical README is "about 3,600 lines"; it runs ~5,200 since the mission planner's section (README.md#L119) → [[readme-overview-and-assignment]].

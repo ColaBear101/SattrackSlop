@@ -12,8 +12,13 @@
  *   4. tle:<n> cache  three hours from the instant it was fetched, validated AGAIN with tleOk (a record that could
  *                     never have arrived over the network was once trusted the moment it was in localStorage)
  *   5. the API        one request for every visitor; its answer carries the instant it was fetched, so an element set
- *                     does not look younger for having passed through its cache
- *   6. direct         the sources themselves, as the page always asked them
+ *                     does not look younger for having passed through its cache. It asks Space-Track first, as an OMM, when
+ *                     it has an account (L97)
+ *   6. direct         the sources themselves: CelesTrak's OMM, then the lines, as the page always asked them
+ *
+ * An answer that carries an OMM (L97) is believed only if shared/omm.ts reads it as one for this number, and its two lines are
+ * written again here from it, whatever lines came with it: the OMM is the set, the lines are how the rest of the page reads it. An
+ * OMM that cannot be read is dropped, and the lines, if they pass tleOk, are kept without it.
  *
  * Results keep the legacy shapes: `{l1, l2, src, at}`, `{src, gone: true, at}` (a withdrawal - an answer, not
  * cached), or null (nothing usable; the caller's own retry spacing applies).
@@ -26,7 +31,7 @@
 import { isNoradId, tleOk } from '../../../shared/tle';
 import { tripsBreaker, type ApiClient } from './api';
 import type { Breaker } from './breaker';
-import { fetchDirectTle, type GoneTle, type LiveTle } from './direct';
+import type { GoneTle, LiveTle } from './direct';
 import { TLE_TTL, type FetchLike, type Store } from './types';
 
 export type { GoneTle, LiveTle } from './direct';
@@ -62,7 +67,9 @@ export async function fetchLiveTle(norad: unknown, ctx: TleCtx): Promise<TleResu
   try {
     const c: LiveTle | null = JSON.parse((ctx.storage && ctx.storage.getItem(key)) || 'null');   // whatever is stored: tleOk decides
     if (c && isFinite(c.at) && (ctx.now() - c.at) < TLE_TTL) {
-      if (tleOk(c, satnum)) return c;
+      /* CHANGED (L97): a stored OMM is read again too, and one that does not read makes the record poisoned */
+      const ok = await withOmm(c, satnum);
+      if (ok && tleOk(ok, satnum) && (c.omm === undefined || ok.omm !== undefined)) return ok;
       /* Poisoned or truncated. Drop it rather than return it and rather than leave it to be rejected again on every
          refresh for the life of the session. */
       try { ctx.storage && ctx.storage.removeItem(key); } catch { /* blocked */ }
@@ -77,8 +84,8 @@ export async function fetchLiveTle(norad: unknown, ctx: TleCtx): Promise<TleResu
       /* `at` is the server's fetch instant; a clock running ahead of ours must not make a set look younger than now. */
       const at = Math.min(a.at, ctx.now());
       if (a.status === 'gone') return { src: a.src, gone: true, at };
-      const rec = { l1: a.l1, l2: a.l2, src: a.src, at };
-      if (tleOk(rec, satnum)) {
+      const rec = await withOmm(a.omm === undefined ? { l1: a.l1, l2: a.l2, src: a.src, at } : { l1: a.l1, l2: a.l2, src: a.src, at, omm: a.omm }, satnum);
+      if (rec && tleOk(rec, satnum)) {
         try { ctx.storage && ctx.storage.setItem(key, JSON.stringify(rec)); } catch { /* full or blocked */ }
         return rec;
       }
@@ -88,10 +95,25 @@ export async function fetchLiveTle(norad: unknown, ctx: TleCtx): Promise<TleResu
     }
   }
 
-  /* 6 */
-  const rec = await fetchDirectTle(satnum, { fetch: ctx.fetch, now: ctx.now, timeoutMs: ctx.directTimeoutMs });
+  /* 6. CHANGED (L97): the direct fetches are a chunk of their own (with the OMM's reader), asked for here, the first time */
+  let rec: LiveTle | GoneTle | null = null;
+  try { rec = await (await import('./direct')).fetchDirectTle(satnum, { fetch: ctx.fetch, now: ctx.now, timeoutMs: ctx.directTimeoutMs }); }
+  catch { /* the chunk did not come: as if no source answered */ }
   if (rec && !('gone' in rec)) {
     try { ctx.storage && ctx.storage.setItem(key, JSON.stringify(rec)); } catch { /* full or blocked */ }
   }
   return rec;
+}
+
+/** A record with an OMM, read again: its lines written from the OMM when shared/omm.ts reads it as one for this number; the OMM dropped
+ *  when it does not (the lines then stand or fall by tleOk alone); null only when the OMM chunk itself cannot be had and there are no
+ *  lines to fall back on. A record without one is handed back as it is. */
+async function withOmm(rec: LiveTle, satnum: string): Promise<LiveTle | null> {
+  if (rec.omm === undefined) return rec;
+  const { omm: raw, ...bare } = rec;
+  try {
+    const O = await import('../../../shared/omm');
+    const omm = O.ommFrom(raw, satnum), lines = omm && O.ommToTle(omm);
+    return omm && lines ? { ...bare, ...lines, omm } : bare;
+  } catch { return bare; }
 }

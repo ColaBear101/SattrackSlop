@@ -14,3 +14,13 @@ export const TIME_HIDE = 'Hide the timeline';
 export const TIME_SHOW = 'Show the timeline';
 /** The Layers switch for the observer's pin on the globe and its 5-degree access circle (L79). */
 export const SITE_LAYER = 'Observer pin & circle';
+/** The globe's key, shorter (L94): each row a few words, the observer's name and the mask in the two rows that need them. The
+ *  catalogue's row is the one "By type" and "By purpose" replace with the classes (L76). */
+export const KEY_ORBIT = 'Orbit';
+export const KEY_TRACK = 'Ground track';
+export const keyView = (site: string): string => `Visible from ${site}`;
+export const KEY_FOOT = 'Footprint';
+export const keySite = (site: string): string => `${site}'s range`;
+export const KEY_CAT = 'Other satellites';
+/** Under the key: what the pointer does on the globe (L94). */
+export const DRAG_HINT = 'Drag · zoom · tap a dot to select';

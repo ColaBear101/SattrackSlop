@@ -21,7 +21,7 @@ const world = (clock = fakeClock(T0)) => ({ history: () => html(good(clock)) });
 
 describe('the history source - the guards', () => {
   it('only a NORAD number is asked about, a custom orbit never is, and nothing is touched either way', async () => {
-    for (const [n, custom] of [['O0001', false], ['123456', false], ['', false], [null, false], ['25544\n', false], ['25544', true]] as const) {
+    for (const [n, custom] of [['O0001', false], ['1234567', false], ['', false], [null, false], ['25544\n', false], ['25544', true]] as const) {
       const w = makeWorld({ upstream: world() });
       const src = createHistorySource(historyCtx(w, { isCustom: custom }));
       expect(await src.history(n), JSON.stringify([n, custom])).toBeNull();

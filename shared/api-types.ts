@@ -4,7 +4,7 @@
  * few constants; no runtime dependencies.
  *
  *   GET /api/health            -> 200 Health
- *   GET /api/tle/:norad        -> 200 TleOk | TleGone                 (a content answer is a 200, so it caches)
+ *   GET /api/tle/:norad        -> 200 TleOk | TleGone                 (a content answer is a 200, so it caches; an OMM first, L97)
  *   GET /api/history/:norad    -> 200 HistoryOk | HistoryNone
  *   GET /api/horizons/:probe?t -> 200 HorizonsOk | HorizonsNone       (a spacecraft of shared/probes.ts, at the hour t falls in)
  *   any of them                -> 400 BadNorad (BadProbe for horizons) | 429 RateLimited | 502 UpstreamUnavailable | 504 UpstreamTimeout | 500 Internal
@@ -12,6 +12,8 @@
  * `at` is always the instant the upstream was ASKED (ms since 1970), never the instant this API answered, so
  * a cache in front of the API cannot make an element set look younger than it is.
  */
+
+import type { Omm } from './omm.js';
 
 /** Every response of the API carries this header (value "1"): how a client tells the API from a 404 page. */
 export const API_HEADER = 'x-gt-api';
@@ -21,6 +23,9 @@ export const CACHE_HEADER = 'x-gt-cache';
 /** The names the page has always shown for where an element set came from. */
 export const SRC_CELESTRAK = 'CelesTrak';
 export const SRC_MIRROR = 'TLE API';
+/** An element set that came as an OMM is said to have (L97): the source, and the form. */
+export const SRC_SPACETRACK_OMM = 'Space-Track (OMM)';
+export const SRC_CELESTRAK_OMM = 'CelesTrak (OMM)';
 /** where a spacecraft's state came from (the mission planner) */
 export const SRC_HORIZONS = 'JPL Horizons';
 
@@ -37,7 +42,8 @@ export interface Tried { src: string; outcome: Outcome; status?: number }
 
 export interface Health { ok: true; version: string; now: number }
 
-export interface TleOk { status: 'ok'; norad: string; l1: string; l2: string; src: string; at: number; epoch: number }
+/** `omm` (L97): the set as the OMM it came as, when it came as one; `l1` and `l2` are then written from it (shared/omm.ts). */
+export interface TleOk { status: 'ok'; norad: string; l1: string; l2: string; src: string; at: number; epoch: number; omm?: Omm }
 export interface TleGone { status: 'gone'; norad: string; src: string; at: number }
 export type TleAnswer = TleOk | TleGone;
 

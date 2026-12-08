@@ -156,8 +156,10 @@ const SITES = [
   chk('the globe offers a choice of surface', modes.length >= 2, modes.join(', '));
   const radios = await page.evaluate(() =>
     [...document.querySelectorAll('input[name=globesurf]')].map(r => r.value));
-  chk('...and every one of them is in the panel',
-      modes.length === radios.length && modes.every(m => radios.includes(m)),
+  /* CHANGED (L98): every one but the plain Blue Marble, which the panel no longer offers (the scene still draws it: the checks below and
+     the ab3d gate ask for it by name), and Realistic first */
+  chk('...and every one of them but the plain Blue Marble is in the panel, Realistic first',
+      modes.length - 1 === radios.length && modes.every(m => m === 'marble' ? !radios.includes(m) : radios.includes(m)) && radios[0] === 'real',
       radios.join(', '));
 
   // ---- the vector surface needs no network ----------------------------------
@@ -573,7 +575,8 @@ const SITES = [
   const fresh = async (ctxOpts, init) => {
     const ctx = await browser.newContext(ctxOpts);
     await ctx.addInitScript(init || (() => {}));
-    await ctx.addInitScript(() => { try { localStorage.setItem('gt.surface', 'marble'); } catch (e) {} });
+    /* CHANGED (L98): Blue Marble & city lights, the same day map; the plain Blue Marble is no longer a choice to save (a saved one is read as this) */
+    await ctx.addInitScript(() => { try { localStorage.setItem('gt.surface', 'night'); } catch (e) {} });
     const p = await ctx.newPage();
     const got = [];
     p.on('pageerror', e => errs.push(e.message));

@@ -28,6 +28,9 @@
     { value: '21600000', label: '6 h' }, { value: 'all', label: '24 h' }
   ];
   let open = $state(false);
+  /* L98: the note that suggests a lighter surface, a chunk of its own fetched only when this device did not pass the test while Realistic is on */
+  let RealNote = $state.raw<typeof import('./RealNote.svelte').default | null>(null);
+  $effect(() => { if (globe.advice && globe.surface === 'real' && !RealNote) import('./RealNote.svelte').then(m => { RealNote = m.default; }, () => {}); });
 
   const ECI = /\bECI\b/;
   const ECI_TITLE = 'Earth-centred inertial: axes fixed against the stars, x towards the First Point of Aries';
@@ -88,6 +91,9 @@
       </div>
     </Popover>
   </div>
+  {#if RealNote && globe.advice && globe.surface === 'real'}
+    <RealNote reason={globe.advice.reason} n={globe.advice.n} onswitch={() => globe.setSurface('night')} />
+  {/if}
 </div>
 
 <style>

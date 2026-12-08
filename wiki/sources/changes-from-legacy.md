@@ -2,7 +2,7 @@
 type: source
 title: "CHANGES-FROM-LEGACY.md: the ledger of differences from the pre-rewrite Earth console"
 authors: ["SattrackSlop project"]
-raw: "CHANGES-FROM-LEGACY.md#L1-L144"
+raw: "CHANGES-FROM-LEGACY.md#L1-L151"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
@@ -18,7 +18,7 @@ concepts: [change-ledger, verbatim-ports, lazy-chunks-and-entry-budget, test-fac
 
 ## A note on citations
 
-Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, `L1`–`L93`) are the ledger's own names for its entries; **file line numbers** are what this wiki's citations use. They are not the same: row L18 sits on file line 73, so it is cited `(CHANGES-FROM-LEGACY.md#L73)`. Where the difference matters, pages in this wiki write both, e.g. "row L18 (CHANGES-FROM-LEGACY.md#L73)". For the look-and-interface table, row L*n* is on file line 55 + *n* for L1–L61; from L66 on the offset changes (L66 is line 117, L71 is line 120, L85 is line 134).
+Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, `L1`–`L100`) are the ledger's own names for its entries; **file line numbers** are what this wiki's citations use. They are not the same: row L18 sits on file line 73, so it is cited `(CHANGES-FROM-LEGACY.md#L73)`. Where the difference matters, pages in this wiki write both, e.g. "row L18 (CHANGES-FROM-LEGACY.md#L73)". For the look-and-interface table, row L*n* is on file line 55 + *n* for L1–L61; from L66 on the offset changes (L66 is line 117, L71 is line 120, L85 is line 134).
 
 ## Structure
 
@@ -27,7 +27,7 @@ Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, 
 | L1–L6 | Title and preamble: the one rule and the status words | — | — |
 | L8–L22 | **Behaviour and data** | numbered rows 1–11 | Change, Why, Status |
 | L24–L50 | **Verification** | lettered rows A–K, M–X (there is no row L in this table) | Change, Why (status only occasionally, in the Change or Why text) |
-| L52–L144 | **Look and interface** | L1–L61, L66–L93 | Change, Why, Status |
+| L52–L151 | **Look and interface** | L1–L61, L66–L100 | Change, Why, Status |
 
 The status vocabulary is **applied** (in the code now) and **planned** (decided, not yet made) (CHANGES-FROM-LEGACY.md#L6). In this snapshot no row is marked planned; besides "applied" the ledger uses "declined" (row 2, CHANGES-FROM-LEGACY.md#L13) and "superseded" (row 11, CHANGES-FROM-LEGACY.md#L22), and many later rows qualify "applied" with "(new in the rebuild, not a regression; the README's …)" plus a pointer to the README section that documents the feature (CHANGES-FROM-LEGACY.md#L100-L128).
 
@@ -59,7 +59,7 @@ These rows record how the old test suites were ported to the rebuilt page and wh
 - **S** (CHANGES-FROM-LEGACY.md#L45): two layout regressions found at 360 px and fixed.
 - **T–X, new suites for new features** (CHANGES-FROM-LEGACY.md#L46-L50): `verify-ar-snap` (79 checks), `verify-realism`, `verify-closeup`, `verify-models`, `verify-catcolour` (which holds all 6,474 colour values to the old page's with `===` by default).
 
-## Look and interface (rows L1–L93, CHANGES-FROM-LEGACY.md#L52-L144)
+## Look and interface (rows L1–L100, CHANGES-FROM-LEGACY.md#L52-L151)
 
 The largest table. The row leads were read for this page; the bodies of the longest rows were sampled rather than read in full. Grouped by theme (rows are not in theme order in the file):
 
@@ -72,7 +72,7 @@ The largest table. The row leads were read for this page; the bodies of the long
 | Spacecraft picker: notes as sentences, pill placement, Plan row, keyboard behaviour | L25, L29, L33, L40 | L80, L84, L88, L95 |
 | Orbit planner: drawer layout, rail hidden while open, planner as lazy chunks, custom orbits never in `?sat=` | L26–L28, L32 | L81–L83, L87 |
 | AR view, radar, radar view, aim switch, Snap | L30, L45–L48 | L85, L100–L103 |
-| Address bar, history and observer persistence | L31, L37 | L86, L92 |
+| Address bar, history and observer persistence; the globe's view in the link | L31, L37, L96 | L86, L92, L147 |
 | Parity-walk differences: finding the report and Moon pages, epoch warning, load failures, identity line, small kept differences, "Outside the brief" notice removed | L35–L36, L38–L39, L41–L42 | L90–L91, L93–L94, L96–L97 |
 | City lights shipped; layout-suite fixes | L43, L44 | L98, L99 |
 | Footer credit and the Forget button | L49–L50 | L104–L105 |
@@ -87,6 +87,9 @@ The largest table. The row leads were read for this page; the bodies of the long
 | The flat map's own Layers and full screen; the realistic clouds dark at night | L86, L87 | L137, L138 |
 | POV without the orbit's path; the onboard camera | L88, L89 | L139, L140 |
 | AR on a desktop, the sky looked round with the mouse; a drawn sky with no camera's picture; its Moon, and no mask line; no mask ring on the radar | L90, L91, L92, L93 | L141, L142, L143, L144 |
+| The globe's key in a few words a row, and its drag hint shorter; each row shown only while its Layers switch is on | L94, L95 | L145, L146 |
+| Element sets as an OMM first (Space-Track through the cache API, then CelesTrak's OMM, then the lines); six-digit numbers; the picker's paste or look-up | L97 | L148 |
+| The globe opens on the Realistic surface, first in the list; the plain Blue Marble no longer offered; a note where the device may not afford Realistic | L98 | L149 |
 
 Rows L45–L61 and L66–L77 are marked as new features rather than regressions and point to the README section that documents each (CHANGES-FROM-LEGACY.md#L100-L128); L78–L85 are marked "new in the rebuild" without a README pointer (CHANGES-FROM-LEGACY.md#L129-L136).
 

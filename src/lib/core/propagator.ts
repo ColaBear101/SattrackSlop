@@ -9,10 +9,19 @@
 import type * as SatelliteJs from 'satellite.js';
 import type { Body, Tle, Track } from '../types';
 
+/* CHANGED (L97): the OMM as json2satrec is to read it. Its epoch is "YYYY-MM-DDTHH:MM:SS.ffffff" (shared/omm.ts writes it so), and
+   json2satrec reads it through a Date, which cuts the microseconds; rounded here instead. tests/shared/omm.test.ts holds this to
+   ommForSgp4. Written out rather than imported, so the OMM's parser stays out of the first screen. */
+export function sgp4Omm(o){
+  return { ...o, EPOCH: new Date(Date.parse(o.EPOCH.slice(0, 19) + 'Z') + Math.round(o.EPOCH.slice(19) * 1000 || 0)).toISOString().slice(0, 23) };
+}
+
 /* ---- SGP4 / TLE — Earth only --------------------------------------------- */
 export function sgp4Track(body: Body, entry: Tle, sat: typeof SatelliteJs): Track {
   let satrec = null;
-  try { satrec = sat.twoline2satrec(entry.l1, entry.l2); } catch(e){ satrec = null; }
+  /* CHANGED (L97): an element set that came as an OMM is run from the OMM itself (json2satrec), its epoch rounded to the millisecond
+     as shared/omm.ts's ommForSgp4 does; every entry without one - the embedded catalogue, the reader's orbits - exactly as before. */
+  try { satrec = entry.omm ? sat.json2satrec(sgp4Omm(entry.omm)) : sat.twoline2satrec(entry.l1, entry.l2); } catch(e){ satrec = null; }
   /* Why the most recent refused request was refused. SGP4 does not fail
      quietly - it sets satrec.error and returns nothing - but at() used to turn
      that into a bare null, so a page asked to show an object SGP4 has decayed

@@ -434,10 +434,13 @@ const paintedPixels = async page => {
 
     // a decayed catalogue object is refused while a custom orbit is on screen: curIdx must go back to the custom one
     const before = errs.length;
-    await pick(page, '26702', () => !document.getElementById('loadnote').hidden);
+    /* STARLINK-2342 (47883), not ODIN (26702): the window here opens now, and ODIN's set, which SGP4 refused from August, is propagated again for
+       part of a 72 h window opened on 2026-12-07 and of a 24 h one from 2026-12-08 (SGP4 far past a decay). STARLINK-2342's is refused with
+       error 1 from 2026-08-11 and, measured at 30 s steps, for at least five years from 2026-12-07 (README, "When the object is no longer there"). */
+    await pick(page, '47883', () => !document.getElementById('loadnote').hidden);
     s = await state(page);
     chk('a refused catalogue pick leaves the custom orbit on screen and the picker naming it (M11)',
-        s.shown === 'Alpha orbit' && s.picker === 'Alpha orbit' && /ODIN/.test(s.note) && /Still showing Alpha orbit/.test(s.note), s.note.slice(0, 100));
+        s.shown === 'Alpha orbit' && s.picker === 'Alpha orbit' && /STARLINK-2342/.test(s.note) && /Still showing Alpha orbit/.test(s.note), s.note.slice(0, 100));
     await H.clickWindow(page, '[data-h="72"]');
     await page.waitForFunction(() => __gt.D.hours === 72, null, { timeout: 15000 }).catch(() => {});
     s = await state(page);
@@ -770,9 +773,11 @@ const paintedPixels = async page => {
         reqs.includes(new URL(BASE).origin + '/api/tle/25544') && apiFirst(reqs, /\/api\/tle\//), reqs.join(' '));
     reqs.length = 0;
     const odd = await page.evaluate(async () => { const out = [];
-      for (const n of ['O0001', 'O1', '25544x', '123456', ' 25544', '', null, undefined, '25544\n', '2554 4']) out.push(await __gt.fetchTLE(n));
+      /* '1234567', not '123456': six digits are a NORAD number on the rebuilt page since L97 (100000-339999 travel in the Alpha-5 form), and seven
+         are one on neither page */
+      for (const n of ['O0001', 'O1', '25544x', '1234567', ' 25544', '', null, undefined, '25544\n', '2554 4']) out.push(await __gt.fetchTLE(n));
       return { out, keys: Object.keys(localStorage) }; });
-    chk('(a) fetchTLE(\'O0001\') called directly returns null and requests nothing; so does anything else that is not one to five digits',
+    chk('(a) fetchTLE(\'O0001\') called directly returns null and requests nothing; so does anything else that is not a NORAD number (one to five digits, six on the rebuilt page, L97)',
         odd.out.every(x => x === null) && reqs.length === 0 && !odd.keys.some(k => /^tle:/.test(k)), reqs.length + ' requests, keys ' + JSON.stringify(odd.keys));
     // runLife: the button that calls it is never made for a custom orbit, so only a direct call reaches the second layer
     reqs.length = 0;
@@ -1050,14 +1055,14 @@ const paintedPixels = async page => {
     chk('(d) Undo of the orbit that was on screen: it left for a catalogue spacecraft, and comes back loaded with its own number and place',
         und.rm === true && !/^Cc$/.test(und.shownAfter) && und.ok && und.cid === 'c3' && und.satnum === 'O0003' && und.at === 2 && und.onScreen && und.picker === 'Cc', JSON.stringify(und));
     // a successful Add clears a console note that was there before (a trial load does not clear one by itself)
-    await pick(page, '26702', () => !document.getElementById('loadnote').hidden);
+    await pick(page, '47883', () => !document.getElementById('loadnote').hidden);     // STARLINK-2342: why not ODIN, in group 4
     /* The rebuilt note's markup is an icon, a space and a span (the old page's was a bare paragraph), so an emptied note there still holds that one
        space: it is trimmed on the rebuilt page only. On the old page the text of a cleared note must be exactly empty, as it always was. */
     const noteOf = trim => page.evaluate(t => { const n = document.getElementById('loadnote'); return { hidden: n.hidden, text: t ? n.textContent.trim() : n.textContent }; }, trim);
     const note0 = await noteOf(NEW); note0.text = note0.text.slice(0, 40);
     await add(page, 'Clears the note');
     const note1 = await noteOf(NEW);
-    chk('a successful Add clears the console\'s note from an earlier refused pick (control: the note was there)', note0.hidden === false && /ODIN/.test(note0.text) && note1.hidden === true && note1.text === '', JSON.stringify([note0, note1]));
+    chk('a successful Add clears the console\'s note from an earlier refused pick (control: the note was there)', note0.hidden === false && /STARLINK-2342/.test(note0.text) && note1.hidden === true && note1.text === '', JSON.stringify([note0, note1]));
     // D23: a programmatic Add takes a catalogue name and numbers a duplicate among the reader's own (24 code points kept)
     const nm = await page.evaluate(([el]) => { const long24 = 'ABCDEFGHIJKLMNOPQRSTUVWX';
       return ['Dup', 'dup', 'ISS (ZARYA)', long24, long24].map(n => { const r = __gt.addCustom({ name: n, el, show: false }); return r.ok ? r.entry.name : r.errors[0].code; }); }, [mkEl()]);

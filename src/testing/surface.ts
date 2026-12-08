@@ -14,6 +14,7 @@ import { buildExports } from '../lib/export';
 import { tleSourceText } from '../lib/export/source';
 import { tzAt } from '../lib/places';
 import { globe } from '../components/stage/globe-state.svelte';
+import { readView } from '../state/url';
 import { clock } from '../state/clock.svelte';
 
 /* The test surface: what the verification suites reach into. It exists only when the harness set
@@ -26,6 +27,15 @@ import { clock } from '../state/clock.svelte';
    assigned last, after the catalogue is parsed and the globe is built (or has failed to be: no WebGL) - the suites wait
    for it, then read CAT and drive Orbit3D. */
 export async function install(): Promise<void> {
+  /* The page opens on the Realistic surface since L98; the old page opened on Blue Marble & city lights, which the suites that compare with
+     it draw. Put back here, before the globe is built (this runs as the chunk lands, well before the catalogue the scene waits for), and
+     not saved, unless a suite asks for the page's own defaults (window.__GT_DEFAULTS__) or a link or a saved choice names a surface. */
+  {
+    const w0 = window as unknown as Record<string, unknown>;
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('gt.surface'); } catch { /* none */ }
+    if (!w0.__GT_DEFAULTS__ && !saved && !readView().surface) globe.surface = 'night';
+  }
   await app.ready;
   const e = () => getEngine();
   const o = () => getOptics();

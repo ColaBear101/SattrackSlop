@@ -4,8 +4,8 @@
   import { clock } from '../../state/clock.svelte';
   import { view } from '../../state/view.svelte';
   import { prefs } from '../../state/prefs.svelte';
-  import { MASK } from '../../state/engine';
   import { iso } from '../../lib/text/fmt';
+  import { KEY_ORBIT, KEY_TRACK, keyView, KEY_FOOT, keySite, KEY_CAT, DRAG_HINT } from '../../lib/text/view';
   import { tzAt, tzLabelAt } from '../../lib/places';
   import { globe } from './globe-state.svelte';
   import GlobeControls from './GlobeControls.svelte';
@@ -108,17 +108,19 @@
           aria-label="Minimap: the spacecraft's position, its access circle and where the camera is pointed"></canvas>
   <!-- where there is no globe, there is no key to it and nothing to drag: the sentence below is all the panel says -->
   {#if globe.status !== 'unavailable'}
+  <!-- each row of a layer shows while its Layers switch is on (L95): the trail, the footprint, the observer's pin and circle, the
+       catalogue (its one row, or its classes); the orbit and the in-view orange, which no switch hides, always -->
   <ul class="o3-key" id="o3key" class:kel-on={globe.layers.elements} aria-label="Globe key">
-    <li><i class="k-orbit"></i>Orbit, one revolution</li>
-    <li><i class="k-track"></i>Spacecraft and ground track</li>
-    <li><i class="k-view"></i><span id="lbl-keyview">In view from {nm} (el ≥ {MASK}°)</span></li>
-    <li><i class="k-foot"></i>Footprint (ground above {MASK}°)</li>
-    <li><i class="k-site"></i><span id="lbl-keysite">{nm} {MASK}° access circle</span></li>
+    <li><i class="k-orbit"></i>{KEY_ORBIT}</li>
+    <li hidden={globe.trail === 'off'}><i class="k-track"></i>{KEY_TRACK}</li>
+    <li><i class="k-view"></i><span id="lbl-keyview">{keyView(nm)}</span></li>
+    <li hidden={!globe.layers.footprint}><i class="k-foot"></i>{KEY_FOOT}</li>
+    <li hidden={!globe.layers.site}><i class="k-site"></i><span id="lbl-keysite">{keySite(nm)}</span></li>
     {#if globe.catKey.length}
       <!-- the catalogue by class (L76): the classes in a few rows, each swatch the colour its dots rest in, from the colours' own chunk -->
-      {#each globe.catKey as row}<li class="kcc">{#each row as k}<span><i style="--c:{k.c}"></i>{k.t}</span>{/each}</li>{/each}
+      {#each globe.catKey as row}<li class="kcc" hidden={!globe.layers.catalogue}>{#each row as k}<span><i style="--c:{k.c}"></i>{k.t}</span>{/each}</li>{/each}
     {:else}
-      <li><i class="k-cat"></i>Rest of the catalogue</li>
+      <li hidden={!globe.layers.catalogue}><i class="k-cat"></i>{KEY_CAT}</li>
     {/if}
     <li class="kel kel-h" hidden={!globe.layers.elements}>Orbital elements · point at one for its value</li>
     <li class="kel" hidden={!globe.layers.elements}><b class="s-raan">Ω</b>RAAN, from ♈︎ · <b class="s-raan">☊</b>ascending node</li>
@@ -126,7 +128,7 @@
     <li class="kel" hidden={!globe.layers.elements}><b class="s-nu">θ</b>true anomaly · <b class="s-e">e</b>eccentricity vector</li>
     <li class="kel" hidden={!globe.layers.elements}><b class="s-h">h</b>angular momentum · <b class="s-v">v</b>velocity (vt, vn)</li>
   </ul>
-  <p class="hint-drag">Drag to orbit · scroll or pinch to zoom · click or tap a point to load that spacecraft</p>
+  <p class="hint-drag">{DRAG_HINT}</p>
   {/if}
   <!-- always in the page, hidden until a point is clicked: a script asks whether it is there -->
   <div class="pickconfirm" id="pickconfirm" role="dialog" aria-labelledby="pcname" hidden={!globe.pick} bind:this={card} style="left:{cardPos.x}px; top:{cardPos.y}px">

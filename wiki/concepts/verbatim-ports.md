@@ -9,11 +9,11 @@ updated: 2026-12-07
 
 # Verbatim ports
 
-A **verbatim port** in SattrackSlop is a file of the old page's code carried into the rebuilt console with its arithmetic order and comments unchanged, and edited afterwards only at lines marked `CHANGED` (CLAUDE.md#L28). The convention exists because the project's one rule is that computed numbers must not move: re-typing or "cleaning up" arithmetic can change floating-point results, which the [[regression-gate]] compares with `===` (CLAUDE.md#L7).
+A **verbatim port** in SattrackSlop is a file of the old page's code carried into the rebuilt console with its arithmetic order and comments unchanged, and edited afterwards only at lines marked `CHANGED` (CLAUDE.md#L29). The convention exists because the project's one rule is that computed numbers must not move: re-typing or "cleaning up" arithmetic can change floating-point results, which the [[regression-gate]] compares with `===` (CLAUDE.md#L7).
 
 ## The rule
 
-- Verbatim ports — the instructions name `plannerui.ts`, `arview.ts`, `globetex.ts` and `orbit3d.ts` among others — keep the old arithmetic order and comments, and are edited only at marked `CHANGED` lines (CLAUDE.md#L28).
+- Verbatim ports — the instructions name `plannerui.ts`, `arview.ts`, `globetex.ts` and `orbit3d.ts` among others — keep the old arithmetic order and comments, and are edited only at marked `CHANGED` lines (CLAUDE.md#L29).
 - The planner library (`src/lib/planner`) is described as verbatim ports behind factories, carrying `// @ts-nocheck` and `CHANGED` markers (CLAUDE.md#L11). The ledger does not mention `@ts-nocheck`.
 - `src/lib/core/moon.ts` is a verbatim copy of the Moon pages' ephemeris and IAU orientation, held to them bit for bit (CLAUDE.md#L11).
 
@@ -51,7 +51,7 @@ Several rows show features built around a port rather than inside it:
 
 ## The mission planner's ports of the Moon pages
 
-The [[mission-planner]] carries its own verbatim ports of the Moon pages' scripts: the lunar ephemeris `src/lib/core/lunar.ts`, the Moon's rotation `moon-body.ts` and the two-body track `kepler-track.ts`, held to them bit for bit by `tests/lib/lunar-equivalence.test.ts` (CLAUDE.md#L18). Since the Earth–Moon page was folded into the planner (ledger row L70) its `lunar.js` is no longer under `public/`: it is kept as it was in `verification/reference/lunar.js` (README.md#L3928-L3930), and both `lunar.ts` and the realistic sky's `moon.ts` (above) are now held to that file; `moon-equivalence.test.ts` was pointed there at the merge (34a23be). The project thus has two ports of one `lunar.js`, each checked against the same original; the sources do not say whether they are meant to stay apart.
+The [[mission-planner]] carries its own verbatim ports of the Moon pages' scripts: the lunar ephemeris `src/lib/core/lunar.ts`, the Moon's rotation `moon-body.ts` and the two-body track `kepler-track.ts`, held to them bit for bit by `tests/lib/lunar-equivalence.test.ts` (CLAUDE.md#L19). Since the Earth–Moon page was folded into the planner (ledger row L70) its `lunar.js` is no longer under `public/`: it is kept as it was in `verification/reference/lunar.js` (README.md#L3951-L3953), and both `lunar.ts` and the realistic sky's `moon.ts` (above) are now held to that file; `moon-equivalence.test.ts` was pointed there at the merge (34a23be). The project thus has two ports of one `lunar.js`, each checked against the same original; the sources do not say whether they are meant to stay apart.
 
 ## Why the checks trust ports
 

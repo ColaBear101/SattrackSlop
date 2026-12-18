@@ -6,8 +6,9 @@
  *                                   stale header) and allows no other inline script
  *
  * The header is report-only: it says what an enforcing policy would refuse and refuses nothing. The pages are the console (`/` and
- * `/index.html`) and the mission planner (`/mission.html`, built by `npm run build:site`); the Moon pages load three.js from cdnjs
- * under integrity hashes, which is another policy, and carry none. */
+ * `/index.html`), the mission planner (`/mission.html`) and the embed (`/embed.html`, L102, whose policy lets any page frame it:
+ * `frame-ancestors *`), the last two built by `npm run build:site`; the Moon pages load three.js from cdnjs under integrity hashes, which
+ * is another policy, and carry none. */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,7 +17,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES = [
   { file: 'index.html', sources: ['/', '/index.html'], build: 'npm run build' },
-  { file: 'mission.html', sources: ['/mission.html'], build: 'npm run build:site' }
+  { file: 'mission.html', sources: ['/mission.html'], build: 'npm run build:site' },
+  { file: 'embed.html', sources: ['/embed.html'], build: 'npm run build:site', frame: '*' }
 ];
 const vercel = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8'));
 const check = process.argv.includes('--check');
@@ -52,6 +54,14 @@ for (const page of PAGES) {
     failed = true;
     continue;
   }
-  console.log('csp ok: ' + page.sources.join(' and ') + ' name dist/' + page.file + '\'s inline script ' + hash + ' and allow no other inline script');
+  /* a page that is made to be framed says so (the embed: any page may frame it); every other page may be framed by its own site only */
+  const frames = policies.map(p => ((/(?:^|;)\s*frame-ancestors\s+([^;]*)/.exec(p) || [])[1] || '').trim());
+  const wantFrame = page.frame || "'self'";
+  if (frames.some(f => f !== wantFrame)) {
+    console.error('csp: the policy for ' + page.sources.join(', ') + ' has frame-ancestors ' + frames.join(' | ') + ', wants ' + wantFrame);
+    failed = true;
+    continue;
+  }
+  console.log('csp ok: ' + page.sources.join(' and ') + ' name dist/' + page.file + '\'s inline script ' + hash + ' and allow no other inline script; framed by ' + wantFrame);
 }
 process.exit(failed ? 1 : 0);

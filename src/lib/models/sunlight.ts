@@ -57,6 +57,54 @@ export function sunlight(r: V3, s: V3): Sunlight {
   return { rgb, geometric, tangentKm: hKm };
 }
 
-/** The share of the Earth under the craft that is in daylight, roughly, as it sees it: 1 over the subsolar point, 0 over the
- *  antisolar one. What the Earth's glow on the underside of a model (the earthshine) is scaled by. */
-export const dayBelow = (r: V3, s: V3): number => 0.5 * (1 + dot(unit(r), s));
+export interface EarthGlow {
+  /** how much of the day side's light reaches the craft, 1 being the light with the Sun straight overhead below it */
+  share: number;
+  /** the unit vector from the craft towards where that light comes from, in the inputs' axes: straight down under a high Sun,
+   *  towards the sunward horizon at dusk; straight down when there is none */
+  toward: V3;
+}
+
+/* the patches of the Earth the glow is summed over: rings out from the point below the craft to its horizon, and half-turns about it
+   (the other half is the mirror image, whose sideways part cancels) */
+const RINGS = 32, SECTORS = 32;
+const COS_PHI = Array.from({ length: SECTORS }, (_, j) => Math.cos((j + 0.5) * Math.PI / SECTORS));
+
+/** The Earth's own light on a craft at `r` (Earth radii) with the Sun along the unit vector `s`: the day side it can see, each patch
+ *  of ground lit by the Sun as high as it stands there and giving its light back evenly (Lambert), summed as the light falling from
+ *  it, at its slant and its distance, as a vector. Over the subsolar point that is straight down, and its strength is the 1 the
+ *  close-up's glow is scaled to; through the Earth's shadow the ground below is night, and what is left is the day side's edge at the
+ *  sunward horizon, which sinks out of sight a few minutes in, so the glow goes out with the Sun rather than staying on over the
+ *  night side. What the earthshine on the underside of a model, and the day-lit Earth's reflection in it, are scaled by. */
+export function earthGlow(r: V3, s: V3): EarthGlow {
+  const rho = Math.sqrt(dot(r, r)), u = unit(r);
+  const down: V3 = [-u[0], -u[1], -u[2]];
+  if (!(rho > 1)) return { share: 0, toward: down };
+  const su = dot(u, s);
+  /* a: the Sun's direction across the local vertical (any, under a Sun straight overhead or underfoot) */
+  let a: V3 = [s[0] - su * u[0], s[1] - su * u[1], s[2] - su * u[2]];
+  const q = Math.sqrt(dot(a, a));
+  if (q > 1e-12) a = [a[0] / q, a[1] / q, a[2] / q];
+  else a = unit(Math.abs(u[0]) < 0.9 ? [0, -u[2], u[1]] : [-u[2], 0, u[0]]);
+  const psiMax = Math.acos(1 / rho), dPsi = psiMax / RINGS;
+  let fu = 0, fa = 0, f0 = 0;
+  for (let i = 0; i < RINGS; i++) {
+    const psi = (i + 0.5) * dPsi, cp = Math.cos(psi), sp = Math.sin(psi);
+    const d2 = 1 + rho * rho - 2 * rho * cp, d = Math.sqrt(d2);
+    const cosE = (rho * cp - 1) / d;                          // the slant the ground is seen at
+    const w = cosE / d2 * sp / d;                              // its solid angle per unit of light, over d for the unit direction
+    f0 += SECTORS * cp * w * (rho - cp);                      // the same ground with the Sun straight overhead below the craft
+    for (let j = 0; j < SECTORS; j++) {
+      const lit = cp * su + sp * COS_PHI[j]! * q;              // the Sun's height at that patch
+      if (lit <= 0) continue;
+      fu += lit * w * (cp - rho);
+      fa += lit * w * sp * COS_PHI[j]!;
+    }
+  }
+  const f = Math.hypot(fu, fa);
+  if (!(f > 0)) return { share: 0, toward: down };
+  return {
+    share: f / f0,
+    toward: [(fu * u[0] + fa * a[0]) / f, (fu * u[1] + fa * a[1]) / f, (fu * u[2] + fa * a[2]) / f]
+  };
+}

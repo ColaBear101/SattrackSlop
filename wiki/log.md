@@ -140,3 +140,7 @@ Operations:
 - Sources: sattrackslop-readme (README "Licences", README.md#L115-L129, from main's 92bdf91), changes-from-legacy (row L49: the repository states the code's licence, MIT, since 2026-11-07).
 - Updated: sattrackslop-readme (a Licences bullet; the section map, the front page's span and the line count moved by the section's 14 lines), data-provenance and page-navigation-and-accessibility (the code is MIT, no longer unlicensed).
 - Every README citation re-based through the merge (1,302 of 1,371 moved by 14, mapped line for line from the diff); the quoted-number check reads 468 of 493 as before.
+
+## [2026-12-18] update | the close-up's Earth glow from the day side in view, dark in the shadow
+- Sources: sattrackslop-readme (README "The close-up", README.md#L1028-L1030: the Earth's light from the day side it can see), changes-from-legacy (row L72, the same words).
+- Updated: close-up-camera (the earthshine and the Earth's reflection follow `earthGlow`, so the craft no longer keeps a day-lit glow from below in the Earth's shadow).

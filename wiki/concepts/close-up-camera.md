@@ -15,7 +15,7 @@ The close-up is the fourth of the [[globe-scene]]'s camera positions (ledger row
 
 - Drag orbits round the model; scroll or pinch changes distance; *Reset view* starts again (README.md#L1026-L1027).
 - The globe behind is drawn from where the spacecraft is (POV's camera); the model is a separate render pass of its own, in metres (README.md#L1027-L1028).
-- Lighting: the real Sun — red, then gone as the spacecraft enters the Earth's shadow, which the card announces — plus the Earth's light from below and soft shadows (README.md#L1028-L1030). The sunlight model is shared with the [[realistic-globe]] (`src/lib/models/sunlight.ts`) (README.md#L933-L935).
+- Lighting: the real Sun — red, then gone as the spacecraft enters the Earth's shadow, which the card announces — plus the Earth's light from the day side the spacecraft can see (out over the night side, so the craft is dark in the shadow; `earthGlow` in `src/lib/models/sunlight.ts`) and soft shadows (README.md#L1028-L1030). The sunlight model is shared with the [[realistic-globe]] (`src/lib/models/sunlight.ts`) (README.md#L933-L935).
 - *Realistic Earth* on the card switches on the realistic surface, "one tick away" (README.md#L1030-L1031).
 - The card names the model's source with the credit that source asks for (README.md#L1031).
 - *Hide* folds the card to its title bar (spacecraft name and *Show*); both states persist while the page is open (README.md#L1093-L1095).

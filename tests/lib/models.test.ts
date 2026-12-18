@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { AXES, axisVector, frameMatrix, lvlh, modelFrame, spinAngle, type V3 } from '../../src/lib/models/attitude';
-import { dayBelow, sunlight, RE_KM } from '../../src/lib/models/sunlight';
+import { earthGlow, sunlight, RE_KM } from '../../src/lib/models/sunlight';
 import { BUILT_IN, builtInFor, NADIR_CAMERA } from '../../src/lib/models/registry';
 import {
   checkSize, cleanModelName, ELEMENTS_MAX, inspect, isRefusal, MODEL_MAX_BYTES, modelKey, readGlb, readGltf, sniff, suggestUnits,
@@ -117,10 +117,38 @@ describe('the sunlight on a spacecraft', () => {
     }
     expect(last).toBe(0);
   });
-  it('sees the day below in proportion to where the Sun is', () => {
-    expect(dayBelow([1.06, 0, 0], s)).toBeCloseTo(1, 12);
-    expect(dayBelow([-1.06, 0, 0], s)).toBeCloseTo(0, 12);
-    expect(dayBelow([0, 1.06, 0], s)).toBeCloseTo(0.5, 12);
+  it('takes the Earth\'s glow from the day side the craft can see: all of it straight down over the subsolar point', () => {
+    const g = earthGlow([1.06, 0, 0], s);
+    expect(g.share).toBeCloseTo(1, 12);
+    expect(g.toward[0]).toBeCloseTo(-1, 12);
+    expect(Math.hypot(g.toward[1], g.toward[2])).toBeLessThan(1e-12);
+  });
+  it('...none over the night side, nor anywhere in the Earth\'s shadow once the day side has sunk below the horizon', () => {
+    expect(earthGlow([-1.06, 0, 0], s).share).toBe(0);
+    /* round the orbit from noon to midnight, 400 km up: the glow only weakens, and is out before the middle of the shadow */
+    let last = 2;
+    for (let deg = 0; deg <= 180; deg += 2) {
+      const a = deg * Math.PI / 180, r: [number, number, number] = [1.0627 * Math.cos(a), 1.0627 * Math.sin(a), 0];
+      const g = earthGlow(r, s).share;
+      expect(g).toBeLessThanOrEqual(last + 1e-12);
+      last = g;
+      if (sunlight(r, s).geometric === 0 && deg >= 112) expect(g).toBe(0);
+    }
+  });
+  it('...from the sunward horizon at dusk, and weaker than under a high Sun', () => {
+    /* over the terminator: the day side's half of the view, under a Sun on its horizon, a few hundredths of the noon glow, leaning
+       sunward (it was half, all of it from straight below, before the glow was summed over the ground) */
+    const g = earthGlow([0, 1.0627, 0], s);
+    expect(g.share).toBeGreaterThan(0.01);
+    expect(g.share).toBeLessThan(0.1);
+    expect(g.toward[0]).toBeGreaterThan(0.5);
+    expect(g.toward[1]).toBeLessThan(-0.3);
+    expect(earthGlow([Math.cos(Math.PI / 3) * 1.0627, Math.sin(Math.PI / 3) * 1.0627, 0], s).share).toBeCloseTo(0.5, 1);
+    /* near sunset (the last daylit ground sinks below the craft's horizon as the Sun does, at the shadow's edge) a sliver is left */
+    const a = 100 * Math.PI / 180, dusk = earthGlow([1.0627 * Math.cos(a), 1.0627 * Math.sin(a), 0], s);
+    expect(dusk.share).toBeGreaterThan(0);
+    expect(dusk.share).toBeLessThan(0.01);
+    expect(dusk.toward[0]).toBeGreaterThan(0.9);
   });
 });
 

@@ -1,15 +1,16 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
-    DEVICE_NAME, HOME_NAME, EMBED_CAMS, EMBED_LAYERS, EMBED_SPEEDS, EMBED_TRAILS, EMBED_UI_SHOWN, EMBED_UI_READER, EMBED_UI_OPEN, LOGOS_SAT,
+    DEVICE_NAME, HOME_NAME, EMBED_CAMS, EMBED_LAYERS, EMBED_SPEEDS, EMBED_TRAILS, EMBED_UI_SHOWN, EMBED_UI_READER, EMBED_UI_OPEN, LOGOS_SAT, PLACE_MAX,
     KEPT_FLIGHT_KEY, MAX_SPIN, MAX_TURN, POINTINGS, embedModel, keptAttitude,
     embedUrl, iframeCode, type EmbedChoice, type EmbedFlight, type EmbedLayer, type EmbedSize, type EmbedTheme, type EmbedUi
   } from '../../lib/embed/link';
+  import { placeSearch, readCoords, type EmbedPlace } from '../../lib/embed/place';
   import * as W from '../../lib/text/embed';
   /* types only: the close-up's modules are its chunks', and lib/embed/link.ts carries what the builder needs of them */
   import type { Attitude, Axis, Pointing } from '../../lib/models/attitude';
 
-  /* The embed's builder (CHANGES-FROM-LEGACY.md, L102), a chunk of its own fetched at the first press of Embed on the globe or the map:
+  /* The embed's builder (CHANGES-FROM-LEGACY.md, L102), a chunk of its own fetched at the first press of Embed in the page's header:
      what the embed shows, a preview of it (the embed page itself, in a frame on this page) and the code to paste into another page.
      It opens on the view on screen: the spacecraft, the observer, the window, the layers, the trail, the camera, the surface and the
      colouring. It is handed the console's stores, as the close-up is (L72): a lazy chunk imports nothing from the entry, so their types
@@ -56,7 +57,6 @@
   let ui = $state<EmbedUi[]>([...EMBED_UI_OPEN]);
   let theme = $state<EmbedTheme>('auto');
   let speed = $state(1);
-  let ownSite = $state(!!S.site);
   let fit = $state(true);
   let ratio = $state<'16/9' | '4/3' | '1/1' | '2/1'>(S.from === 'map' ? '2/1' : '16/9');
   let width = $state(640);
@@ -92,6 +92,49 @@
   } : null);
   const globeOff = $derived(tab === 'map' && !ui.includes('tabs'));
 
+  /* The observer: the one on screen when the console's link names it, the page's own, or another place, found by its name or typed in as a
+     latitude and a longitude (lib/embed/place.ts, the builder's copy of the console's search, asked a quarter of a second after the last
+     key, as the observer's chip asks it). A place picked keeps its name, which the author may change, and its zone. */
+  let siteMode = $state<'page' | 'home' | 'other'>(S.site ? 'page' : 'home');
+  let other = $state.raw<EmbedPlace | null>(null);
+  let otherName = $state('');
+  let hits = $state.raw<EmbedPlace[]>([]);
+  let placeSaid = $state<{ text: string; warn: boolean } | null>(null);
+  let fFind: HTMLInputElement | undefined = $state();
+  let findTimer: ReturnType<typeof setTimeout> | undefined;
+  let findCtl: AbortController | null = null;
+  let finds = 0;
+  function find(text: string) {
+    text = text.trim();
+    const n = ++finds;
+    findCtl?.abort(); findCtl = null;
+    if (text.length < 2) { hits = []; placeSaid = null; return; }
+    /* coordinates ask nobody: they are the one answer */
+    const c = readCoords(text);
+    if (c) { hits = [{ name: '', where: W.EMBED_PLACE_COORDS, lat: c.lat, lon: c.lon, zone: null }]; placeSaid = null; return; }
+    const ctl = findCtl = new AbortController();
+    placeSearch(text, 6, ctl.signal).then(list => {
+      if (n !== finds) return;
+      hits = list;
+      placeSaid = { text: list.length ? W.EMBED_PLACE_CREDIT : W.embedPlaceNone(text), warn: false };
+    }, err => {
+      if (n !== finds || (err && err.name === 'AbortError')) return;   // typed over
+      hits = []; placeSaid = { text: W.EMBED_PLACE_DOWN, warn: true };
+    });
+  }
+  function typed(text: string) { clearTimeout(findTimer); findTimer = setTimeout(() => find(text), 250); }
+  function findKey(e: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(findTimer); find(e.currentTarget.value); }
+    /* Escape takes the list away first, and closes the builder only when there is none */
+    if (e.key === 'Escape' && hits.length) { e.preventDefault(); hits = []; }
+  }
+  function pickPlace(p: EmbedPlace) {
+    other = p; otherName = p.name; hits = []; placeSaid = null; siteMode = 'other';
+    if (fFind) fFind.value = '';
+  }
+  const site = $derived<EmbedChoice['site']>(siteMode === 'page' ? S.site
+    : siteMode === 'other' && other ? { lat: other.lat, lon: other.lon, name: otherName, zone: other.zone } : null);
+
   function pickTab(t: 'globe' | 'map') {
     tab = t;
     if (t === 'map' && trail === 'off') trail = '24h';
@@ -99,7 +142,7 @@
   const toggle = <T,>(list: T[], v: T, on: boolean): T[] => on ? (list.includes(v) ? list : [...list, v]) : list.filter(x => x !== v);
 
   const choice = $derived<EmbedChoice>({
-    sat: S.sat, tab, layers, trail, cam, surface, colour, span: S.span, site: ownSite ? S.site : null, ui, theme, speed, flight
+    sat: S.sat, tab, layers, trail, cam, surface, colour, span: S.span, site, ui, theme, speed, flight
   });
   const url = $derived(S.sat ? embedUrl(location.origin, choice) : '');
   const size = $derived<EmbedSize>(fit ? { fit: true, ratio } : { fit: false, width: clamp(width, 200, 4000), height: clamp(height, 150, 4000) });
@@ -126,7 +169,10 @@
   }
 
   let dlg: HTMLDialogElement;
-  onMount(() => { dlg.showModal(); });
+  onMount(() => {
+    dlg.showModal();
+    return () => { clearTimeout(findTimer); findCtl?.abort(); };
+  });
 </script>
 
 <!-- the console's keys (the clock's Space and arrows, g and m for the tabs) are not for a press inside the builder -->
@@ -255,15 +301,40 @@
           {/each}
         </fieldset>
 
-        {#if S.site}
-          <fieldset class="seg">
-            <legend>{W.EMBED_OBSERVER}</legend>
-            <label><input type="radio" name="eb-site" checked={ownSite} onchange={() => { ownSite = true; }}> {W.embedObserver(S.site.name, true)}</label>
-            <label><input type="radio" name="eb-site" checked={!ownSite} onchange={() => { ownSite = false; }}> {W.embedObserver(HOME_NAME, false)}</label>
-          </fieldset>
-        {:else if S.device}
-          <p class="note">{W.EMBED_DEVICE}</p>
-        {/if}
+        <fieldset id="embedobserver">
+          <legend>{W.EMBED_OBSERVER}</legend>
+          <div class="seg">
+            {#if S.site}
+              <label><input type="radio" name="eb-site" checked={siteMode === 'page'} onchange={() => { siteMode = 'page'; }}> {W.embedObserver(S.site.name, true)}</label>
+            {/if}
+            <label><input type="radio" name="eb-site" checked={siteMode === 'home'} onchange={() => { siteMode = 'home'; }}> {W.embedObserver(HOME_NAME, false)}</label>
+            <label><input type="radio" name="eb-site" id="eb-site-other" checked={siteMode === 'other'} onchange={() => { siteMode = 'other'; }}> {W.EMBED_PLACE_OTHER}</label>
+          </div>
+          {#if S.device}<p class="note hint">{W.EMBED_DEVICE}</p>{/if}
+          {#if siteMode === 'other'}
+            <div class="place sub">
+              <label for="eb-place">{W.EMBED_PLACE_FIND}</label>
+              <input id="eb-place" type="search" autocomplete="off" spellcheck="false" aria-describedby="eb-place-hint" bind:this={fFind}
+                     oninput={e => typed(e.currentTarget.value)} onkeydown={findKey}>
+              <p class="note hint" id="eb-place-hint">{W.EMBED_PLACE_HINT}</p>
+              {#if hits.length}
+                <ul class="hits" id="eb-place-hits">
+                  {#each hits as h, i (i)}
+                    <li><button type="button" onclick={() => pickPlace(h)}><b>{h.name || W.embedCoords(h.lat, h.lon)}</b>{#if h.where}<span>{h.where}</span>{/if}</button></li>
+                  {/each}
+                </ul>
+              {/if}
+              <p class="note hint" class:warn={placeSaid?.warn} aria-live="polite">{placeSaid?.text ?? ''}</p>
+              {#if other}
+                <p class="at" id="eb-place-at">{W.embedPlaceAt(other.lat, other.lon, other.zone)}</p>
+                <label class="pname">{W.EMBED_PLACE_NAME}
+                  <input type="text" id="eb-place-name" maxlength={PLACE_MAX} value={otherName} aria-describedby="eb-place-name-hint"
+                         oninput={e => { otherName = e.currentTarget.value; }}></label>
+                <p class="note hint" id="eb-place-name-hint">{W.EMBED_PLACE_NAME_HINT}</p>
+              {/if}
+            </div>
+          {/if}
+        </fieldset>
 
         <fieldset class="seg">
           <legend>{W.EMBED_THEME}</legend>
@@ -361,6 +432,20 @@
     font: 500 var(--fs-0) var(--font-sans); cursor: pointer;
   }
   .flyacts button:hover { background: var(--hover); }
+  /* another place for the observer: a search, its answers as buttons, and the place picked with the name it is shown by */
+  .place { display: grid; gap: 2px; max-width: 52ch; }
+  .place input { box-sizing: border-box; width: 100%; padding: 4px 6px; border: 1px solid var(--rule); border-radius: var(--r-1); background: var(--sunk); color: var(--ink); font: inherit; }
+  .hits { list-style: none; margin: 4px 0 0; padding: 0; border: 1px solid var(--rule); border-radius: var(--r-2); overflow: hidden; }
+  .hits li + li { border-top: 1px solid var(--rule); }
+  .hits button {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); width: 100%; min-height: 32px; padding: 4px var(--space-2);
+    border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+  }
+  .hits button:hover, .hits button:focus-visible { background: var(--hover); }
+  .hits span { color: var(--muted); font-size: var(--fs-0); }
+  .note.hint.warn { color: var(--warn); }
+  .at { margin: var(--space-2) 0 0; font: var(--fs-0) var(--font-mono); color: var(--ink2); }
+  .pname { display: grid; gap: 2px; margin-top: var(--space-2); font-size: var(--fs-0); color: var(--ink2); }
   .eyebrow { margin: 0 0 4px; font-family: var(--font-mono); font-size: var(--fs-0); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .pv { width: 100%; max-height: 52dvh; margin-bottom: var(--space-3); border-radius: var(--r-2); background: var(--void); overflow: hidden; border: 1px solid var(--rule); }
   .pv iframe { display: block; width: 100%; height: 100%; border: 0; }
@@ -376,5 +461,5 @@
   .acts button.primary { background: var(--track); border-color: var(--track); color: #fff; }
   .acts a { margin-left: var(--space-2); color: var(--link); }
   .said { min-height: 1.5em; margin: var(--space-2) 0 0; color: var(--ink2); }
-  @media (pointer: coarse) { label, .acts button, .x { min-height: var(--tap); } .x { min-width: var(--tap); } }
+  @media (pointer: coarse) { label, .acts button, .x, .hits button { min-height: var(--tap); } .x { min-width: var(--tap); } }
 </style>

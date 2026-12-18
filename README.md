@@ -4480,8 +4480,8 @@ of its own fetched at the first press), which starts from the view on screen and
   from the observer; and what the reader may change, each on its own: the view (the camera row; with it a dot can be pressed to load
   it), the close-up's card (its spin rates and *How it flies…*), the layers (the Layers panel, on the globe and the map), the picture (Globe and Map as tabs) and full screen;
 - what is drawn (the Layers panel's switches), the trail, the camera, the surface and the catalogue's colouring, in the link's own words; and, with the Close-up or the Onboard camera, how the spacecraft's model flies (*How it flies*: along the track, toward the Sun or fixed among the stars, the face it leads with, yaw, pitch and roll, and its rotation speed about each of its own axes), all that the close-up's card and its panel set on the console, since the reader of an embed without the card can set none of it; it starts from how the model flies on screen;
-- the observer: the one on screen, named, with its time zone, or the page's own; a position this device gave is never put in the code,
-  as the console never puts it in its address (the builder says so);
+- the observer: the one on screen, named, with its time zone, the page's own, or another place, found by its name (Open-Meteo's search, the observer's own, copied into `src/lib/embed/place.ts`, since `lib/places` is the entry's) or typed in as a latitude and a longitude, and named as the author likes (24 characters; with no name, "Linked site"); a position this device gave is never put in the code,
+  as the console never puts it in its address (the builder says so, and offers another place; it carries no height, as the console's link carries none);
 - the theme, the clock's speed (1 to 3600 times real time) and the frame's size (the width of its column at a ratio, or fixed).
 
 A preview beside the choices is the embed page itself, in a frame, reloaded a moment after the last change. Under it is the code: an
@@ -4530,7 +4530,7 @@ Checked by `tests/lib/embed-link.test.ts` (the builder's lists equal to the cons
 console's own `readUrl` and `readView`, the iframe's escaping, the console link), `tests/build/bundle.test.ts` (the header's button's two words in
 the entry and the builder's out of it, one `EmbedBuilder` chunk, which imports nothing of the close-up's chunks, the embed's files: scripts only, every shared asset present, no
 transmitter table, nothing of the test surface) and `check-deps` (the embed page is a layer of its own, `eapp`, which nothing of the
-console or the planner may import). The entry the console starts with grows by 281 bytes gzipped, to 91.91 KB of its 92 KB budget.
+console or the planner may import). The entry the console starts with grows by 285 bytes gzipped, to 91.91 KB of its 92 KB budget.
 
 #### The observer is a value now
 

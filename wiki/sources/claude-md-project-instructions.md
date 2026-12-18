@@ -6,7 +6,7 @@ raw: "CLAUDE.md"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-12-18
+updated: 2026-12-19
 tags: [meta, architecture, verification]
 entities: [legacy-earth-console, verification-harness, mission-planner]
 concepts: [regression-gate, layer-dependency-rule, lazy-chunks-and-entry-budget, test-facade, verbatim-ports, change-ledger, project-working-rules]
@@ -32,7 +32,7 @@ The computed numbers must not move. `npm run gate` builds the production bundle,
 - `data/`: catalogue, world map, transmitters, aliases, satcat and WMM, some baked by scripts under `verification/tools/` (CLAUDE.md#L14).
 - `verification/`: CommonJS test apparatus with `run.js`, `gate/`, `suites/`, `reference/`, `fixtures/`, `tools/`, `lib/` (CLAUDE.md#L15). See [[verification-harness]].
 - One long bullet lists every lazy chunk with what triggers it, the rule that a lazy chunk must import nothing from the entry, and the entry and first-screen budgets (CLAUDE.md#L16). See [[lazy-chunks-and-entry-budget]].
-- The embed (L102): `embed.html` + `src/embed/` + `src/lib/embed/link.ts`, a build of its own (`vite.embed.config.ts`) run after the planner's, writing only `dist/embed.html` and `dist/embed/assets/` (scripts only: every asset the console's build wrote is addressed at `/assets/`); an in-memory `localStorage` so it reads and writes nothing of the reader's; a stub for the Doppler store; `check-deps` layer `eapp`; its builder the console's `EmbedBuilder` chunk; `frame-ancestors *` in `vercel.json` (CLAUDE.md#L17). See [[embed]].
+- The embed (L102): `embed.html` + `src/embed/` + `src/lib/embed/place.ts` (the builder's copy of the console's place search) + `src/lib/embed/link.ts`, a build of its own (`vite.embed.config.ts`) run after the planner's, writing only `dist/embed.html` and `dist/embed/assets/` (scripts only: every asset the console's build wrote is addressed at `/assets/`); an in-memory `localStorage` so it reads and writes nothing of the reader's; a stub for the Doppler store; `check-deps` layer `eapp`; its builder the console's `EmbedBuilder` chunk; `frame-ancestors *` in `vercel.json` (CLAUDE.md#L17). See [[embed]].
 - The test facade (`window.__gt`, `Orbit3D`, …) is a lazy chunk installed only under `window.__GT_TEST__` and must not be in the entry chunk (CLAUDE.md#L18). See [[test-facade]].
 - The mission planner (L69): `mission.html` + `src/mission/` + `src/lib/mission/`, a build of its own (`vite.mission.config.ts`) run after the console's, which must never become an input of `vite.config.ts`; the console's `dist/index.html` and `dist/assets/` must stay byte-identical with and without it. The bullet also records its `check-deps` layers, its maths, its baked data (Moon map, GCAT, DE440, moons, small bodies) each held to a fixture record, its probes through the server only, and its checks (`gate:mission`, `verify-mission.js`, `verify-mission-ui.js`, `mission-layout`, `mission-axe`, `mutate:mission`) (CLAUDE.md#L19). See [[mission-planner]].
 

@@ -4,7 +4,7 @@ title: "The embed: one spacecraft in another page"
 tags: [earth-console, globe, architecture, data]
 sources: [readme-moon-data-and-radio, sattrackslop-readme, changes-from-legacy, claude-md-project-instructions]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # The embed: one spacecraft in another page
@@ -19,7 +19,7 @@ updated: 2026-12-18
 - what the reader may change, each on its own: the view (the globe's camera row; with it a dot can be pressed to load it), the close-up's card (its spin rates and *How it flies…*; without it no card is shown; with it, no model's description), the layers (the Layers panel, on the globe and the map), the picture (Globe and Map as tabs) and full screen;
 - what is drawn (the Layers switches), the trail, the camera, the surface and the catalogue's colouring, in the words of the console's own link (L96; see [[globe-scene]], [[catalogue-colouring]], [[realistic-globe]]);
 - with the Close-up or the Onboard camera, how the spacecraft's model flies: along the track, toward the Sun or fixed among the stars, the face it leads with, yaw, pitch and roll, and its rotation speed about each of its own axes ([[spacecraft-attitude]]). This is all that the close-up's card and its panel set on the console, which the reader of an embed without the card cannot; it starts from how the model flies on screen (README.md#L4482);
-- the observer on screen, with its name and time zone, or the page's own; a position the device gave is never written into the code, as the console never writes it into its address ([[observer-value]]);
+- the observer: the one on screen, with its name and time zone, the page's own, or another place, found by its name or typed in as a latitude and a longitude and named as the author likes (24 characters; with none the embed says "Linked site"). The search is Open-Meteo's, the observer chip's own, copied into `src/lib/embed/place.ts` because `lib/places` is the entry's and a lazy chunk imports nothing from the entry ([[lazy-chunks-and-entry-budget]]); a place carries no height, since the console's link carries none. A position the device gave is never written into the code, as the console never writes it into its address (README.md#L4483-L4484; [[observer-value]]);
 - the theme, the clock's speed (1 to 3600 times real time) and the frame's size (the column's width at a ratio, or fixed).
 
 A preview beside the choices is the embed page itself in a frame, reloaded a moment after the last change; under it the `<iframe>` code, with a title for screen readers, `loading="lazy"`, full screen allowed and its attributes escaped, and *Copy code*, *Copy link* and *Open in a new tab* (README.md#L4487-L4490). An orbit of the reader's own has no NORAD number and is not embedded; the builder says so (CHANGES-FROM-LEGACY.md#L153).
@@ -67,7 +67,7 @@ The builder takes the close-up's pointings, faces, rate limit, three models and 
 
 ## How it is checked
 
-`tests/lib/embed-link.test.ts` holds the builder's lists equal to the console link's, reads every address it writes back through `readUrl`, `readView` and `readEmbed`, and checks the escaping and the console link; `tests/build/bundle.test.ts` holds the button's words in the entry and the builder's in one `EmbedBuilder` chunk and out of it, and the embed's files to scripts only, every shared asset present, no transmitter table and nothing of the [[test-facade]] (README.md#L4529-L4533). The button cost the entry 281 bytes gzipped, 91.63 to 91.91 KB of the 92 KB budget; the gate stays BIT-IDENTICAL (CHANGES-FROM-LEGACY.md#L153; see [[regression-gate]]).
+`tests/lib/embed-place.test.ts` holds the builder's place search to the console's (the address asked for and each field kept), reads typed coordinates and writes a place picked as `readUrl` reads it; `tests/lib/embed-link.test.ts` holds the builder's lists equal to the console link's, reads every address it writes back through `readUrl`, `readView` and `readEmbed`, and checks the escaping and the console link; `tests/build/bundle.test.ts` holds the button's words in the entry and the builder's in one `EmbedBuilder` chunk and out of it, and the embed's files to scripts only, every shared asset present, no transmitter table and nothing of the [[test-facade]] (README.md#L4529-L4533). The button cost the entry 285 bytes gzipped, 91.63 to 91.91 KB of the 92 KB budget; the gate stays BIT-IDENTICAL (CHANGES-FROM-LEGACY.md#L153; see [[regression-gate]]).
 
 ## Open questions
 

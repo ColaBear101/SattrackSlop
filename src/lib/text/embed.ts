@@ -9,7 +9,7 @@ export const embedLead = (name: string): string =>
   'Put ' + name + ' on the globe or the map in another page: choose what it shows, then copy the code into that page. '
   + 'It opens as you have it now, runs at real time and computes everything in the reader\'s browser, as this page does.';
 export const EMBED_NONE = 'An orbit of your own has no catalogue number, so it cannot be embedded: load a catalogue spacecraft first.';
-export const EMBED_DEVICE = 'The observer is Bangkok here: a position this device gave is never put in a link.';
+export const EMBED_DEVICE = 'This page\'s observer is this device\'s position, which is never put in a link: pick another place for the embed.';
 
 export const EMBED_VIEW = 'Picture';
 export const EMBED_VIEWS: [string, string][] = [['globe', 'Globe'], ['map', 'Map']];
@@ -120,3 +120,19 @@ export const EMBED_TABS = 'Picture';
 export const EMBED_OBSERVER = 'Observer';
 export const embedObserver = (name: string, own: boolean): string =>
   own ? name + ', as on this page' : name + ', the page\'s own';
+/* another place for the embed's observer: found by name (Open-Meteo, as the console's observer is), or a latitude and a longitude typed in */
+export const EMBED_PLACE_OTHER = 'Another place';
+export const EMBED_PLACE_FIND = 'Find a place';
+export const EMBED_PLACE_HINT = 'A place\'s name, or its latitude and longitude in degrees, north and east positive: 13.7563, 100.5018.';
+export const EMBED_PLACE_CREDIT = 'Place search by Open-Meteo. Pick one.';
+export const embedPlaceNone = (text: string): string => 'No place matched \u201c' + text + '\u201d.';
+export const EMBED_PLACE_DOWN = 'Place search is unreachable \u2014 type a latitude and a longitude instead.';
+export const EMBED_PLACE_COORDS = 'These coordinates';
+export const EMBED_PLACE_NAME = 'Name shown';
+export const EMBED_PLACE_NAME_HINT = 'Up to 24 characters; with none, the embed calls it \u201cLinked site\u201d.';
+/** 13.7563° N, 100.5018° E: to the four places the address keeps */
+export const embedCoords = (lat: number, lon: number): string =>
+  Math.abs(lat).toFixed(4) + '\u00b0 ' + (lat >= 0 ? 'N' : 'S') + ', ' + Math.abs(lon).toFixed(4) + '\u00b0 ' + (lon >= 0 ? 'E' : 'W');
+/** where the picked place is: the coordinates, and its zone, or the nearest hour that the console gives a linked place without one */
+export const embedPlaceAt = (lat: number, lon: number, zone: string | null): string =>
+  embedCoords(lat, lon) + ' \u00b7 ' + (zone ?? 'local time: the nearest hour from the longitude');

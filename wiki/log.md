@@ -166,3 +166,9 @@ Operations:
 - Updated: embed (the button's place, `logos` among what is shown, the card without `card` not shown and without its description with it, Tiangong's credit in the slim bar), globe-scene, lazy-chunks-and-entry-budget (the builder's opener), readme-moon-data-and-radio and sattrackslop-readme (the button's place).
 - On a phone the button is the icon beside Plan (the layout suite's 8 px clearance and the age chip's room ruled out the line of ids); the entry is 91.91 KB of its 92 KB budget.
 - The README was edited line for line, so no citation moved.
+
+## [2026-12-19] update | the embed's observer can be any place, found by name or typed in (L102)
+- Sources: changes-from-legacy (row L102, CHANGES-FROM-LEGACY.md#L153), readme-moon-data-and-radio (README "Embedding a view in another page", the observer bullet, README.md#L4483-L4484), claude-md-project-instructions (the embed bullet, CLAUDE.md#L17).
+- Updated: embed (the Observer field's third choice, *Another place*: Open-Meteo's search copied into `src/lib/embed/place.ts`, since `lib/places` is the entry's, coordinates typed in, the name shown; its test), readme-moon-data-and-radio, claude-md-project-instructions.
+- The entry's growth from L102 is 285 bytes, not 281: the builder's new file name, which the entry imports by name, gzips 4 bytes larger; still 91.91 KB of 92.
+- The README was edited line for line, so no citation moved.

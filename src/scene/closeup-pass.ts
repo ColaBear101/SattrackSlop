@@ -32,7 +32,7 @@ import {
   ANCHOR0, IDENTITY, axisVector, lvlh, mulQuat, pointingOf, pose as poseOf, reanchor, sameAttitude, spinAngle, spinAxisOf, spinRate,
   type Attitude, type PoseAt, type Quat, type SpinAnchor
 } from '../lib/models/attitude';
-import { dayBelow, sunlight } from '../lib/models/sunlight';
+import { earthGlow, sunlight } from '../lib/models/sunlight';
 import type { ModelId, OnboardCamera } from '../lib/models/registry';
 import { AGX_CHUNK, CUSTOM_TONE_PLACEHOLDER, SUN_E } from './look-glsl';
 
@@ -210,14 +210,15 @@ export function makeCraft(o: { renderer: WebGLRenderer; wake?: () => void; lean?
   sun.castShadow = true;
   sun.shadow.mapSize.set(o.lean ? 1024 : 2048, o.lean ? 1024 : 2048);
   scene.add(sun, sun.target);
-  /* the Earth's glow from below, (0.708, 0.863, 1.0) as the owner's renders light the craft's underside */
+  /* the Earth's glow from below, (0.708, 0.863, 1.0) as the owner's renders light the craft's underside; from where the day side the
+     craft can see is (lib/models/sunlight.ts earthGlow), so it goes out in the Earth's shadow with the Sun */
   const earthshine = new DirectionalLight(0xb4dcff, 0);
   scene.add(earthshine, earthshine.target);
   const pivot = new Group();
   scene.add(pivot);
 
   let shown: Shown | null = null, materials: Material[] = [], frameNext = true, last: CloseFrame | null = null, inShadow = false;
-  const basis = new Matrix4(), qL = new Quaternion(), qInv = new Quaternion(), sunM = new Vector3(), axis = new Vector3();
+  const basis = new Matrix4(), qL = new Quaternion(), qInv = new Quaternion(), sunM = new Vector3(), glowM = new Vector3(), axis = new Vector3();
   /* the onboard camera's own, so its aim never disturbs the close-up's (L89) */
   const oBasis = new Matrix4(), oBasis2 = new Matrix4(), oL = new Quaternion(), oInv = new Quaternion(), oPose = new Quaternion(), oMount = new Quaternion(), oSun = new Vector3();
   /* how the model flies (L77): the reader's attitude (null: its own), its spin's anchor, the stars' hold, the pointing as of the last
@@ -371,10 +372,15 @@ export function makeCraft(o: { renderer: WebGLRenderer; wake?: () => void; lean?
       /* black in the shadow rather than switched off: a light that comes and goes would recompile every material at the terminator */
       sun.color.setRGB(light.rgb[0], light.rgb[1], light.rgb[2]);
       sun.position.copy(sunM).multiplyScalar(r * 2);
-      const below = dayBelow(sp, sd);
-      earthshine.intensity = 0.3 * SUN_E * below;
-      earthshine.position.set(0, -r * 2, 0);
-      for (const m of materials) (m as Material & { envMapIntensity?: number }).envMapIntensity = 0.12 + 0.88 * below;
+      /* the Earth's glow: from the day side the craft can see, so out over the night side and in the shadow, from the sunward horizon
+         at dusk; the reflection of the day-lit Earth with it, and its floor, which stands for the sunlit craft's own surroundings, out
+         with the Sun */
+      const glow = earthGlow(sp, sd);
+      earthshine.intensity = 0.3 * SUN_E * glow.share;
+      glowM.set(glow.toward[0], glow.toward[1], glow.toward[2]).applyQuaternion(qInv).normalize();
+      earthshine.position.copy(glowM).multiplyScalar(r * 2);
+      const env = 0.12 * light.geometric + 0.88 * glow.share;
+      for (const m of materials) (m as Material & { envMapIntensity?: number }).envMapIntensity = env;
 
       /* the model's turn (L77): its own attitude from the clock's epoch by the two lines it has always been drawn with, anything the
          reader set by its pose, 'stars' taking its hold from the frame before it was chosen (or this one, when none was drawn) */

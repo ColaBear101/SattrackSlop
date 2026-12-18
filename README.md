@@ -1027,7 +1027,7 @@ local-vertical, local-horizontal frame). Drag to orbit round it, scroll or pinch
 go further, *Reset view* to start again. The globe behind it is the globe from where the spacecraft
 is (POV's camera); the model is a second pass of its own, in metres, with the real Sun (red, then
 gone, as the spacecraft passes into the Earth's shadow, when the card says so), the Earth's light
-from below, and soft shadows. *Realistic Earth* on the card is the realistic surface above, one tick
+from the day side it can see (out over the night side, so dark in the shadow), and soft shadows. *Realistic Earth* on the card is the realistic surface above, one tick
 away. The card names the model's source with the credit it asks for. The models:
 
 | Spacecraft | Model | Size |

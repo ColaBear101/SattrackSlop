@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as CMP from '../../src/lib/text/life-compare';
 import { CMP_OPEN, CMP_OPEN_FAILED } from '../../src/lib/text/life-compare-open';
+import * as EMB from '../../src/lib/text/embed';
+import { EMBED_BUTTON, EMBED_BUTTON_TITLE } from '../../src/lib/text/embed-open';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const dist = path.join(ROOT, 'dist');
@@ -121,6 +123,68 @@ describe.skipIf(!built)('the production bundle', () => {
       expect(code).toContain(CMP_OPEN_FAILED);
       expect(code.split('gt.decaycmp').length - 1).toBe(1);
       for (const w of [...own, ...pieces]) expect(code, w).not.toContain(w);
+    });
+  });
+
+  /* The embed (CHANGES-FROM-LEGACY.md, L102): the button's two words are in the entry, the builder is one chunk of the console's with every
+     other word of it, and the embed page is a build of its own beside the console's (npm run build:site), whose scripts are in dist/embed/
+     and whose pictures, fonts and data are the console's own files. */
+  describe('the embed', () => {
+    const preload = [...html.matchAll(/<link rel="modulepreload"[^>]*href="\/(assets\/[^"]+\.js)"/g)].map(m => m[1]!);
+    const entryCode = built ? [entry!, ...preload].map(read).join('\n') : '';
+    /* the builder's own sentences (the module's other words are the embed page's, or the console's own as well) */
+    const words = [EMB.EMBED_HEAD, EMB.EMBED_NONE, EMB.EMBED_DEVICE, EMB.EMBED_COPY_FAILED, EMB.EMBED_SHOW, EMB.EMBED_READER, EMB.EMBED_SIZE_FIT,
+      ...Object.values(EMB.EMBED_UI_WORDS)];
+    const plain = (code: string) => code.replace(/\\'/g, '\'');           // a minifier may write an apostrophe escaped
+
+    it('has its button in the entry and the builder a chunk of its own, holding the builder\'s words', () => {
+      expect(entryCode).toContain(EMBED_BUTTON_TITLE);
+      expect(entryCode).toMatch(new RegExp('[`"\']' + EMBED_BUTTON + '[`"\']'));
+      const chunk = assets.filter(f => /^EmbedBuilder-[A-Za-z0-9_-]{8}\.js$/.test(f));
+      expect(chunk).toHaveLength(1);
+      const code = read('assets/' + chunk[0]);
+      for (const w of words) expect(plain(code), w).toContain(w);
+      /* how the model flies (L77) is set here with lib/embed/link.ts's copies of the close-up's lists: the builder imports nothing of the
+         close-up's chunks, so lib/models is not split out of them into a chunk the entry would have to name */
+      const imports = [...code.matchAll(/from\s*["']\.\/([A-Za-z0-9_.-]+)\.js["']/g)].map(m => m[1]!);
+      for (const i of imports) expect(i, 'EmbedBuilder imports ' + i).not.toMatch(/^(closeup|attitude|flight|registry|attitude-record)-/);
+      expect(assets.filter(f => /^(registry|attitude-record)-/.test(f))).toEqual([]);
+    });
+
+    it('keeps the builder\'s words and the embed\'s address out of the entry', () => {
+      for (const w of words) expect(plain(entryCode), w).not.toContain(w);
+      expect(entryCode).not.toContain('embed.html');
+    });
+
+    const page = path.join(dist, 'embed.html');
+    const site = built && fs.existsSync(page);
+    it.skipIf(!site)('is a page of its own, whose scripts are its own and whose other files are the console\'s', () => {
+      const ehtml = fs.readFileSync(page, 'utf8');
+      const mod = /<script[^>]*type="module"[^>]*src="\/(embed\/assets\/[^"]+\.js)"/.exec(ehtml)?.[1];
+      expect(mod).toMatch(/^embed\/assets\/embed-[A-Za-z0-9_-]{8}\.js$/);
+      const own = fs.readdirSync(path.join(dist, 'embed', 'assets'));
+      /* scripts and stylesheets only: every picture, font and data file is addressed at the console's /assets/, where it is */
+      expect(own.filter(f => !/\.(js|css)$/.test(f))).toEqual([]);
+      let shared = 0;
+      for (const f of own) {
+        const code = read('embed/assets/' + f);
+        for (const m of code.matchAll(/(embed)?\/assets\/([A-Za-z0-9_.-]+\.[a-z0-9]+)/g)) {
+          if (m[1]) { expect(own, m[0]).toContain(m[2]); continue; }
+          expect(assets, m[0]).toContain(m[2]);
+          shared++;
+        }
+      }
+      expect(shared).toBeGreaterThan(10);                     // the catalogue, the world, the fonts, the globe's maps
+      /* no transmitter table: the embed has no Doppler panel (src/embed/doppler-none.ts) */
+      expect(own.some(f => /^transmitters-/.test(f))).toBe(false);
+      /* nothing of the test surface */
+      for (const f of own.filter(f => f.endsWith('.js'))) expect(read('embed/assets/' + f), f).not.toContain('__gt');
+    });
+
+    it('stands the Doppler store in for one whose only use by the app store is ensure()', () => {
+      const app = fs.readFileSync(path.join(ROOT, 'src', 'state', 'app.svelte.ts'), 'utf8');
+      const used = new Set([...app.matchAll(/\bdoppler\.(\w+)/g)].map(m => m[1]).filter(m => m !== 'svelte'));   // not the module's name
+      expect([...used]).toEqual(['ensure']);
     });
   });
 });

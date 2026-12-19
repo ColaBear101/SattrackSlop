@@ -2,14 +2,14 @@
 type: source
 title: "CHANGES-FROM-LEGACY.md: the ledger of differences from the pre-rewrite Earth console"
 authors: ["SattrackSlop project"]
-raw: "CHANGES-FROM-LEGACY.md#L1-L151"
+raw: "CHANGES-FROM-LEGACY.md#L1-L153"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-18
 tags: [verification, architecture, earth-console, meta]
 entities: [legacy-earth-console, verification-harness, knacksat-2, celestrak, orbit-planner]
-concepts: [change-ledger, verbatim-ports, lazy-chunks-and-entry-budget, test-facade, regression-gate, layer-dependency-rule, assignment-snapshot-tle-embedded, live-element-refresh, ar-radar, ar-snap, realistic-globe, close-up-camera, reader-uploaded-models, spacecraft-attitude, catalogue-colouring, decay-comparison, forget-data, doppler-and-transmitters, sunlit-visibility, satellite-aliases, decayed-objects, page-navigation-and-accessibility]
+concepts: [change-ledger, verbatim-ports, lazy-chunks-and-entry-budget, test-facade, regression-gate, layer-dependency-rule, assignment-snapshot-tle-embedded, live-element-refresh, ar-radar, ar-snap, realistic-globe, close-up-camera, reader-uploaded-models, spacecraft-attitude, catalogue-colouring, decay-comparison, forget-data, doppler-and-transmitters, sunlit-visibility, satellite-aliases, decayed-objects, page-navigation-and-accessibility, embed]
 ---
 
 # CHANGES-FROM-LEGACY.md: the ledger of differences from the pre-rewrite Earth console
@@ -18,7 +18,7 @@ concepts: [change-ledger, verbatim-ports, lazy-chunks-and-entry-budget, test-fac
 
 ## A note on citations
 
-Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, `L1`–`L100`) are the ledger's own names for its entries; **file line numbers** are what this wiki's citations use. They are not the same: row L18 sits on file line 73, so it is cited `(CHANGES-FROM-LEGACY.md#L73)`. Where the difference matters, pages in this wiki write both, e.g. "row L18 (CHANGES-FROM-LEGACY.md#L73)". For the look-and-interface table, row L*n* is on file line 55 + *n* for L1–L61; from L66 on the offset changes (L66 is line 117, L71 is line 120, L85 is line 134).
+Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, `L1`–`L102`) are the ledger's own names for its entries; **file line numbers** are what this wiki's citations use. They are not the same: row L18 sits on file line 73, so it is cited `(CHANGES-FROM-LEGACY.md#L73)`. Where the difference matters, pages in this wiki write both, e.g. "row L18 (CHANGES-FROM-LEGACY.md#L73)". For the look-and-interface table, row L*n* is on file line 55 + *n* for L1–L61; from L66 on the offset changes (L66 is line 117, L71 is line 120, L85 is line 134).
 
 ## Structure
 
@@ -27,7 +27,7 @@ Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, 
 | L1–L6 | Title and preamble: the one rule and the status words | — | — |
 | L8–L22 | **Behaviour and data** | numbered rows 1–11 | Change, Why, Status |
 | L24–L50 | **Verification** | lettered rows A–K, M–X (there is no row L in this table) | Change, Why (status only occasionally, in the Change or Why text) |
-| L52–L151 | **Look and interface** | L1–L61, L66–L100 | Change, Why, Status |
+| L52–L153 | **Look and interface** | L1–L61, L66–L102 | Change, Why, Status |
 
 The status vocabulary is **applied** (in the code now) and **planned** (decided, not yet made) (CHANGES-FROM-LEGACY.md#L6). In this snapshot no row is marked planned; besides "applied" the ledger uses "declined" (row 2, CHANGES-FROM-LEGACY.md#L13) and "superseded" (row 11, CHANGES-FROM-LEGACY.md#L22), and many later rows qualify "applied" with "(new in the rebuild, not a regression; the README's …)" plus a pointer to the README section that documents the feature (CHANGES-FROM-LEGACY.md#L100-L128).
 
@@ -59,7 +59,7 @@ These rows record how the old test suites were ported to the rebuilt page and wh
 - **S** (CHANGES-FROM-LEGACY.md#L45): two layout regressions found at 360 px and fixed.
 - **T–X, new suites for new features** (CHANGES-FROM-LEGACY.md#L46-L50): `verify-ar-snap` (79 checks), `verify-realism`, `verify-closeup`, `verify-models`, `verify-catcolour` (which holds all 6,474 colour values to the old page's with `===` by default).
 
-## Look and interface (rows L1–L100, CHANGES-FROM-LEGACY.md#L52-L151)
+## Look and interface (rows L1–L102, CHANGES-FROM-LEGACY.md#L52-L153)
 
 The largest table. The row leads were read for this page; the bodies of the longest rows were sampled rather than read in full. Grouped by theme (rows are not in theme order in the file):
 
@@ -90,6 +90,7 @@ The largest table. The row leads were read for this page; the bodies of the long
 | The globe's key in a few words a row, and its drag hint shorter; each row shown only while its Layers switch is on | L94, L95 | L145, L146 |
 | Element sets as an OMM first (Space-Track through the cache API, then CelesTrak's OMM, then the lines); six-digit numbers; the picker's paste or look-up | L97 | L148 |
 | The globe opens on the Realistic surface, first in the list; the plain Blue Marble no longer offered; a note where the device may not afford Realistic | L98 | L149 |
+| One spacecraft on the globe or the map embedded in another page (`embed.html`, its builder, its own build; it keeps nothing) | L102 | L153 |
 
 Rows L45–L61 and L66–L77 are marked as new features rather than regressions and point to the README section that documents each (CHANGES-FROM-LEGACY.md#L100-L128); L78–L85 are marked "new in the rebuild" without a README pointer (CHANGES-FROM-LEGACY.md#L129-L136).
 

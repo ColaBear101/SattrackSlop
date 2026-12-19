@@ -15,6 +15,9 @@
   import Icon from '../ui/Icon.svelte';
   import { watch } from '../../state/watch.svelte';
   import { WATCH_LABEL } from '../../lib/text/watch';
+  import { globe } from '../stage/globe-state.svelte';
+  import { prefs } from '../../state/prefs.svelte';
+  import { EMBED_BUTTON, EMBED_BUTTON_TITLE } from '../../lib/text/embed-open';
 
   const E = $derived(app.analysis?.E);
   /* A snapshot of the entry's fields, new on every load: an orbit the reader designed is edited in place, and a view that read its name
@@ -38,6 +41,11 @@
     const e = entry;
     if (e) import('../../state/watch-press').then(m => m.press(e), () => {});
   }
+
+  /* L102: the embed's builder, a chunk of its own fetched at the first press of Embed, beside the star: it puts the spacecraft on screen
+     in another page, on the stage's tab (globe or map) as it is. It is handed the stores, as the close-up is. */
+  let Embed = $state.raw<typeof import('../share/EmbedBuilder.svelte').default | null>(null);
+  const embed = () => import('../share/EmbedBuilder.svelte').then(m => { Embed = m.default; }, () => {});
 </script>
 
 <header class="bar bar-top">
@@ -50,10 +58,17 @@
     <button type="button" {id} class="star" hidden={entry?.custom} aria-pressed={watched} aria-label={WATCH_LABEL}
             title={WATCH_LABEL} onclick={star}><Icon name="star" size={14} /></button>
   {/snippet}
+  <!-- Embed (L102): from 720 px beside the name, after the star, with its word, as small as the star; on a phone, where the line of ids has
+       no room for another target 8 px clear of the star, in the header's second row beside Plan, a full-size button with the icon alone
+       (#embedphone). Only one is ever displayed, and its name is its word either way. -->
+  {#snippet embedButton(id: string)}
+    <button type="button" {id} class="emb" aria-haspopup="dialog" aria-label={EMBED_BUTTON} title={EMBED_BUTTON_TITLE} onclick={embed}><Icon
+            name="code" size={id === 'embedbtn' ? 14 : 18} /><span aria-hidden="true">{EMBED_BUTTON}</span></button>
+  {/snippet}
   <div class="id">
     <div class="nameln">
       <Picker />
-      {#if entry}{@render starButton('watchstar')}{/if}
+      {#if entry}{@render starButton('watchstar')}{@render embedButton('embedbtn')}{/if}
     </div>
     {#if E && A && entry}
       <p class="ids mono">
@@ -82,9 +97,11 @@
         <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M5 1v8M1 5h8" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span>Plan<span class="pl-more">{' '}an orbit</span></span>
       </Button>
     </div>
+    <div class="t-emb">{#if entry}{@render embedButton('embedphone')}{/if}</div>
     <div class="t-theme"><ThemeToggle /></div>
   </div>
 </header>
+{#if Embed}<Embed {app} {globe} tab={prefs.tab} onclose={() => { Embed = null; }} />{/if}
 <p class="plannote" id="plannote" hidden={!PINNED}>{#if PINNED}{PINNED_SENTENCE}{' '}<a href="?">Back to the live element sets</a>.{/if}</p>
 
 <style>
@@ -127,6 +144,22 @@
   .star[aria-pressed='true'] :global(svg) { fill: currentColor; }
   @media (pointer: coarse) { .star { width: 24px; height: 24px; } }
   .chip.snapshot { border-color: var(--link); color: var(--link); }
+  /* Embed beside the name: the star's size and look, with its word (a phone's is #embedphone, beside Plan) */
+  .emb {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); min-width: 20px; height: 20px;
+    padding: 0 var(--space-1); border: 0; border-radius: var(--r-1); background: none; color: var(--muted); font: inherit;
+    font-size: var(--fs-0); cursor: pointer;
+  }
+  .emb:focus-visible { outline-offset: -2px; }
+  @media (hover: hover) { .emb:hover { color: var(--ink); background: var(--hover); } }
+  @media (pointer: coarse) { .emb { min-width: 24px; height: 24px; } }
+  .t-emb { display: none; }
+  /* a phone's, beside Plan: the icon alone, as large and as framed as Plan */
+  .t-emb .emb {
+    width: var(--tap); height: var(--tap); border: 1px solid var(--chromerule); border-radius: var(--r-2); background: var(--chrome2);
+    color: var(--chromeink);
+  }
+  .t-emb .emb span { display: none; }
   /* after the age chip, so that where the row is tight the snapshot label goes first: the age chip is the stale flag, and the note under the bar says the same */
   @media (min-width: 1100px) and (max-width: 1239px) { .chip.snapshot { display: none; } }
   .tools { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
@@ -134,18 +167,19 @@
      that grows with its words, and the header must be as tall with it as without it. The old page's rule, at the old page's width. */
   @media (max-width: 1080px) { .pl-more { display: none; } }
 
-  /* narrow: the name and the theme toggle share a row, the observer and the planner sit under them, and the
+  /* narrow: the name and the theme toggle share a row, the observer, Embed and the planner sit under them, and the
      ids shrink to NORAD and the age chip, so the first screen is mostly the map */
   @media (max-width: 719px) {
-    .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'id theme' 'obs plan'; align-items: center; padding: var(--space-2) var(--space-3); }
+    .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'id id theme' 'obs emb plan'; align-items: center; padding: var(--space-2) var(--space-3); }
     .id { grid-area: id; flex: none; }
     .tools { display: contents; }
     .t-theme { grid-area: theme; justify-self: end; }
     .t-obs { grid-area: obs; justify-self: start; min-width: 0; }
     .t-plan { grid-area: plan; justify-self: end; }
+    .t-emb { display: block; grid-area: emb; justify-self: end; }
     .wide-only { display: none; }
     /* the star after the age chip, not beside the name, which here wraps in its own column */
-    .nameln .star { display: none; }
+    .nameln .star, .nameln .emb { display: none; }
     .ids .star:not([hidden]) { display: inline-flex; }
   }
   /* wide: one row of fixed height, because the console below is sized to what is left of the screen */

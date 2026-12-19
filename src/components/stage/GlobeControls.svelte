@@ -32,6 +32,7 @@
   let RealNote = $state.raw<typeof import('./RealNote.svelte').default | null>(null);
   $effect(() => { if (globe.advice && globe.surface === 'real' && !RealNote) import('./RealNote.svelte').then(m => { RealNote = m.default; }, () => {}); });
 
+
   const ECI = /\bECI\b/;
   const ECI_TITLE = 'Earth-centred inertial: axes fixed against the stars, x towards the First Point of Aries';
 </script>

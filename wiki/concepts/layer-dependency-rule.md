@@ -4,7 +4,7 @@ title: "Layer dependency rule (lib <- state <- components)"
 tags: [architecture]
 sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-18
 ---
 
 # Layer dependency rule (`lib <- state <- components`)
@@ -29,7 +29,7 @@ One caveat on portability: the gate's library check runs the bundle in a blank C
 
 ## Words as data
 
-`src/lib/text` holds "every sentence the page says, as data" (CLAUDE.md#L11), and a working rule requires that a new fact the page states goes there (CLAUDE.md#L27). Keeping the page's words in the pure layer puts them where the prose-parity capture and unit tests can reach them; see [[project-working-rules]].
+`src/lib/text` holds "every sentence the page says, as data" (CLAUDE.md#L11), and a working rule requires that a new fact the page states goes there (CLAUDE.md#L28). Keeping the page's words in the pure layer puts them where the prose-parity capture and unit tests can reach them; see [[project-working-rules]].
 
 ## A related but distinct rule: lazy chunks and the entry
 
@@ -37,12 +37,16 @@ A second import constraint concerns bundling rather than layering: a lazy chunk 
 
 ## Gaps
 
-- The ledger does not mention `check:deps`, so nothing in the ledger corroborates how the check is implemented or when it was introduced; the instructions list "layers" among the stages of `npm run test:fast` (CLAUDE.md#L22).
+- The ledger does not mention `check:deps`, so nothing in the ledger corroborates how the check is implemented or when it was introduced; the instructions list "layers" among the stages of `npm run test:fast` (CLAUDE.md#L23).
 - Where `src/scene` sits relative to `src/state` is not spelled out beyond "then `src/components` and `src/scene`" (CLAUDE.md#L12).
 
 ## The mission planner's layers
 
-The [[mission-planner]] (`src/mission/`) has `check-deps` layers of its own: `mstate`, `mscene`, `mcomponents`, `mworkers` (its Web Workers, which may import lib and shared only, started by its stores) and `mapp`, and nothing of the console may import any of them (CLAUDE.md#L18). It may import the console's lib, styles and `components/ui`, read-only: editing a file the console imports changes the console (CLAUDE.md#L18). The script's own header describes the same tiers, `mstate <- mcomponents` with `mscene` beside them (`scripts/check-deps.mjs`, lines 7–8).
+The [[mission-planner]] (`src/mission/`) has `check-deps` layers of its own: `mstate`, `mscene`, `mcomponents`, `mworkers` (its Web Workers, which may import lib and shared only, started by its stores) and `mapp`, and nothing of the console may import any of them (CLAUDE.md#L19). It may import the console's lib, styles and `components/ui`, read-only: editing a file the console imports changes the console (CLAUDE.md#L19). The script's own header describes the same tiers, `mstate <- mcomponents` with `mscene` beside them (`scripts/check-deps.mjs`, lines 7–8).
+
+## The embed's layer
+
+The [[embed]] page (`src/embed/`, L102) is one layer, `eapp`, which may import the console's lib, state, scene, components, styles and assets and `shared/`, and which nothing of the console or the planner may import; `check-deps`' self-test plants four violations of it (CLAUDE.md#L17). The builder it is made from stays in the console (`src/components/share/EmbedBuilder.svelte`), handed the `app` and `globe` stores rather than importing them, since it is a lazy chunk.
 
 ## Related
 

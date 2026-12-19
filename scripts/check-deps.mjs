@@ -7,7 +7,9 @@
  *   the mission planner (src/mission, its own page and build) has the same three tiers of its own, mstate <- mcomponents, with
  *   mscene beside them, and mworkers (its Web Workers: lib and shared only), which its stores start; it may use the console's lib
  *   and its components (the UI primitives), and nothing of the console's may import it: no console layer lists a mission layer
- *   styles (src/styles, the shared stylesheets) are imported by the two pages' entries only
+ *   the embed page (src/embed, its own page and build, L102) may use the console's lib, stores, scene and components, as the console's own
+ *   page does; nothing of the console's or the planner's may import it
+ *   styles (src/styles, the shared stylesheets) are imported by the pages' entries only
  *
  *   node scripts/check-deps.mjs              check the tree, exit 1 on a violation
  *   node scripts/check-deps.mjs --self-test  prove the checker can fail (it must, on planted violations)
@@ -37,6 +39,7 @@ export function layerOf(rel) {
   if (rel.startsWith('src/mission/components/')) return 'mcomponents';
   if (rel.startsWith('src/mission/workers/')) return 'mworkers';
   if (rel.startsWith('src/mission/')) return 'mapp';  // the planner's main.ts and Mission.svelte
+  if (rel.startsWith('src/embed/')) return 'eapp';    // the embed page's main.ts, Embed.svelte and its storage (L102)
   if (rel.startsWith('src/')) return 'app';           // main.ts, App.svelte, testing/, contract/
   if (rel.startsWith('server/')) return 'server';
   if (rel.startsWith('shared/')) return 'shared';
@@ -59,7 +62,8 @@ export const ALLOWED = {
   mworkers: ['lib', 'shared'],
   mscene: ['lib', 'shared', 'assets'],
   mcomponents: ['lib', 'mstate', 'mscene', 'components', 'shared', 'assets'],
-  mapp: ['lib', 'mstate', 'mscene', 'mcomponents', 'components', 'shared', 'assets', 'styles']
+  mapp: ['lib', 'mstate', 'mscene', 'mcomponents', 'components', 'shared', 'assets', 'styles'],
+  eapp: ['lib', 'state', 'scene', 'components', 'shared', 'assets', 'styles']
 };
 
 const SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"]([^'"]+)['"]|new\s+URL\(\s*['"]([^'"]+)['"]\s*,\s*import\.meta\.url/g;
@@ -133,13 +137,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       { rel: 'src/mission/scene/scene.ts', code: "import { plan } from '../state/plan.svelte';" },
       { rel: 'src/mission/components/X.svelte', code: "import { app } from '../../state/app.svelte';" },
       /* its workers: lib and shared only, never its stores */
-      { rel: 'src/mission/workers/trip.worker.ts', code: "import { plan } from '../state/plan.svelte';" }
+      { rel: 'src/mission/workers/trip.worker.ts', code: "import { plan } from '../state/plan.svelte';" },
+      /* the embed page (L102): the console never imports it, nor the planner, and it never imports the planner */
+      { rel: 'src/components/stage/Globe.svelte', code: "import Embed from '../../embed/Embed.svelte';" },
+      { rel: 'src/App.svelte', code: "import { memory } from './embed/memory';" },
+      { rel: 'src/mission/components/X.svelte', code: "import Embed from '../../embed/Embed.svelte';" },
+      { rel: 'src/embed/Embed.svelte', code: "import { plan } from '../mission/state/plan.svelte';" }
     ];
     const fine = [
       { rel: 'src/lib/analysis/x.ts', code: "import { RE } from '../core/constants.js'; import { tleOk } from '../../../shared/tle.js'; import sat from 'satellite.js';" },
       { rel: 'src/components/A.svelte', code: "import { clock } from '../state/clock.svelte'; const s = await import('../scene/globe.js');" },
       { rel: 'server/app.ts', code: "import { tleOk } from '../shared/tle.js'; import { Elysia } from 'elysia';" },
       { rel: 'src/mission/state/trip.svelte.ts', code: "const w = new Worker(new URL('../workers/trip.worker.ts', import.meta.url), { type: 'module' });" },
+      { rel: 'src/embed/Embed.svelte', code: "import { app } from '../state/app.svelte'; import Globe from '../components/stage/Globe.svelte'; import '../styles/base.css';" },
       { rel: 'src/lib/net/api.ts', code: "import { treaty } from '@elysia/eden';\nimport type { Api } from '../../../server/app';\nimport type {\n  A,\n  B\n} from '../../../server/app';" }
     ];
     const got = violations(planted), ok = violations(fine);

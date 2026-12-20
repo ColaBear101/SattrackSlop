@@ -17,6 +17,11 @@
  * target. Runs of ordinary white space collapse; a no-break space does not (the old page binds a figure to its unit with one on
  * purpose). Intentional differences are listed in verification/gate/golden-diffs.json as field -> why: they are counted and named,
  * not hidden, and CHANGES-FROM-LEGACY.md says the same in prose.
+ *
+ * A change of wording that leaves the rest of a field alone is not excused field-wide: verification/gate/golden-rewrites.json lists
+ * exact rewrites (a text, or a regular expression, and what it becomes), which are applied to the old page's words before they are
+ * compared, never written into golden.json. The rebuilt page must then say the rewritten sentence exactly. Each rewrite has to change
+ * something in golden.json, or the run fails: a rewrite that no longer matches is a stale excuse. (L103: the sentences' dashes.)
  */
 'use strict';
 const fs = require('fs');
@@ -25,6 +30,7 @@ const H = require('../lib/harness');
 
 const FILE = path.join(__dirname, 'golden.json');
 const ALLOW = path.join(__dirname, 'golden-diffs.json');
+const REWRITES = path.join(__dirname, 'golden-rewrites.json');
 const T0 = Date.UTC(2026, 8, 13, 0, 0, 0);          // the numeric baseline's instant
 const SPANS = [24, 72];
 /* The default observer, then one in the far north (a polar pass geometry, a +2 offset), then one in the south (a negative
@@ -208,6 +214,19 @@ function compare(gold, got, allow) {
   return { real, allowed };
 }
 
+/* The old page's words with golden-rewrites.json applied, string by string, in the file's order; and how many strings each rewrite
+   changed, over the whole golden file (a subset run still checks every rewrite against all of it). */
+function rewriteGold(gold, list) {
+  const rs = list.map(r => ({ key: r.re || r.text, to: r.to, n: 0,
+    apply: r.re ? (s => { const re = new RegExp(r.re, 'g'); return re.test(s) ? s.replace(new RegExp(r.re, 'g'), r.to) : s; })
+                : (s => s.split(r.text).join(r.to)) }));
+  const fix = s => { for (const r of rs) { const t = r.apply(s); if (t !== s) { r.n++; s = t; } } return s; };
+  const walk = v => Array.isArray(v) ? v.map(walk)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]))
+    : typeof v === 'string' ? fix(v) : v;
+  return { gold: { ...gold, static: walk(gold.static), records: walk(gold.records) }, used: rs };
+}
+
 /* a no-break space is shown as a visible mark: the two strings of a difference can look the same on a screen */
 const cut = (v, n) => { const s = JSON.stringify(v); return s && (s.length > n ? s.slice(0, n) + '...' : s).replace(/ /g, '⍒'); };
 
@@ -244,7 +263,12 @@ const cut = (v, n) => { const s = JSON.stringify(v); return s && (s.length > n ?
     console.log('wrote ' + path.relative(process.cwd(), FILE) + ' (' + (fs.statSync(FILE).size / 1024).toFixed(0) + ' KB)');
     return;
   }
-  const gold = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+  const rw = fs.existsSync(REWRITES) ? JSON.parse(fs.readFileSync(REWRITES, 'utf8')) : { rewrites: [] };
+  const { gold, used } = rewriteGold(JSON.parse(fs.readFileSync(FILE, 'utf8')), rw.rewrites);
+  const stale = used.filter(r => !r.n);
+  console.log('\n' + used.length + ' rewrite(s) of the old page\'s words (golden-rewrites.json) changed ' +
+              used.reduce((a, r) => a + r.n, 0) + ' string(s)' + (stale.length ? '; ' + stale.length + ' changed nothing:' : '.'));
+  for (const r of stale) console.log('   stale  ' + JSON.stringify(r.key).slice(0, 120));
   got.partial = subset;
   const allow = fs.existsSync(ALLOW) ? JSON.parse(fs.readFileSync(ALLOW, 'utf8')) : {};
   const { real, allowed } = compare(gold, got, allow);
@@ -263,5 +287,5 @@ const cut = (v, n) => { const s = JSON.stringify(v); return s && (s.length > n ?
       console.log('  ' + e.first.field + '   [' + e.first.id + ']\n     was: ' + cut(e.first.was, 320) + '\n     now: ' + cut(e.first.now, 320));
     }
   }
-  process.exitCode = real.length || got.errors.length ? 1 : 0;
+  process.exitCode = real.length || got.errors.length || stale.length ? 1 : 0;
 })().catch(e => { console.error(e); process.exitCode = 1; });

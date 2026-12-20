@@ -44,12 +44,12 @@ export function opticalRows(o: PassOptical | null, NAKED_EYE_MAG: number): Row[]
     : o.dark === 0 ? 'daylight at the site'
     : 'not lit and dark together';
   const v = o.eye === 'yes'
-      ? 'yes — ' + pct(o.frac) + ' of the pass'
+      ? 'yes: ' + pct(o.frac) + ' of the pass'
         + (o.pen ? ', ' + pct(o.penFrac) + ' more in penumbra' : '')
-    : o.eye === 'penumbra only' ? 'penumbra only — partly shadowed at its brightest'
+    : o.eye === 'penumbra only' ? 'penumbra only: partly shadowed at its brightest'
     : o.eye === 'too faint'
-      ? 'too faint — lit against a dark sky, but fainter than mag ' + NAKED_EYE_MAG
-    : 'radio only — ' + why;
+      ? 'too faint: lit against a dark sky, but fainter than mag ' + NAKED_EYE_MAG
+    : 'radio only: ' + why;
   const rows: Row[] = [['Naked eye', v]];
   if (o.peak) rows.push(['Brightness', [
     magText(o.peak) + ' ·  ', abbr(ABBR.STD),

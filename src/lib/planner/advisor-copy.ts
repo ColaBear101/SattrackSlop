@@ -653,7 +653,7 @@ const ITEMS = [
   title: '{n:num0} {passes:txt} above {mask:deg0} in {hours:num0} h',
   body: '{site} sees the satellite for {total_min:dur} in all during the {hours:num0} h from ' +
         '{start:txt}: the longest pass lasts {longest_min:dur} and the best climbs to ' +
-        '{best_el:deg0}. One window is a sample — as the Earth turns under the plane, other days ' +
+        '{best_el:deg0}. One window is a sample: as the Earth turns under the plane, other days ' +     // CHANGED (L103)
         'differ.',
   basis: 'this page’s own pass finder, run on your elements' },
 { id: 'gt.none', group: 'ground', sev: 'warn', flags: { needs: 'measured' },
@@ -801,7 +801,7 @@ const ITEMS = [
   when: c => c.am > 0.05 && c.e < 0.25,
   title: 'That is a sail or a balloon',
   body: 'An area-to-mass ratio of {am:am} is several times a CubeSat’s 0.009. Only solar sails, ' +
-        'balloons and very light foil structures are this big, and the air takes them down far ' +
+        'balloons and foil structures are this big, and the air takes them down far ' +     // CHANGED (L103)
         'faster than a compact satellite at the same height.' },
 { id: 'cav.am.zero', group: 'caveat', sev: 'info', flags: { draftOnly: true }, term: 't-bstar',
   when: c => c.am === 0,

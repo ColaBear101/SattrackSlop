@@ -2,14 +2,14 @@
 type: source
 title: "CHANGES-FROM-LEGACY.md: the ledger of differences from the pre-rewrite Earth console"
 authors: ["SattrackSlop project"]
-raw: "CHANGES-FROM-LEGACY.md#L1-L153"
+raw: "CHANGES-FROM-LEGACY.md#L1-L155"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-12-18
+updated: 2026-12-20
 tags: [verification, architecture, earth-console, meta]
 entities: [legacy-earth-console, verification-harness, knacksat-2, celestrak, orbit-planner]
-concepts: [change-ledger, verbatim-ports, lazy-chunks-and-entry-budget, test-facade, regression-gate, layer-dependency-rule, assignment-snapshot-tle-embedded, live-element-refresh, ar-radar, ar-snap, realistic-globe, close-up-camera, reader-uploaded-models, spacecraft-attitude, catalogue-colouring, decay-comparison, forget-data, doppler-and-transmitters, sunlit-visibility, satellite-aliases, decayed-objects, page-navigation-and-accessibility, embed]
+concepts: [change-ledger, verbatim-ports, lazy-chunks-and-entry-budget, test-facade, regression-gate, layer-dependency-rule, assignment-snapshot-tle-embedded, live-element-refresh, ar-radar, ar-snap, realistic-globe, close-up-camera, reader-uploaded-models, spacecraft-attitude, catalogue-colouring, decay-comparison, forget-data, doppler-and-transmitters, sunlit-visibility, satellite-aliases, decayed-objects, page-navigation-and-accessibility, embed, spacecraft-shown-together]
 ---
 
 # CHANGES-FROM-LEGACY.md: the ledger of differences from the pre-rewrite Earth console
@@ -27,7 +27,7 @@ Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, 
 | L1–L6 | Title and preamble: the one rule and the status words | — | — |
 | L8–L22 | **Behaviour and data** | numbered rows 1–11 | Change, Why, Status |
 | L24–L50 | **Verification** | lettered rows A–K, M–X (there is no row L in this table) | Change, Why (status only occasionally, in the Change or Why text) |
-| L52–L153 | **Look and interface** | L1–L61, L66–L102 | Change, Why, Status |
+| L52–L155 | **Look and interface** | L1–L61, L66–L104 | Change, Why, Status |
 
 The status vocabulary is **applied** (in the code now) and **planned** (decided, not yet made) (CHANGES-FROM-LEGACY.md#L6). In this snapshot no row is marked planned; besides "applied" the ledger uses "declined" (row 2, CHANGES-FROM-LEGACY.md#L13) and "superseded" (row 11, CHANGES-FROM-LEGACY.md#L22), and many later rows qualify "applied" with "(new in the rebuild, not a regression; the README's …)" plus a pointer to the README section that documents the feature (CHANGES-FROM-LEGACY.md#L100-L128).
 
@@ -53,13 +53,13 @@ These rows record how the old test suites were ported to the rebuilt page and wh
 - **A–G, porting mechanics** (CHANGES-FROM-LEGACY.md#L28-L34): suites open the page over http through `verification/lib/harness.js`; `regress.js`/`snapshot.js` run in-process and the baseline can be rewritten only from the legacy target; `gate:lib` runs in Chromium because the same bundle in Node 23.5 differs in 364 values by up to 1e-14; a few module-irrelevant checks are skipped "out loud"; `npm test` is replaced by `verification/run.js`.
 - **H** (CHANGES-FROM-LEGACY.md#L35): a pre-existing, date-dependent `verify-ar` failure fixed at M8 by giving the suite its own clock (2026-09-13T00:00Z, the numeric baseline's instant).
 - **I–K** (CHANGES-FROM-LEGACY.md#L36-L38): new picture and axe tools; harness helpers that let one suite file drive both builds; scene-dependent checks restored at M6.
-- **M, prose parity** (CHANGES-FROM-LEGACY.md#L39): `golden.js` captures the report's words from the old page for 38 spacecraft × {24 h, 72 h} × 3 observers into a 2.2 MB `golden.json`; intended differences go in `golden-diffs.json` with reasons.
+- **M, prose parity** (CHANGES-FROM-LEGACY.md#L39): `golden.js` captures the report's words from the old page for 38 spacecraft × {24 h, 72 h} × 3 observers into a 2.2 MB `golden.json`; intended differences go in `golden-diffs.json` with reasons. Since L103, `golden-rewrites.json` also rewrites single sentences of the old words before the comparison, and a rewrite that matches nothing fails the stage (CHANGES-FROM-LEGACY.md#L154).
 - **N, scene parity** (CHANGES-FROM-LEGACY.md#L40): `ab3d.js` captures the old 3D scene in 16 states and compares the rebuilt one exactly (scene-graph floats to 1e-6, then pixels tile by tile).
 - **O–R, suites run on both builds** (CHANGES-FROM-LEGACY.md#L41-L44): `verify-custom` (204 checks on the old page, 209 on the new, plus a mutation runner), `verify-planner-ui` (665 and 698), the new `verify-visitor` (166 checks, rebuilt page only) and `verify-ar` (120 on both, 278 on the rebuilt page). Each row lists, with reasons, every expectation that reads differently on the rebuilt page.
 - **S** (CHANGES-FROM-LEGACY.md#L45): two layout regressions found at 360 px and fixed.
 - **T–X, new suites for new features** (CHANGES-FROM-LEGACY.md#L46-L50): `verify-ar-snap` (79 checks), `verify-realism`, `verify-closeup`, `verify-models`, `verify-catcolour` (which holds all 6,474 colour values to the old page's with `===` by default).
 
-## Look and interface (rows L1–L102, CHANGES-FROM-LEGACY.md#L52-L153)
+## Look and interface (rows L1–L104, CHANGES-FROM-LEGACY.md#L52-L155)
 
 The largest table. The row leads were read for this page; the bodies of the longest rows were sampled rather than read in full. Grouped by theme (rows are not in theme order in the file):
 
@@ -91,6 +91,8 @@ The largest table. The row leads were read for this page; the bodies of the long
 | Element sets as an OMM first (Space-Track through the cache API, then CelesTrak's OMM, then the lines); six-digit numbers; the picker's paste or look-up | L97 | L148 |
 | The globe opens on the Realistic surface, first in the list; the plain Blue Marble no longer offered; a note where the device may not afford Realistic | L98 | L149 |
 | One spacecraft on the globe or the map embedded in another page (`embed.html`, its builder, its own build; it keeps nothing) | L102 | L153 |
+| The README and the page's sentences without em dashes or softeners (stop-slop, at the owner's request); the old page's words rewritten sentence by sentence before the prose comparison | L103 | L154 |
+| Up to eight other catalogue spacecraft drawn with the one on screen, on the globe and the map, chosen in a dialog from the search, carried by `also=` in the link and by the embed ([[spacecraft-shown-together]]) | L104 | L155 |
 
 Rows L45–L61 and L66–L77 are marked as new features rather than regressions and point to the README section that documents each (CHANGES-FROM-LEGACY.md#L100-L128); L78–L85 are marked "new in the rebuild" without a README pointer (CHANGES-FROM-LEGACY.md#L129-L136).
 

@@ -4,7 +4,7 @@ title: "Change ledger"
 tags: [meta, verification]
 sources: [changes-from-legacy, claude-md-project-instructions]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-20
 ---
 
 # Change ledger
@@ -25,7 +25,7 @@ Each entry is one row of a Markdown table with a **Change** column (what differs
 | `A`–`K`, `M`–`X` | Verification | row M, prose parity (CHANGES-FROM-LEGACY.md#L39) |
 | `L1`–`L102` (with gaps) | Look and interface | row L80, the globe opens plain (CHANGES-FROM-LEGACY.md#L131) |
 
-Other project documents refer to rows by these ids. The project instructions name the ledger's ranges as "rows L1-L61 and L66-L102, L62-L65 being on other branches, and the numbered rows" (CLAUDE.md#L3); L69–L70, the [[mission-planner]]'s rows, joined the file when its branch was merged (34a23be). Code and the instructions also cite rows directly, e.g. the Moon ephemeris copy is "L75" and the realistic globe "L71" (CLAUDE.md#L11, CLAUDE.md#L16), and ported files carry `CHANGED (Lnn)` markers naming the row that justifies the edit (CHANGES-FROM-LEGACY.md#L122-L130, CHANGES-FROM-LEGACY.md#L139-L140; see [[verbatim-ports]]).
+Other project documents refer to rows by these ids. The project instructions name the ledger's ranges as "rows L1-L61 and L66-L104, L62-L65 being on other branches, and the numbered rows" (CLAUDE.md#L3); L69–L70, the [[mission-planner]]'s rows, joined the file when its branch was merged (34a23be). Code and the instructions also cite rows directly, e.g. the Moon ephemeris copy is "L75" and the realistic globe "L71" (CLAUDE.md#L11, CLAUDE.md#L16), and ported files carry `CHANGED (Lnn)` markers naming the row that justifies the edit (CHANGES-FROM-LEGACY.md#L122-L130, CHANGES-FROM-LEGACY.md#L139-L140; see [[verbatim-ports]]).
 
 ## Status vocabulary
 
@@ -48,6 +48,7 @@ The verification rows show what that looks like for tests. Rows O and P list eac
 The ledger is prose; a few files enforce parts of it mechanically:
 
 - `verification/gate/golden-diffs.json` lists the intended differences in the page's words, each with its reason; any other difference fails the prose-parity stage (CHANGES-FROM-LEGACY.md#L39). Row L42's status notes that `golden-diffs.json` lists the removed "Outside the brief" notice (CHANGES-FROM-LEGACY.md#L97).
+- `verification/gate/golden-rewrites.json` (L103) rewrites one sentence of the old page's words at a time, by exact text or by an anchored pattern, before the comparison; `golden.js` prints how many strings each changed and fails on one that changed none, so a rewrite cannot outlive the sentence it was written for (CHANGES-FROM-LEGACY.md#L154). A whole field listed in `golden-diffs.json` would have hidden every later change in it.
 - Behaviour maps (`behaviours.json`, `behaviours-custom.json`) tie old behaviours and mutants to the checks that now guard them (CHANGES-FROM-LEGACY.md#L41-L42). See [[verification-harness]].
 
 ## What rows tend to record

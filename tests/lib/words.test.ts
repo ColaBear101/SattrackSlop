@@ -60,7 +60,7 @@ describe('where the element set came from (liveLine)', () => {
     expect(say(null, { custom: true })).toMatch(/nothing was fetched/);
   });
   it('the pinned snapshot says it is not refreshed', () => {
-    expect(say({ pinned: true })).toBe('Assignment snapshot — the embedded element set, not refreshed.');
+    expect(say({ pinned: true })).toBe('Assignment snapshot: the embedded element set, not refreshed.');     // L103: no dashes
   });
   it('confirmed and updated say when the check happened, in the unit that reads best', () => {
     expect(say({ src: 'CelesTrak', at: NOW - 10_000 })).toBe('Confirmed current against CelesTrak · checked just now.');
@@ -68,15 +68,15 @@ describe('where the element set came from (liveLine)', () => {
     expect(say({ src: 'TLE API', at: NOW - 3 * 3_600_000, updated: true })).toBe('Updated live from TLE API · checked 3.0 h ago.');
   });
   it('a withdrawal and a set SGP4 cannot propagate are reported as what they are, not as an outage', () => {
-    expect(say({ gone: 'CelesTrak', at: NOW })).toMatch(/^CelesTrak has no current elements for this object · checked just now — it may have re-entered\.$/);
+    expect(say({ gone: 'CelesTrak', at: NOW })).toMatch(/^CelesTrak has no current elements for this object · checked just now; it may have re-entered\.$/);
     expect(say({ dead: 'CelesTrak', at: NOW, code: 6, why: 'error 6: decayed' })).toMatch(/cannot propagate in this window \(error 6: decayed\).*the object may have re-entered\.$/);
     expect(say({ dead: 'CelesTrak', at: NOW, code: 1, why: 'x' })).not.toMatch(/re-entered/);
   });
   it('an older set and an unreachable source name which set is being kept, read off the lines', () => {
-    expect(say({ src: null, older: 'TLE API' }, { embedded: true })).toBe('TLE API offered an older set — keeping the embedded one.');
-    expect(say({ src: null, older: 'TLE API' }, { embedded: false })).toMatch(/keeping the newer one on screen, fetched live earlier\.$/);
-    expect(say({ src: null }, { embedded: true })).toBe('No live source reachable — showing the embedded snapshot.');
-    expect(say({ src: null }, { embedded: false })).toBe('No live source reachable — keeping the set on screen, fetched live earlier.');
+    expect(say({ src: null, older: 'TLE API' }, { embedded: true })).toBe('TLE API offered an older set, so the page keeps the embedded one.');
+    expect(say({ src: null, older: 'TLE API' }, { embedded: false })).toMatch(/keeps the newer one on screen, fetched live earlier\.$/);
+    expect(say({ src: null }, { embedded: true })).toBe('No live source reachable, so the page shows the embedded snapshot.');
+    expect(say({ src: null }, { embedded: false })).toBe('No live source reachable, so the page keeps the set on screen, fetched live earlier.');
   });
 });
 
@@ -138,7 +138,7 @@ describe('the countdown, against a real analysis', () => {
   it('inside a pass it counts down to the set', () => {
     const p = D.passes[0]!;
     const r = cd((p.t0ms + p.t1ms) / 2);
-    expect(r.label).toBe('In view now — sets in');
+    expect(r.label).toBe('In view now, sets in');     // L103: a comma for the dash
     expect(r.live).toBe(true);
     expect(plain(r.when)).toMatch(/^LOS .*(culminates|highest in window) \d+\.\d°$/);
   });

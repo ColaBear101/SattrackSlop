@@ -10,4 +10,4 @@ export const PASS_ICS = 'Add this pass to your calendar';
 /** what the button makes, for the pointer that rests on it */
 export const PASS_ICS_TITLE = 'This pass alone, as a calendar file (.ics) with an alarm 10 minutes before AOS';
 /** a press whose code did not arrive (the connection dropped, or the tab outlived a deploy): the words the full export says then */
-export const EXPORT_NOT_LOADED = 'Not exported — the code that writes the file could not be loaded. Check the connection and press again.';
+export const EXPORT_NOT_LOADED = 'Not exported: the code that writes the file could not be loaded. Check the connection and press again.';

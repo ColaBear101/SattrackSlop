@@ -998,7 +998,7 @@ const SGP4_ERRORS = Object.freeze({
   0: {why: 'no usable position', hint: 'Try a higher perigee.'},
   1: {why: 'mean eccentricity or semi-major axis out of range', hint: 'Raise perigee or lower the area-to-mass ratio, so that drag cannot round the orbit off.'},
   2: {why: 'mean motion below zero', hint: 'Lower the area-to-mass ratio.'},
-  3: {why: 'perturbed eccentricity out of range', hint: 'Lower e or the apogee: very eccentric orbits can leave the model’s range.'},
+  3: {why: 'perturbed eccentricity out of range', hint: 'Lower e or the apogee: orbits this eccentric can leave the model’s range.'},     // CHANGED (L103)
   4: {why: 'semi-latus rectum below zero', hint: 'Raise perigee or lower e.'},
   6: {why: 'decayed', hint: 'Raise perigee above the air, or lower the area-to-mass ratio.'}
 });

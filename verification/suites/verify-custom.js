@@ -295,7 +295,7 @@ const paintedPixels = async page => {
         s.src === 'Synthesized from your elements · not a real TLE', s.src);
     const lies = /embedded|snapshot|fetched live|Checking for a newer|No live source reachable|SatNOGS|README/i;
     chk('the lines under the element set say what it is: built here, a placeholder O0001, nothing fetched, and nothing about a snapshot or the README',
-        /Custom orbit — built on this page/.test(s.meta) && /nothing was fetched/.test(s.meta) && /<?O0001/.test(s.meta) && /placeholder/.test(s.meta) && !lies.test(s.meta), s.meta.slice(0, 100));
+        (NEW ? /Custom orbit, built on this page/ : /Custom orbit — built on this page/).test(s.meta) && /nothing was fetched/.test(s.meta) && /<?O0001/.test(s.meta) && /placeholder/.test(s.meta) && !lies.test(s.meta), s.meta.slice(0, 100));
     chk('the rail says the same', /Custom orbit, your elements/.test(s.rail) && /epoch \d+ (s|min) ago/.test(s.rail) && !lies.test(s.rail), s.rail);
     chk('the age chip does not go stale and does not say "old"', !s.stale && /^custom orbit · epoch .* ago$/.test(s.chip) && !/old/.test(s.chip), s.chip);
     chk('the picker count says how many are the reader\'s own', s.count === '2,158 + 1 of yours', s.count);
@@ -1167,14 +1167,14 @@ const paintedPixels = async page => {
     await H.clickWindow(page, '#tpepoch'); await page.waitForTimeout(400);
     for (let k = 0; k < 4; k++) await nav('#winPrevD');
     const cat = await note();
-    chk('control: four days from the epoch a catalogue spacecraft is told "SGP4 drifts this far out", as a warning', /^-4\.0 d from epoch — SGP4 drifts this far out$/.test(cat.text) && cat.warn, cat.who + ': ' + cat.text + ' warn=' + cat.warn);
+    chk('control: four days from the epoch a catalogue spacecraft is told "SGP4 drifts this far out", as a warning', (NEW ? /^-4\.0 d from epoch; SGP4 drifts this far out$/ : /^-4\.0 d from epoch — SGP4 drifts this far out$/).test(cat.text) && cat.warn, cat.who + ': ' + cat.text + ' warn=' + cat.warn);
     await add(page, 'Stays', {}, { show: true });
     await H.clickWindow(page, '#tpepoch'); await page.waitForTimeout(400);
     const at0 = await note();
     for (let k = 0; k < 4; k++) await nav('#winPrevD');
     const cus = await note();
     chk('the same four days from a designed orbit\'s epoch are not a warning: it says M belongs to the epoch, and the "SGP4 drifts" sentence is not used',
-        /^window starts at the epoch$/.test(at0.text) && /^-4\.0 d from epoch — M belongs to the epoch$/.test(cus.text) && !cus.warn && cus.who === 'Stays', at0.text + ' | ' + cus.text + ' warn=' + cus.warn);
+        /^window starts at the epoch$/.test(at0.text) && (NEW ? /^-4\.0 d from epoch; M belongs to the epoch$/ : /^-4\.0 d from epoch — M belongs to the epoch$/).test(cus.text) && !cus.warn && cus.who === 'Stays', at0.text + ' | ' + cus.text + ' warn=' + cus.warn);
     // setWindow: the buttons that move the window all reload through entryAt(curIdx)
     await nav('#winNextD');
     await H.clickWindow(page, '#tpnow'); await page.waitForTimeout(600);

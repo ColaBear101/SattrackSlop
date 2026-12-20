@@ -1,9 +1,9 @@
 import type { CatalogueEntry } from '../../lib/catalogue/parse';
-import type { Track } from '../../lib/types';
+import type { Analysis, Sample, Track } from '../../lib/types';
 import type { CatTint } from './catcolour';
 import { sgp4Track } from '../../lib/core/propagator';
 import { CATCOL_FAILED } from '../../lib/text/catcolour';
-import { BODY, satellite } from '../../state/engine';
+import { BODY, getEngine, satellite } from '../../state/engine';
 import { live } from '../../state/live.svelte';
 
 /* The catalogue on the flat map (CHANGES-FROM-LEGACY.md, L86), in the map's chunk: where the catalogue's spacecraft are at an instant,
@@ -73,3 +73,70 @@ class MapCatalogue {
 }
 
 export const mapcat = new MapCatalogue();
+
+/* ---- the spacecraft shown with the one on screen (CHANGES-FROM-LEGACY.md, L104) ------------------------------------------------- *
+ * Their list is the store in their own chunk (./also-chunk.ts), which the map asks for the first time there is something of it to draw:
+ * the page opened on a link with `also=` in it, or the list changed (its event). Each is drawn as the one on screen is, on the trail the
+ * Layers panel chose: a marker where it is, ringed in the in-view orange while it is above the mask, and the track behind it, in its own
+ * colour. The samples are the engine's (the sub-point and the look from the observer), over the window and the six hours before it, as
+ * the one on screen's trail has them, at a minute apart, or a 2,880th of a longer window, so eight of them cost a few milliseconds when
+ * the list or the window changes. */
+
+type AlsoChunk = typeof import('./also-chunk');
+type AlsoItem = AlsoChunk['also']['items'][number];
+
+/** One of them, as the map draws it: where it is at the instant shown, and its trail (none, the whole window, or a slice about it). */
+export interface MapAlsoSat { name: string; colour: string; cur: Sample | null; trail: readonly Sample[] | null; whole: boolean }
+
+const PAD = 6 * 3_600_000, LEAD = 8 * 60_000;
+
+class MapAlso {
+  private m = $state.raw<AlsoChunk | null>(null);
+  private asked = false;
+  private seqs = new Map<string, { key: string; a: Analysis; track: Track | null; periodMs: number; pts: Sample[] }>();
+
+  /** the list (none until its chunk is here) */
+  get items(): readonly AlsoItem[] { return this.m ? this.m.also.items : []; }
+
+  /** Fetch their chunk, once. */
+  want(): void {
+    if (this.asked) return;
+    this.asked = true;
+    import('./also-chunk').then(m => { this.m = m; }, () => { this.asked = false; });
+  }
+
+  private seqOf(it: AlsoItem, a: Analysis) {
+    const key = it.entry.l1 + it.entry.l2, had = this.seqs.get(it.satnum);
+    if (had && had.key === key && had.a === a) return had;
+    let track: Track | null = had && had.key === key ? had.track : null;
+    if (!track) { try { const t = sgp4Track(BODY, it.entry, satellite); track = t.ok ? t : null; } catch { track = null; } }
+    const no = (track?.raw as { no?: number } | undefined)?.no;
+    const pts: Sample[] = [], eng = getEngine();
+    if (track) {
+      const s = a.start.getTime(), e = s + a.hours * 3_600_000 + LEAD, st = Math.max(60_000, Math.round(a.hours * 3_600_000 / 2880));
+      for (let ms = s - PAD; ms <= e; ms += st) { const p = eng.sampleMs(track, ms); if (p) pts.push(p); }
+    }
+    const got = { key, a, track, periodMs: no && no > 0 ? 2 * Math.PI / no * 60_000 : 5_400_000, pts };   // satrec.no is radians a minute
+    this.seqs.set(it.satnum, got);
+    return got;
+  }
+
+  /** Each at `ms`, with the trail `key` (globe-state's TrailKey) about it, for the analysis on screen. */
+  at(items: readonly AlsoItem[], a: Analysis, key: string, ms: number): MapAlsoSat[] {
+    for (const n of [...this.seqs.keys()]) if (!items.some(it => it.satnum === n)) this.seqs.delete(n);
+    return items.map(it => {
+      const q = this.seqOf(it, a);
+      let cur: Sample | null = null;
+      try { cur = q.track ? getEngine().sampleMs(q.track, ms) : null; } catch { cur = null; }
+      let trail: Sample[] | null = null;
+      if (key !== 'off') {
+        const s = a.start.getTime(), span = key === 'orbit' ? q.periodMs : +key;
+        const [lo, hi] = key === 'all' ? [s, s + a.hours * 3_600_000] : [ms - span, ms + LEAD];
+        trail = q.pts.filter(p => { const t = p.t.getTime(); return t >= lo && t <= hi; });
+      }
+      return { name: it.name, colour: it.colour, cur, trail, whole: key === 'all' };
+    });
+  }
+}
+
+export const mapalso = new MapAlso();

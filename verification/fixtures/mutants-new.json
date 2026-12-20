@@ -698,8 +698,8 @@
       "id": "m12",
       "intent": "A custom orbit is told \"SGP4 drifts this far out\" instead of \"M belongs to the epoch\".",
       "file": "components/transport/WindowPopover.svelte",
-      "find": "(mine ? ' — M belongs to the epoch' : ' — SGP4 drifts this far out')",
-      "replace": "' — SGP4 drifts this far out'",
+      "find": "(mine ? '; M belongs to the epoch' : '; SGP4 drifts this far out')",
+      "replace": "'; SGP4 drifts this far out'",
       "groups": [
         20
       ]

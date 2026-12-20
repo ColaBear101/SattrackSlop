@@ -1,0 +1,28 @@
+{
+  "why": "CHANGES-FROM-LEGACY.md, L103: the page's sentences carry no dashes. Each rewrite below is applied to the old page's words before they are compared, so the rebuilt page must say exactly the old sentence with that punctuation changed, and every other word is still held to the old page. A rewrite that changes nothing in golden.json fails the run.",
+  "rewrites": [
+    { "text": "where the phone points — the spacecraft, its pass,", "to": "where the phone points: the spacecraft, its pass," },
+    { "text": "TLE line 2 — no fitting, no propagation.", "to": "TLE line 2, with no fitting and no propagation." },
+    { "text": "the element set was fitted to — TLEs are only meaningful", "to": "the element set was fitted to: TLEs are only meaningful" },
+    { "re": "The scan has to be finer than the shortest pass worth finding, since a pass that falls between two samples is never bracketed at all — which is why it runs finer than the (.+?) the ground track is drawn at\\. Purely geometric — no terrain, refraction or link budget\\.",
+      "to": "A pass that falls between two samples is never bracketed at all, so the scan has to be finer than the shortest pass worth finding, and it runs finer than the $1 the ground track is drawn at. Geometry only: no terrain, refraction or link budget." },
+    { "text": "Same propagation, two frames — one clock drives both.", "to": "Both come from the same propagation, and one clock drives both." },
+    { "text": "Access windows — click a row for its sky track", "to": "Access windows: click a row for its sky track" },
+    { "re": " — (\\d+\\.\\d\\d% of the window)\\.", "to": " ($1)." },
+    { "text": "Half the major axis — not a mean radius, which is a(1+e²/2).", "to": "Half the major axis; the mean radius is a(1+e²/2)." },
+    { "text": "at the epoch instant — the anchor the propagation starts from.", "to": "at the epoch instant, the anchor the propagation starts from." },
+    { "text": "Sun-synchronous — the node drifts", "to": "Sun-synchronous: the node drifts" },
+    { "text": "is well defined — ", "to": "is well defined: " },
+    { "text": " — a mean inclination averages out SGP4's periodic terms", "to": ", since a mean inclination averages out SGP4's periodic terms" },
+    { "text": "No live source reachable — showing the embedded snapshot.", "to": "No live source reachable, so the page shows the embedded snapshot." },
+    { "re": " — (\\*[^*]+\\*) ago\\.", "to": ", $1 ago." },
+    { "text": " old — accuracy degrades with age; re-fetch before quoting pass times.", "to": " old, and accuracy degrades with age; re-fetch before quoting pass times." },
+    { "re": "^yes — ", "to": "yes: " },
+    { "re": "^penumbra only — ", "to": "penumbra only: " },
+    { "re": "^too faint — ", "to": "too faint: " },
+    { "re": "^radio only — ", "to": "radio only: " },
+    { "re": "^In view now — ", "to": "In view now, " },
+    { "text": "no published downlink — enter one", "to": "no published downlink: enter one" },
+    { "re": "down to ([\\d.]+) km(, and below the surface at [^(]+\\(error 6\\))? — under the (\\d+) km (⟨entry interface→#t-reentry⟩)", "to": "down to $1 km, under the $3 km $4$2" }
+  ]
+}

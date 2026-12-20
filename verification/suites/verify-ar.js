@@ -1118,7 +1118,7 @@ async function partB(browser, port){
 
   let r = await refuse({ insecure: true });
   chk('refused: a page that is not secure asks for nothing and says to open the https page',
-      r.q.state === 'failed' && r.calls.length === 0 && /opened over http:\/\/ — /.test(r.q.message) && r.cls === 'ar-status', r.q.message.slice(0, 70) + '…');
+      r.q.state === 'failed' && r.calls.length === 0 && (NEW ? /opened over http:\/\/\. Browsers give / : /opened over http:\/\/ — /).test(r.q.message) && r.cls === 'ar-status', r.q.message.slice(0, 70) + '…');
   await reset();
   r = await refuse({ noOri: true });
   chk('...a browser with no motion sensors for pages says so, and asks for nothing',
@@ -1166,14 +1166,17 @@ async function partB(browser, port){
   const camAgain = await page.evaluate(() => ({ calls: __ar.calls.map(c => c.what + ':' + c.evt), cam: ARView.probe.camera }));
   /* L91: with no camera's picture the rebuilt page paints a sky behind the lines (skypaint.ts) where the old page left black, and says so */
   const INSTEAD = NEW ? 'a drawn sky is shown instead' : 'the sky is drawn on black instead';
+  /* L103: the rebuilt page says these with a comma and "so" where the old page had a dash */
+  const SO = NEW ? ', so ' : ' — ';
   chk(NEW ? 'camera declined: a drawn sky is painted behind the lines (L91), the spacecraft still marked, and Try again asks inside its own tap'
           : 'camera declined: the sky is drawn on black, the spacecraft still marked, and Try again asks inside its own tap',
-      r.q.state === 'running' && r.q.message.startsWith('Camera access was declined — ' + INSTEAD) && r.q.marker && r.q.marker.on
+      r.q.state === 'running' && r.q.message.startsWith('Camera access was declined' + SO + INSTEAD) && r.q.marker && r.q.marker.on
       && (!NEW || (!!r.q.backdrop && isFinite(r.q.backdrop.sunEl)))
       && r.retry && camAgain.calls[0] === 'camera:click' && camAgain.cam === 'live', camAgain.calls.join(' ') + ' → ' + camAgain.cam);
   await reset();
-  r = await refuse({ camera: 'NotFoundError' }, 'aim', () => /^No camera on the back/.test(ARView.probe.message));
-  chk('...no rear camera: said, and nothing to try again', r.q.message === 'No camera on the back of this device — ' + INSTEAD + '.' && !r.retry);
+  r = await refuse({ camera: 'NotFoundError' }, 'aim', () => /^(There is n|N)o camera on the back/.test(ARView.probe.message));
+  chk('...no rear camera: said, and nothing to try again',
+      r.q.message === (NEW ? 'There is no camera on the back of this device' : 'No camera on the back of this device') + SO + INSTEAD + '.' && !r.retry);
   await reset();
   r = await refuse({ camera: 'NotReadableError' }, 'aim', () => /^The camera is in use/.test(ARView.probe.message) && !document.getElementById('ar-retry').hidden);
   chk('...a camera in use elsewhere: said, with Try again', /^The camera is in use by another app/.test(r.q.message) && r.retry);
@@ -1184,7 +1187,7 @@ async function partB(browser, port){
       /^The only camera offered faces you/.test(r.q.message) && r.ended && r.q.camera === 'front', r.q.camera);
   await reset();
   r = await refuse({ noCam: true }, 'aim', () => /^This browser gives pages no camera/.test(ARView.probe.message));
-  chk('...no camera for pages at all', r.q.message === 'This browser gives pages no camera — ' + INSTEAD + '.');
+  chk('...no camera for pages at all', r.q.message === 'This browser gives pages no camera' + SO + INSTEAD + '.');
   await reset();
   /* The 3 s run from when both prompts are answered, which on a busy machine
      the camera can take a second over, so the failure is waited for - and must
@@ -2690,13 +2693,13 @@ async function rvStates(browser, port){
   chk('a failed radar view - motion declined, an insecure page, a browser with no motion sensors, a device with none, no reading, a request that throws - has no radar (the canvas hidden, no box, nothing drawn), asks for no camera, and offers no Snap',
       Object.values(F).every(f => f.state === 'failed' && f.mode === 'radar' && f.hidden && f.box === null && f.draw === null && !f.calls.includes('camera') && f.streams === 0 && f.snap),
       Object.keys(F).map(k => k + ' ' + F[k].state + (F[k].hidden ? ', no radar' : ', RADAR SHOWN') + (F[k].calls.includes('camera') ? ', CAMERA ASKED' : '')).join('; '));
-  chk('...motion declined says how to undo it and offers Try again; an insecure page says "The radar needs a secure page" and gives https; a device with no sensor says "the radar needs a phone or a tablet"',
+  chk('...motion declined says how to undo it and offers Try again; an insecure page says "The radar needs a secure page" and gives https; a device with no sensor says "The radar needs a phone or a tablet"',
       /^Motion and orientation access was declined/.test(F.denied.message) && F.denied.retry && F.denied.retryText === 'Try again'
-      && /^The radar needs a secure page, and this one was opened over http:\/\/ — browsers give the motion sensors only to https pages and local files\. Open https:\/\/sattrackslop\.vercel\.app on this phone\.$/.test(F.insecure.message) && F.insecure.calls.length === 0
+      && /^The radar needs a secure page, and this one was opened over http:\/\/\. Browsers give the motion sensors only to https pages and local files\. Open https:\/\/sattrackslop\.vercel\.app on this phone\.$/.test(F.insecure.message) && F.insecure.calls.length === 0
       && F.noOri.message === 'This browser gives pages no motion sensors, so the view cannot follow the phone.' && F.noOri.calls.length === 0
-      && F.noSensor.reason === 'no-sensor' && F.noSensor.message === 'This device reports no motion sensor, so the radar cannot follow it — the radar needs a phone or a tablet.' && F.noSensor.ms >= 3000
+      && F.noSensor.reason === 'no-sensor' && F.noSensor.message === 'This device reports no motion sensor, so the radar cannot follow it. The radar needs a phone or a tablet.' && F.noSensor.ms >= 3000
       && (F.noReading.reason === 'no-reading' ? /^No reading from the motion sensors in 3 s\./.test(F.noReading.message)       // Chromium itself sends one all-null reading when a listener is added (the head of this file), so a page may see either
-                                              : F.noReading.reason === 'no-sensor' && /the radar needs a phone or a tablet\.$/.test(F.noReading.message)),
+                                              : F.noReading.reason === 'no-sensor' && /The radar needs a phone or a tablet\.$/.test(F.noReading.message)),
       ['denied', 'insecure', 'noOri', 'noSensor', 'noReading'].map(sayF).join(' | '));
   chk('...and no sentence of a failed radar view sends the reader to the AR view, the AR button or the camera, which are not what they opened (a request that throws says "tap AR again" in the AR view)',
       Object.values(F).every(f => !/\bAR\b|camera/i.test(f.message)), Object.keys(F).filter(k => /\bAR\b|camera/i.test(F[k].message)).map(k => k + ': "' + F[k].message + '"').join(' | ') || 'none do');
@@ -2710,8 +2713,8 @@ async function rvStates(browser, port){
     await until(page, () => ARView.probe.state === 'failed', null, 12000);
     AF[k] = await page.evaluate(() => ARView.probe.message);
   }
-  chk('...while the AR view says "The AR view needs a secure page" and "the AR view needs a phone or a tablet" for the same two failures',
-      /^The AR view needs a secure page, and this one was opened over http:\/\/ — /.test(AF.insecure) && /so the view cannot follow it — the AR view needs a phone or a tablet\.$/.test(AF.noSensor), JSON.stringify(AF).slice(0, 200));
+  chk('...while the AR view says "The AR view needs a secure page" and "The AR view needs a phone or a tablet" for the same two failures',
+      /^The AR view needs a secure page, and this one was opened over http:\/\/\. /.test(AF.insecure) && /so the view cannot follow it\. The AR view needs a phone or a tablet\.$/.test(AF.noSensor), JSON.stringify(AF).slice(0, 200));
   await reset();
 
   /* No compass (a relative reading only): the sentence says to open Align, the crosshair is there, and Align turns it. */
@@ -2723,7 +2726,7 @@ async function rvStates(browser, port){
   const relRow = await page.evaluate(() => ({ north: document.getElementById('ar-north').textContent, decl: document.getElementById('ar-decl').textContent }));
   const wantR = rel.view && RL.draw && RL.draw.aim ? plotAtU(RL.draw.size, rel.view.az, rel.view.el) : null;
   chk('with no compass the radar view says "Open Align and turn it by hand until the crosshair is on something whose bearing you know" - not the AR view\'s "Drag sideways" - and the crosshair is drawn all the same',
-      rel.source === 'rel' && /^No compass reading — the radar turns with the phone but is not tied to north\. Open Align and turn it by hand/.test(rel.message) && !/Drag sideways/.test(rel.message)
+      rel.source === 'rel' && /^No compass reading: the radar turns with the phone but is not tied to north\. Open Align and turn it by hand/.test(rel.message) && !/Drag sideways/.test(rel.message)
       && !!wantR && dist2(RL.draw.aim, wantR) <= 0.3 && /^a guess/.test(relRow.north) && /not applied/.test(relRow.decl),
       '"' + rel.message.slice(0, 120) + '", crosshair ' + (wantR ? n2(dist2(RL.draw.aim, wantR)) + ' px off' : 'none') + ', North: ' + relRow.north);
   /* Align: the panel opens, the lens row is not in it, the trim buttons turn the crosshair a degree a press, and Reset heading brings it back. */
@@ -3414,7 +3417,7 @@ async function partLondon(browser, port){
       && s.decl === s.D.toFixed(1) + '° E, applied' ? s : false; }, null, 10000)
     || await page.evaluate(() => __hereNow());
   chk('the sky is Bangkok\'s while the phone keeps London time: said, with the way out',
-      a.message.startsWith('The sky is drawn from Bangkok, and this phone keeps UTC+' + lonOff + ' — '), '"' + a.message.slice(0, 60) + '…"');
+      a.message.startsWith('The sky is drawn from Bangkok, and this phone keeps UTC+' + lonOff + (NEW ? '. ' : ' — ')), '"' + a.message.slice(0, 60) + '…"');
   chk('...Use my location moves the observer to the phone and works out London\'s declination',
       near(b.lat, 51.5074, 1e-6) && /accurate to about 25 m\.$/.test(b.msg) && b.title === 'Sky over My location'
       && b.D > 0.5 && b.decl === b.D.toFixed(1) + '° E, applied', b.decl + ' | "' + b.msg + '"');

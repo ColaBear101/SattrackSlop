@@ -24,7 +24,7 @@
       <div>
         <h3>Elements</h3>
         <p>Inclination, RAAN, eccentricity, argument of perigee and mean anomaly are read from
-        their fixed columns in TLE line 2 — no fitting, no propagation. They are SGP4 mean
+        their fixed columns in TLE line 2, with no fitting and no propagation. They are SGP4 mean
         elements, not osculating ones; the osculating values at the epoch are listed under them.
         The semi-major axis is not stored in a TLE. The mean motion <code>n</code> in line 2 is
         Kozai's; SGP4 converts it to Brouwer's <code>n″</code> during initialisation and recovers
@@ -34,7 +34,7 @@
       <div>
         <h3>Propagation</h3>
         <p>SGP4 through <code>satellite.js</code>, the same analytic theory the element set was fitted
-        to — TLEs are only meaningful with SGP4/SDP4. Positions come out in TEME and are rotated by
+        to: TLEs are only meaningful with SGP4/SDP4. Positions come out in TEME and are rotated by
         Greenwich mean sidereal time, which is the rotation TEME is defined against; that lands in the
         pseudo-Earth-fixed frame, about 10 m from true ITRF because polar motion is not applied. Sub-satellite
         points are then geodetic on WGS-84. SGP4 itself runs in WGS-72, where the theory is defined.</p>
@@ -44,16 +44,16 @@
         <p>Topocentric elevation is scanned at the <span id="lbl-prose">{app.site.name}</span> site every
         <code id="lbl-scan">{scan}</code>. Each horizon crossing of the 5° mask is then bracketed and
         bisected to millisecond precision, so the cumulative total is not quantised by the scan.
-        The scan has to be finer than the shortest pass worth finding, since a pass that falls
-        between two samples is never bracketed at all — which is why it runs finer than the
-        <code id="lbl-sample">{sample}</code> the ground track is drawn at. Purely geometric — no
+        A pass that falls between two samples is never bracketed at all, so the scan has to be
+        finer than the shortest pass worth finding, and it runs finer than the
+        <code id="lbl-sample">{sample}</code> the ground track is drawn at. Geometry only: no
         terrain, refraction or link budget.</p>
       </div>
       <div>
         <h3>The two views</h3>
         <p>The globe is drawn in the inertial frame, where the orbit stands still and the Earth
         turns beneath it. The flat map is the rotating frame, where the Earth is fixed and the track
-        walks west each revolution. Same propagation, two frames — one clock drives both.</p>
+        walks west each revolution. Both come from the same propagation, and one clock drives both.</p>
       </div>
     </div>
 </section>

@@ -343,7 +343,7 @@ class GlobeState {
       /* Named rather than swallowed: a globe that silently stayed schematic after you asked for a photograph is a bug report
          waiting to happen. The detail is added only when it says more than the lead already has. */
       const more = st.detail && !/^imagery unavailable\.?$/i.test(st.detail.trim()) ? ' ' + st.detail : '';
-      this.surfaceNote = { text: 'Imagery unavailable — showing coastlines.' + more, warn: true };
+      this.surfaceNote = { text: 'Imagery unavailable, so the globe shows coastlines.' + more, warn: true };
       this.surface = 'vector';
       return;
     }

@@ -41,7 +41,7 @@ export function countdown(
     /* Still above the mask when the window closes: the LOS on the table is the window edge, and "sets in" would be a
        claim about a time nobody looked at. A GEO spacecraft is the whole-window case - it never sets at all. */
     return {
-      label: 'In view now — still up at window end' + sim, value: '≥ ' + hhmmss(now.t1ms - simMs), live: true,
+      label: 'In view now, still up at window end' + sim, value: '≥ ' + hhmmss(now.t1ms - simMs), live: true,
       when: 'Above ' + mask + '° ' + (now.clipA ? 'for the whole window, ' : '') + 'until at least ' +
             whenZ(now.los) + ' · max ' + now.maxEl.toFixed(1) + '° in window'
     };
@@ -51,7 +51,7 @@ export function countdown(
        looked, so that is not called a culmination - the same test the sky facts make. */
     const edge = now.clipA && now.maxAt.getTime() - now.t0ms < 1000;
     return {
-      label: 'In view now — sets in' + sim, value: hhmmss(now.t1ms - simMs), live: true,
+      label: 'In view now, sets in' + sim, value: hhmmss(now.t1ms - simMs), live: true,
       when: [abbr(ABBR.LOS), ' ' + whenZ(now.los) + ' · ' + (edge ? 'highest in window ' : 'culminates ') + now.maxEl.toFixed(1) + '°']
     };
   }

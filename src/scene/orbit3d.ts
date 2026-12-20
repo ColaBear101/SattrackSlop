@@ -37,6 +37,9 @@
  *      has handed the aim in (its first press, or a fetch that failed), the camera looks straight down at the base lens, never POV's
  *      last view, and the FOV line is not shown; nor is it on a frame with no position (an instant SGP4 refuses), where the free
  *      camera stands in, as it does for POV.
+ *  10. the spacecraft shown with this one (L104): `overlay`, a function handed in by setOverlay (scene/also3d.ts, fetched only when there
+ *      is one to draw), called once a frame after the camera has moved and before the frame is drawn; null by default, and then nothing
+ *      is called.
  * While none of them is on, nothing else is touched: the geometry, the shaders, the palette and every figure are the old file's, which is what the pixel and
  * scene-inventory comparison against the old page (verification/gate/ab3d.js) holds to.
  */
@@ -90,6 +93,7 @@ let onClose = null, craft = null;
 let onboard = false, onOnboard = null, onboardAim = null;   // CHANGED (L89): the spacecraft's own camera
 const onboardWait = { yaw: 0, pitch: -89 };     // CHANGED (L89): until its aim is handed in, straight down (aimPov's base lens), not POV's
 let povPath = false;                             // CHANGED (L88): the orbit's path drawn in POV (the old file's), off
+let overlay = null;                              // CHANGED (L104): the spacecraft shown with this one (scene/also3d.ts), or none
 let dragging = false, lastPt = null, pinch0 = 0, travel = 0, downPt = null;
 let nearCull = [];                               // points too close to the camera to be useful
 let onPick = null, onFollow = null, onSite = null, onPov = null, started = false, fovOn = true;
@@ -330,7 +334,7 @@ function setSurface(key, onStatus){
     look = mod.makeLook({ renderer, earth, earthGroup, atmo, photoMat: photoMaterial(), world: GT.WORLD, lean: lean(), wake: global.wake });
     if(earth && earth.material === photoMat) earth.material = look.surface(photoMat);
     if(global.wake) global.wake();
-  }).catch(() => { if(seq === surfaceSeq) say('ready', texDetail('') + ' — ' + global.lookFailed + '.', texMeta); });
+  }).catch(() => { if(seq === surfaceSeq) say('ready', texDetail('') + '; ' + global.lookFailed + '.', texMeta); });     // CHANGED (L103): a semicolon for the dash
   if(key === 'vector' || !global.GlobeTex){
     texSizes = [];
     if(earth && vectorMat) earth.material = vectorMat;
@@ -1558,6 +1562,7 @@ function tick(ts){
     } else global.OrbitViz.setHover(null);
   }
   paintLabels(satPos, el);
+  if(overlay) overlay(cam, simTime, gmst);        // CHANGED (L104): the others shown with it, at this frame's instant and camera
   fadeHeads();
   sharpen(ts);                                    // after the camera has moved for this frame
   if(look) look.frame(cam);                       // CHANGED (L71): the realistic look's Sun and camera, before the frame is drawn
@@ -1679,7 +1684,7 @@ function paintLabels(satPos, el){
       const h = 2*Math.atan(Math.tan(v*RAD/2) * cam.aspect)*DEG;
       const f = 36 / (2*Math.tan(h*RAD/2));
       labels.fov.textContent = h.toFixed(1)+'° × '+v.toFixed(1)+'°';
-      labels.fov.title = 'horizontal × vertical field of view — about '
+      labels.fov.title = 'horizontal × vertical field of view, about '     // CHANGED (L103)
                        + f.toFixed(0) + ' mm on 35 mm';
       if(labels.fovmm) labels.fovmm.textContent = '≈' + f.toFixed(0) + ' mm';
       labels.fov.parentNode.hidden = false;
@@ -1707,7 +1712,7 @@ function paintLabels(satPos, el){
         labels.gsd.textContent = t.text;
         if(labels.gsdu) labels.gsdu.textContent = t.unit;
         labels.gsd.title = 'ground covered by one rendered pixel, across × along '
-          + 'the look direction — slant range ' + g.range.toFixed(0)
+          + 'the look direction, at a slant range of ' + g.range.toFixed(0)     // CHANGED (L103)
           + ' km, incidence ' + g.inc.toFixed(1) + '°'
           + (g.nadir ? ', ' + gsdText({x:g.nadir, y:g.nadir}).text.split(' × ')[0]
                      + ' ' + gsdText({x:g.nadir, y:g.nadir}).unit + ' straight down' : '');
@@ -1722,7 +1727,7 @@ function paintLabels(satPos, el){
         labels.gsd.textContent = t.text.split(' × ')[0];
         if(labels.gsdu) labels.gsdu.textContent = t.unit + ' at nadir' + (g.nadirSeen ? '' : ', below frame');
         labels.gsd.title = 'the centre of the view clears the limb, so a pixel '
-          + 'there covers no bounded patch of ground — this is the figure '
+          + 'there covers no bounded patch of ground, so this is the figure '     // CHANGED (L103)
           + 'straight down from the spacecraft instead, in the same lens';
       } else {
         labels.gsd.textContent = '—';
@@ -1844,6 +1849,8 @@ const Orbit3D = {
   setOnboard(v){ setOnboardState(!!v); },
   get onboard(){ return onboard; },
   setOnboardAim(f){ onboardAim = typeof f === 'function' ? f : null; },
+  /* CHANGED (L104): the spacecraft shown with this one: (cam, simTime, gmst) => void, called once a frame, or null */
+  setOverlay(f){ overlay = typeof f === 'function' ? f : null; },
   /* CHANGED (L88): the orbit's path in POV, off; on, as the old file drew it */
   showPovPath(v){ povPath = !!v; },
   get povPath(){ return povPath; },

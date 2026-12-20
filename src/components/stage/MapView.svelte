@@ -13,14 +13,14 @@
   import { isCustom } from '../../lib/planner/custom';
   import { CATCOL_CHOICES, CATCOL_GROUP } from '../../lib/text/catcolour';
   import { FULL, FULL_EXIT, SITE_LAYER } from '../../lib/text/view';
-  import { MAP_CATALOGUE, MAP_FOOTPRINT, MAP_FULL_TITLE, MAP_LAYERS, MAP_TRAIL, MAP_TRAILS, mapCatSay } from '../../lib/text/map';
+  import { MAP_CATALOGUE, MAP_FOOTPRINT, MAP_FULL_TITLE, MAP_LAYERS, MAP_TRAIL, MAP_TRAILS, mapAlsoSay, mapCatSay } from '../../lib/text/map';
   import Segmented from '../ui/Segmented.svelte';
   import Popover from '../ui/Popover.svelte';
   import Button from '../ui/Button.svelte';
   import Icon from '../ui/Icon.svelte';
   import { globe, type TrailKey } from './globe-state.svelte';
   import { MapPainter, readColors, type MapColors, type MapDots } from './draw-map';
-  import { ONE_COLOUR, mapcat } from './map-layers.svelte';
+  import { ONE_COLOUR, mapalso, mapcat } from './map-layers.svelte';
 
   /* The flat ground-track map (the Map tab), a chunk of its own since L86, fetched the first time the tab is shown: the track, the passes
      above the mask in orange, the day/night line, the observer and where the spacecraft is now, painted on a canvas, so the picture is
@@ -41,7 +41,12 @@
     const ro = new ResizeObserver(() => { if (painter?.resize()) resized++; });
     ro.observe(canvas);
     resized++;
-    return () => ro.disconnect();
+    /* the spacecraft shown with the one on screen (L104): their chunk, the first time there are some (a link to them, or the list
+       changed: the store's event, 'gt-also', named here as a string so the map imports nothing of theirs) */
+    const also = () => mapalso.want();
+    if (/[?&]also=/.test(location.search)) also();
+    addEventListener('gt-also', also);
+    return () => { ro.disconnect(); removeEventListener('gt-also', also); };
   });
 
   /* colours are read once per theme, not once per stroke */
@@ -94,7 +99,7 @@
 
   $effect(() => {
     resized; frame; const col = colors, a = app.analysis, h = hover, t = tint, sk = skip;
-    const site = globe.layers.site, fp = globe.layers.footprint, tr = globe.trail, on = dotsOn;
+    const site = globe.layers.site, fp = globe.layers.footprint, tr = globe.trail, on = dotsOn, more = mapalso.items;
     const ms = untrack(() => clock.tick.ms);
     /* the map is drawn while it is showing: a tab not chosen is hidden, and has no size to draw into */
     if (!painter || !col || !a || prefs.tab !== 'map') return;
@@ -108,7 +113,7 @@
     painter.draw({
       analysis: a, site: app.site, mask: MASK, world: app.world, cur: app.sampleAt(ms),
       subsolar: sun.subsolar(new Date(ms)), footprint: fp, colors: col,
-      siteOn: site, trail: trailOf(a, tr, ms), dots
+      siteOn: site, trail: trailOf(a, tr, ms), dots, also: more.length ? mapalso.at(more, a, tr, ms) : []
     });
   });
 
@@ -124,7 +129,7 @@
 
   const label = $derived(app.analysis
     ? 'Ground track of ' + app.analysis.entry.name + ' over ' + app.analysis.hours + ' hours, with the passes above the ' + MASK + ' degree mask from ' + app.site.name + ' in orange.'
-      + (dotsOn ? mapCatSay(app.catalogue.length - 1) : '')
+      + (dotsOn ? mapCatSay(app.catalogue.length - 1) : '') + mapAlsoSay(mapalso.items.map(it => it.name))
     : 'Ground track map');
 
   /* ---- full screen (L86, as the globe's, L78 and L85) ----------------------------------------------------------------------------- *

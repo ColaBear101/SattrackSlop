@@ -4,7 +4,7 @@ title: "Brouwer vs. Kozai mean motion"
 tags: [orbital-mechanics, verification]
 sources: [readme-overview-and-assignment]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-19
 ---
 
 # Brouwer vs. Kozai mean motion
@@ -23,7 +23,7 @@ For [[knacksat-2]]'s assignment element set (README.md#L498-L514):
 | Shown on the page | SGP4 converts the Kozai mean motion to Brouwer's during initialisation and recovers the Brouwer semi-major axis from it, on WGS-72 "where the theory is defined" | **6741.908 km** |
 | Difference | naive against shown | −512 m |
 
-The README's point is that the naive route is "a formula SGP4 does not use" (README.md#L526-L527): the page shows the semi-major axis SGP4 itself works with, and the element table labels its source as "SGP4's Brouwer value, recovered from the Kozai mean motion" (README.md#L486).
+The README's point is that the naive route is one "SGP4 does not use" (README.md#L526-L527): the page shows the semi-major axis SGP4 itself works with, and the element table labels its source as "SGP4's Brouwer value, recovered from the Kozai mean motion" (README.md#L486).
 
 ## How big the difference is, and where
 
@@ -33,7 +33,7 @@ The README's point is that the naive route is "a formula SGP4 does not use" (REA
 
 ## What it is not: mean vs. osculating
 
-The README stresses that neither 6741.908 km nor 6741.396 km is the semi-major axis of the ellipse the spacecraft is actually on at epoch (README.md#L520). All six TLE-derived elements are SGP4 *mean* elements, with periodic terms averaged out, not osculating two-body elements — "a distinction that turns out to matter more" than the Kozai/Brouwer one (README.md#L493-L496).
+The README stresses that neither 6741.908 km nor 6741.396 km is the semi-major axis of the ellipse the spacecraft is actually on at epoch (README.md#L520). All six TLE-derived elements are SGP4 *mean* elements, with periodic terms averaged out, not osculating two-body elements, and that gap, "6 km in a here, outweighs the 512 m correction" from Kozai to Brouwer (README.md#L493-L496).
 
 - Converting SGP4's own position and velocity at epoch to two-body elements, on SGP4's μ = 398 600.8 km³/s², gives an osculating a = 6747.93 km, e = 0.0012452 and ω = 83.03°, against the mean 6741.908 km, 0.0007959 and 152.63° (README.md#L521-L523).
 - The osculating a moves 12.1 km over one revolution (README.md#L523).

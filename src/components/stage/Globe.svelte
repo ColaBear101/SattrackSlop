@@ -147,7 +147,7 @@
     </div>
   {/if}
   {#if globe.status === 'unavailable'}
-    <p class="o3-fallback" id="o3fallback" role="status">WebGL is not available here — the flat ground track plots the same orbit.</p>
+    <p class="o3-fallback" id="o3fallback" role="status">WebGL is not available here. The flat ground track plots the same orbit.</p>
   {/if}
 </div>
 

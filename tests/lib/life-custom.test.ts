@@ -14,7 +14,7 @@ const EPOCH = Date.UTC(2026, 2, 1, 6, 0, 0);
 const el = (o: Partial<CustomElements> = {}): CustomElements => ({ a: 6878.137, e: 0.0001, i: 51.6, am: 0.0123, epoch: EPOCH, ...o });
 const pts = (end: number) => [{ t: 0, h: 500.04 }, { t: end / 2, h: 300 }, { t: end, h: 120 }];
 
-const SPAN_NONE = 'planned orbit — nothing was requested';
+const SPAN_NONE = 'planned orbit: nothing was requested';     // L103: no dashes in what the page says
 const SPAN = 'forecast from your drag assumption, not from a history';
 const NO_ELEMENTS = 'This entry carries no elements to forecast from.';
 const HEAD = (am: string) => 'This is the page’s atmosphere model run forward from the area-to-mass ratio you typed, ' + am + '. ' +
@@ -77,7 +77,7 @@ describe('an entry with nothing to forecast from', () => {
 });
 
 describe('an orbit the model gives no forecast for (model "none")', () => {
-  const HIST = { alt: '—', rate: '—', hist: 'none — planned orbit' };
+  const HIST = { alt: '—', rate: '—', hist: 'none (planned orbit)' };
 
   it('deep: the Moon and the Sun, not drag, and the perigee as a number with a thousands comma', () => {
     const r = lifeCustomPaint(none('deep', 35786.4), el({ a: 42164.182 }));
@@ -94,7 +94,7 @@ describe('an orbit the model gives no forecast for (model "none")', () => {
     const r = lifeCustomPaint(none('high-perigee', 1500.4), el());
     expect(said(r)).toEqual({
       big: 'No drag estimate', sub: 'perigee 1,500 km', span: SPAN_NONE,
-      note: 'Perigee is 1,500 km, above the 1,000 km where the atmosphere this page knows ends, so no estimate is offered. For a compact satellite the air does not decide how long this orbit lasts; for a very light sail or balloon it still might.'
+      note: 'Perigee is 1,500 km, above the 1,000 km where the atmosphere this page knows ends, so no estimate is offered. For a compact satellite the air does not decide how long this orbit lasts; for a sail or a balloon it still might.'
     });
     expect(bolds(r.view.note)).toEqual(['1,500 km']);
     expect(r.fields).toEqual(HIST);
@@ -155,7 +155,7 @@ describe('a forecast: three runs from the drag the reader typed', () => {
       span: SPAN
     });
     expect(bolds(r.view.note)).toEqual(['0.0123 m²/kg']);
-    expect(r.fields).toEqual({ alt: '500.0 km', rate: '-0.012 km/day', hist: 'none — planned orbit' });
+    expect(r.fields).toEqual({ alt: '500.0 km', rate: '-0.012 km/day', hist: 'none (planned orbit)' });
     noDate(r);
   });
   it('circular: the chart is drawn from the three runs, at the epoch, with no history behind it', () => {
@@ -183,7 +183,7 @@ describe('a forecast: three runs from the drag the reader typed', () => {
       span: SPAN
     });
     expect(bolds(r.view.note)).toEqual(['0.0123 m²/kg', '522 km']);
-    expect(r.fields).toEqual({ alt: '521.6 km', rate: '-0.005 km/day', hist: 'none — planned orbit' });
+    expect(r.fields).toEqual({ alt: '521.6 km', rate: '-0.005 km/day', hist: 'none (planned orbit)' });
     expect(r.chart).toMatchObject({ custom: true, eccentric: true, P: [{ t: EPOCH, sma: 521.6, ecc: 0.04 }], r: { hNow: 521.6, tNow: EPOCH, verdict: 'custom' } });
     noDate(r);
   });
@@ -198,7 +198,7 @@ describe('a forecast: three runs from the drag the reader typed', () => {
     const r = lifeCustomPaint(low, el({ a: 6378.135 + 130 }));
     expect(r.view.big).toBe('12 hours');
     expect(r.view.sub).toBe('between 5 hours and 36 hours after the epoch');
-    expect(r.fields).toEqual({ alt: '130.2 km', rate: '-30.123 km/day', hist: 'none — planned orbit' });
+    expect(r.fields).toEqual({ alt: '130.2 km', rate: '-30.123 km/day', hist: 'none (planned orbit)' });
     noDate(r);
     const brief = lifeCustomPaint(circular({ mid: 1 / 48, lo: 1 / 144, hi: 1 / 16 }), el());
     expect(brief.view.big).toBe('1 hour');
@@ -229,7 +229,7 @@ describe('a forecast: three runs from the drag the reader typed', () => {
       expect('action' in r.view).toBe(false);
       expect(plain(r.view.note)).toContain('No element-set history was requested, because none exists.');
       expect(r.view.span).toBe(SPAN);
-      expect(r.fields.hist).toBe('none — planned orbit');
+      expect(r.fields.hist).toBe('none (planned orbit)');
     }
   });
   it('leaves the forecast and the elements it was given as they were', () => {

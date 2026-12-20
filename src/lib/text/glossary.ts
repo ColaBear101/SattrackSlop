@@ -42,7 +42,7 @@ export const GLOSSARY: readonly Term[] = [
   { id: "t-pov", term: "POV, FOV, GSD",
     text: "Point of view: the camera that rides the spacecraft, looking along its track. Field of view: the width of that lens, in degrees. Ground sample distance: the ground one screen pixel covers." },
   { id: "t-ar", term: "AR, heading, declination",
-    text: "Augmented reality: on a phone or tablet, the sky drawn over the rear camera’s picture where the phone points — the spacecraft, its pass, the horizon, the 5° mask and the Sun. The heading is the bearing the camera faces, from true north through east. A phone’s compass finds magnetic north; the declination is how far that lies east (+) or west (−) of true north at the observer, taken from the World Magnetic Model, WMM2025. A phone’s compass is often several degrees out, so the drawn sky can be turned by hand." },
+    text: "Augmented reality: on a phone or tablet, the sky drawn over the rear camera’s picture where the phone points: the spacecraft, its pass, the horizon, the 5° mask and the Sun. The heading is the bearing the camera faces, from true north through east. A phone’s compass finds magnetic north; the declination is how far that lies east (+) or west (−) of true north at the observer, taken from the World Magnetic Model, WMM2025. A phone’s compass is often several degrees out, so the drawn sky can be turned by hand." },
   { id: "t-reentry", term: "Decay, entry interface",
     text: "Decay is the slow loss of altitude to atmospheric drag. The entry interface, taken as 120 km, is the height below which an orbit lasts a revolution or two at most; an object SGP4 takes below it has re-entered or is about to." },
   { id: "t-brief", term: "Earth Resources group, the brief",

@@ -17,6 +17,9 @@
      place=   the observer's name (24 characters at most), with `site` (the console names a linked position "Linked site"); zone= its
               time zone, an IANA name
 
+   The console's `also=` (L104), the spacecraft drawn with the one on screen, one word each, is the console's own word, read by the embed
+   with the console's own store and kept in the link to the whole console; the builder writes it here.
+
    and how the spacecraft's model flies in the close-up and the onboard camera (lib/models/attitude.ts, L77), which the close-up's card
    and its "How it flies" panel set on the console, and which a reader of an embed without the card cannot:
 
@@ -59,6 +62,22 @@ export const PLACE_MAX = 24;               // the console keeps a site's name to
 export const DEVICE_NAME = 'My location';
 /* the observer a link without `site` opens on: the body's own (lib/core), Bangkok; the tests hold it equal */
 export const HOME_NAME = 'Bangkok';
+
+/* The spacecraft shown with the one on screen (L104): lib/catalogue/also.ts's limit, colours and reader, carried here as the link's lists
+   are, since that module is the console's chunk's (the builder importing it would split it into a chunk of its own, which the entry would
+   name); the tests hold the two equal. */
+export const ALSO_MOST = 8;
+export const ALSO_HUES = ['#8F6FE8', '#3FA34D', '#C99A1E', '#4A73D9', '#A8734A', '#84A83A', '#B260C9', '#6F8594'] as const;
+/** The NORAD numbers in `also=` words (a list with commas read too): five digits, each once, at most ALSO_MOST, in their order. */
+export function alsoNums(words: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const w of words) for (const s of w.split(',')) {
+    const t = s.trim(), n = /^\d{1,5}$/.test(t) ? Number(t) : 0;
+    const k = n > 0 ? String(n).padStart(5, '0') : '';
+    if (k && !out.includes(k) && out.length < ALSO_MOST) out.push(k);
+  }
+  return out;
+}
 
 export type EmbedLayer = (typeof EMBED_LAYERS)[number];
 export type EmbedTheme = 'auto' | 'light' | 'dark';
@@ -105,6 +124,8 @@ export interface EmbedChoice {
   speed: number;
   /** how the model flies; null, or FLY_OWN, is its own */
   flight?: EmbedFlight | null;
+  /** the catalogue numbers drawn with it (L104), in their order; none when absent */
+  also?: readonly string[];
 }
 
 /** What the console and the embed open with: a value equal to it is left out of the address. */
@@ -229,6 +250,7 @@ const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.
 /** The embed's query, in a fixed order, with what it opens with left out (so the code stays as short as the choice). */
 export function embedQuery(c: EmbedChoice): string {
   const q: [string, string][] = [['sat', c.sat]];
+  for (const n of alsoNums(c.also ?? [])) if (n !== c.sat) q.push(['also', n]);
   const O = EMBED_OPEN;
   if (c.span !== O.span && (EMBED_SPANS as readonly number[]).includes(c.span)) q.push(['span', String(c.span)]);
   if (c.site) {

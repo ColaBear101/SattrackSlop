@@ -41,7 +41,7 @@
       <!-- the tools: in the row with Go live where the screen is upright; in the top bar's free middle where it is held sideways -->
       <div class="ar-tools">
         <button class="btn" id="ar-snap" type="button" title="Save a picture of what this view shows" disabled>Snap</button>
-        <button class="btn" id="ar-aimbtn" type="button" aria-label="Aim: camera — the crosshair follows the camera on the back of the phone; press to follow the phone’s head, its top edge, instead">Aim: camera</button>
+        <button class="btn" id="ar-aimbtn" type="button" aria-label="Aim: camera. The crosshair follows the camera on the back of the phone; press to follow the phone’s head, its top edge, instead">Aim: camera</button>
         <button class="btn" id="ar-radarbtn" type="button" aria-pressed="true">Radar</button>
         <button class="btn" id="ar-alignbtn" type="button" aria-expanded="false" aria-controls="ar-align">Align</button>
       </div>

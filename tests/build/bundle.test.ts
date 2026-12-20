@@ -5,6 +5,8 @@ import * as CMP from '../../src/lib/text/life-compare';
 import { CMP_OPEN, CMP_OPEN_FAILED } from '../../src/lib/text/life-compare-open';
 import * as EMB from '../../src/lib/text/embed';
 import { EMBED_BUTTON, EMBED_BUTTON_TITLE } from '../../src/lib/text/embed-open';
+import * as ALSO from '../../src/lib/text/also';
+import { ALSO_OPEN } from '../../src/lib/text/also-open';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const dist = path.join(ROOT, 'dist');
@@ -185,6 +187,38 @@ describe.skipIf(!built)('the production bundle', () => {
       const app = fs.readFileSync(path.join(ROOT, 'src', 'state', 'app.svelte.ts'), 'utf8');
       const used = new Set([...app.matchAll(/\bdoppler\.(\w+)/g)].map(m => m[1]).filter(m => m !== 'svelte'));   // not the module's name
       expect([...used]).toEqual(['ensure']);
+    });
+  });
+
+  /* The spacecraft shown with the one on screen (CHANGES-FROM-LEGACY.md, L104): the picker's button in the entry, everything else one chunk
+     the entry names (the store, the dialog with its styles, the globe's part), and the globe's overlay one the chunk fetches. */
+  describe('the spacecraft shown with the one on screen', () => {
+    const preload = [...html.matchAll(/<link rel="modulepreload"[^>]*href="\/(assets\/[^"]+\.js)"/g)].map(m => m[1]!);
+    const entryCode = built ? [entry!, ...preload].map(read).join('\n') : '';
+    const words = [ALSO.ALSO_HEAD, ALSO.ALSO_NONE_YET, ALSO.ALSO_FIND_HINT, ALSO.ALSO_CLEAR, ALSO.ALSO_FULL];
+    const plain = (code: string) => code.replace(/\\'/g, '\'');
+    const named = (re: RegExp) => assets.filter(f => re.test(f));
+
+    it('has its button in the entry and the rest in one chunk, which the entry names', () => {
+      expect(entryCode).toContain(ALSO_OPEN);
+      const chunk = named(/^also-chunk-[A-Za-z0-9_-]{8}\.js$/);
+      expect(chunk).toHaveLength(1);
+      expect(entryCode).toContain(chunk[0]);
+      const code = plain(read('assets/' + chunk[0]));
+      for (const w of words) expect(code, w).toContain(w);
+      expect(code).toMatch(/\.alsodlg\.svelte-[a-z0-9]+ ?\{/);              // the dialog's styles, injected
+      for (const w of words) expect(plain(entryCode), w).not.toContain(w);
+      expect(named(/\.css$/).some(f => /^(also|Also)/.test(f))).toBe(false);
+    });
+
+    it('fetches the globe\'s overlay from that chunk, and splits nothing else out', () => {
+      const own = named(/^also3d-[A-Za-z0-9_-]{8}\.js$/);
+      expect(own).toHaveLength(1);
+      expect(entryCode).not.toContain(own[0]);
+      /* three.js is handed to it by the scene: no chunk of three's own besides three.module, the scene's */
+      expect(named(/^three-[A-Za-z0-9_-]{8}\.js$/)).toEqual([]);
+      /* the address's word and its words are in the chunk, not split into ones the entry would name */
+      expect(named(/^also(?!-chunk|3d)[A-Za-z0-9_.-]*\.js$/)).toEqual([]);
     });
   });
 });

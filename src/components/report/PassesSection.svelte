@@ -31,7 +31,7 @@
 
   <div class="access">
   <div class="tbl">
-  <p class="eyebrow cap">Access windows — click a row for its sky track<span>{' · scroll sideways for more columns'}</span></p>
+  <p class="eyebrow cap">Access windows: click a row for its sky track<span>{' · scroll sideways for more columns'}</span></p>
   <!-- it scrolls sideways on a narrow screen, so it is a region the keyboard can reach and scroll (axe: scrollable-region-focusable) -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="tablewrap" tabindex="0" role="region" aria-label="Access windows">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEVICE_NAME, HOME_NAME, EMBED_CAMS, EMBED_COLOURS, EMBED_LAYERS, EMBED_OPEN, EMBED_SPANS, EMBED_TRAILS, EMBED_UI, EMBED_UI_OPEN, EMBED_UI_READER, EMBED_UI_SHOWN, PLACE_MAX,
+  DEVICE_NAME, HOME_NAME, EMBED_CAMS, EMBED_COLOURS, EMBED_LAYERS, EMBED_OPEN, EMBED_SPANS, EMBED_TRAILS, EMBED_UI, EMBED_UI_OPEN, EMBED_UI_READER, EMBED_UI_SHOWN, EMBED_UI_START, PLACE_MAX,
   AXES as E_AXES, EMBED_MODELS, LOGOS_SAT, FLY_OWN, KEPT_FLIGHT_KEY, MAX_SPIN as E_MAX_SPIN, POINTINGS as E_POINTINGS,
   cleanPlace, consoleUrl, embedModel, embedQuery, embedUrl, flightAttitude, iframeCode, keptAttitude, readEmbed, readFlight,
   type EmbedChoice, type EmbedFlight
@@ -100,19 +100,29 @@ describe('readEmbed', () => {
   });
 
   it('keeps its list in its own order whatever order the address gives', () => {
-    expect(readEmbed('?ui=full,readouts,tabs,layers,card,key,logos,views,clock,name').ui)
-      .toEqual(['name', 'clock', 'key', 'readouts', 'logos', 'views', 'card', 'layers', 'tabs', 'full']);
+    expect(readEmbed('?ui=zoom,full,readouts,tabs,layers,card,key,logos,views,clock,name').ui)
+      .toEqual(['name', 'clock', 'key', 'readouts', 'logos', 'views', 'card', 'layers', 'tabs', 'full', 'zoom']);
   });
 
-  it('offers the reader each choice on its own: the view, the close-up\'s card, the layers, the picture, full screen', () => {
+  it('offers the reader each choice on its own: the view, the close-up\'s card, the layers, the picture, full screen, zoom', () => {
     expect([...EMBED_UI]).toEqual([...EMBED_UI_SHOWN, ...EMBED_UI_READER]);
-    expect([...EMBED_UI_READER]).toEqual(['views', 'card', 'layers', 'tabs', 'full']);
+    expect([...EMBED_UI_READER]).toEqual(['views', 'card', 'layers', 'tabs', 'full', 'zoom']);
     for (const k of EMBED_UI_READER) {
       const q = embedQuery({ ...base, ui: [...EMBED_UI_OPEN, k] });
       expect(q).toBe('sat=67683&ui=name,clock,key,logos,' + k);
       expect(readEmbed('?' + q).ui).toEqual([...EMBED_UI_OPEN, k]);
     }
     expect(readEmbed('?' + embedQuery({ ...base, ui: ['views', 'layers'] })).ui).toEqual(['views', 'layers']);
+  });
+
+  /* L105: the builder starts with full screen and zoom, so an embed made now carries both; an address made before is read as it was */
+  it('starts the builder with full screen and zoom, and reads an address without them as before', () => {
+    expect([...EMBED_UI_START]).toEqual([...EMBED_UI_OPEN, 'full', 'zoom']);
+    const q = embedQuery({ ...base, ui: [...EMBED_UI_START] });
+    expect(q).toBe('sat=67683&ui=name,clock,key,logos,full,zoom');
+    expect(readEmbed('?' + q).ui).toEqual([...EMBED_UI_START]);
+    expect(readEmbed('?sat=67683').ui).toEqual([...EMBED_UI_OPEN]);
+    expect(readEmbed('?sat=67683&ui=name,clock,key,logos,full').ui).not.toContain('zoom');
   });
 });
 

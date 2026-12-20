@@ -17,7 +17,7 @@ Keep summaries to one line. When this file passes ~300 lines or the wiki passes 
 - [[readme-decay-and-planner]] — README L2057–2867: decay history, model, backtest, refusals, comparison, planner, Professor, checks.
 - [[readme-mission-planner]] — README L2868–3977: the mission planner, its build, panels, maths, trips, probes, link, checks.
 - [[readme-moon-data-and-radio]] — README L3978–5564: Moon pages (the Earth–Moon page as a record), provenance, exports, embedding a view, observer, optics, Doppler, refresh, decayed objects, running it.
-- [[changes-from-legacy]] — The ledger: three tables, row ids vs file lines, themed map of rows 1–11, A–X, L1–L104 (L62–L65 elsewhere).
+- [[changes-from-legacy]] — The ledger: three tables, row ids vs file lines, themed map of rows 1–11, A–X, L1–L105 (L62–L65 elsewhere).
 - [[claude-md-project-instructions]] — CLAUDE.md: the one rule, layout, commands, working rules, each linked to concept pages.
 - [[llm-wiki-idea-file]] — The LLM Wiki pattern this wiki follows, and how it is adapted here.
 
@@ -64,7 +64,7 @@ Keep summaries to one line. When this file passes ~300 lines or the wiki passes 
 - [[spacecraft-attitude]] — "How it flies": pointing modes, yaw/pitch/roll signs, spin rates, clock tie.
 - [[reader-uploaded-models]] — Reader-supplied .glb/.gltf: validation, IndexedDB-only storage, removal and Forget.
 - [[spacecraft-shown-together]] — Up to eight catalogue spacecraft drawn with the one on screen (L104): the dialog, the globe's overlay, the map, `also=` in the link and the embed, the entry's last bytes.
-- [[embed]] — `embed.html` (L102): one spacecraft on the globe or map in another page's iframe; the builder, its link words (the close-up's flight among them), its own build, nothing stored.
+- [[embed]] — `embed.html` (L102): one spacecraft on the globe or map in another page's iframe; the builder, its link words (the close-up's flight among them; the reader's zoom buttons, L105), its own build, nothing stored.
 - [[page-navigation-and-accessibility]] — Responsive layout, skip links, Layers popover, phone layout, 11 px floor, Terms.
 
 ### AR (sky through the phone)

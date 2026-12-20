@@ -58,12 +58,12 @@ taken for that visit without being saved over your own. `also=`, one word a NORA
 
 **Embed**, beside the spacecraft's name and its star in the page's header (on a phone an icon beside Plan), makes the code for an `<iframe>` that shows one spacecraft on the globe or the map
 in another page (L102): choose the picture, what is shown with it (the name, the clock, the key, the position and the look, and for KNACKSAT-2 the logos of KMUTNB and INSTED), what the
-reader may change (the view, the close-up's card, the layers, globe or map, full screen, each on its own), what is drawn, the trail, the camera and, for the close-up, how the model flies and how fast it turns, the surface,
+reader may change (the view, the close-up's card, the layers, globe or map, full screen, zoom, each on its own), what is drawn, the trail, the camera and, for the close-up, how the model flies and how fast it turns, the surface,
 the theme, the clock's speed and the size, with a live preview, then copy it: `embed.html`, the console's link words and four of its own:
 
 | Word | Means |
 |---|---|
-| `ui=` | what is shown around the picture, `name`, `clock`, `key`, `readouts`, `logos` (KNACKSAT-2's makers' logos over the globe, offered for it alone), and what the reader may change, each on its own: `views` (the camera), `card` (the close-up's card), `layers`, `tabs` (globe or map), `full` (full screen) (absent: `name,clock,key,logos`; `ui=` alone: the picture and the slim bar that links to the whole console) |
+| `ui=` | what is shown around the picture, `name`, `clock`, `key`, `readouts`, `logos` (KNACKSAT-2's makers' logos over the globe, offered for it alone), and what the reader may change, each on its own: `views` (the camera), `card` (the close-up's card), `layers`, `tabs` (globe or map), `full` (full screen), `zoom` (+ and − on the globe) (absent: `name,clock,key,logos`, while the builder starts with `full,zoom` as well; `ui=` alone: the picture and the slim bar that links to the whole console) |
 | `theme=` | `light` or `dark` (absent: the reader's system) |
 | `speed=` | the clock, 1 to 3600 times real time (absent: real time) |
 | `place=`, `zone=` | the observer's name and IANA time zone, with `site=` |
@@ -75,7 +75,7 @@ the theme, the clock's speed and the size, with a live preview, then copy it: `e
 ```
 
 An embed keeps nothing in the reader's browser and reads nothing the reader saved on the console, so it opens on what its author
-chose. Without `views` the wheel scrolls the page around it, and a pinch or a held <kbd>Ctrl</kbd> zooms the globe. With the Close-up or the Onboard camera, `point=` (`sun`, `stars`), `face=` (`back`, `top`, `bottom`, `left`, `right`), `turn=` (yaw, pitch and roll, degrees) and `spin=` (the rotation speed about the model's own X, Y and Z, degrees a second; `spin=0,0,0` none) say how the model flies, which an embed without its card leaves its reader no way to change. The spacecraft drawn with the one on screen go into the embed too, as `also=` right after `sat=`, each kept or left out in the builder.
+chose. Without `views` the wheel scrolls the page around it, and a pinch, a held <kbd>Ctrl</kbd> or the + and − buttons (`zoom`) zoom the globe. With the Close-up or the Onboard camera, `point=` (`sun`, `stars`), `face=` (`back`, `top`, `bottom`, `left`, `right`), `turn=` (yaw, pitch and roll, degrees) and `spin=` (the rotation speed about the model's own X, Y and Z, degrees a second; `spin=0,0,0` none) say how the model flies, which an embed without its card leaves its reader no way to change. The spacecraft drawn with the one on screen go into the embed too, as `also=` right after `sat=`, each kept or left out in the builder.
 
 Keys: <kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> a minute back/forward (with <kbd>Shift</kbd>, an hour) · <kbd>[</kbd> <kbd>]</kbd> slower/faster · <kbd>g</kbd> globe · <kbd>m</kbd> map · <kbd>/</kbd> search for a spacecraft.
 
@@ -4509,7 +4509,7 @@ of its own fetched at the first press), which starts from the view on screen and
 
 - the picture (the globe or the map) and what is shown with it: the spacecraft's name, the clock, the key, the logos of KNACKSAT-2's makers, KMUTNB and INSTED (offered for it alone, and shown unless taken out), and the position and the look
   from the observer; and what the reader may change, each on its own: the view (the camera row; with it a dot can be pressed to load
-  it), the close-up's card (its spin rates and *How it flies…*), the layers (the Layers panel, on the globe and the map), the picture (Globe and Map as tabs) and full screen;
+  it), the close-up's card (its spin rates and *How it flies…*), the layers (the Layers panel, on the globe and the map), the picture (Globe and Map as tabs), full screen and zoom (+ and − at the globe's right edge), the last two ticked when the builder opens;
 - what is drawn (the Layers panel's switches), the trail, the camera, the surface and the catalogue's colouring, in the link's own words; and, with the Close-up or the Onboard camera, how the spacecraft's model flies (*How it flies*: along the track, toward the Sun or fixed among the stars, the face it leads with, yaw, pitch and roll, and its rotation speed about each of its own axes), all that the close-up's card and its panel set on the console, since the reader of an embed without the card can set none of it; it starts from how the model flies on screen;
 - the observer: the one on screen, named, with its time zone, the page's own, or another place, found by its name (Open-Meteo's search, the observer's own, copied into `src/lib/embed/place.ts`, since `lib/places` is the entry's) or typed in as a latitude and a longitude, and named as the author likes (24 characters; with no name, "Linked site"); a position this device gave is never put in the code,
   as the console never puts it in its address (the builder says so, and offers another place; it carries no height, as the console's link carries none);
@@ -4525,7 +4525,7 @@ opens with and read only when it is one of its values (and for the model, beside
 
 | Word | Values | Absent |
 |---|---|---|
-| `ui=` | `name`, `clock`, `key`, `readouts`, `logos`, then the reader's `views`, `card`, `layers`, `tabs`, `full`, in that order | `name,clock,key,logos` (`ui=` alone: none) |
+| `ui=` | `name`, `clock`, `key`, `readouts`, `logos`, then the reader's `views`, `card`, `layers`, `tabs`, `full`, `zoom`, in that order | `name,clock,key,logos` (`ui=` alone: none); the builder starts from `name,clock,key,logos,full,zoom` |
 | `theme=` | `light`, `dark` | the reader's system |
 | `speed=` | 1 to 3600 | 1, real time |
 | `place=`, `zone=` | a name of up to 24 characters (the console's own limit), an IANA zone | "Linked site", the nearest hour |
@@ -4547,7 +4547,7 @@ imported first, gives the page a `localStorage` of its own in memory before any 
 from `theme=` or the system, never from the console's saved one. How the model flies reaches the close-up the same way: `src/embed/flight.ts`, imported next, writes the address's flight into that storage as the reader's setting for the model (`gt.attitude`), before the close-up's chunk is ever fetched, so the craft is put up flying it.
 
 **It sits in somebody's page.** Without `views`, the wheel over the globe scrolls the page around the frame, as it would over a
-picture, and a pinch or a held <kbd>Ctrl</kbd> zooms the globe; with it the wheel is the globe's, as on the console. The console lays the
+picture, and a pinch, a held <kbd>Ctrl</kbd> or, with `zoom`, the + and − buttons zoom the globe (L105: a press is two of the wheel's notches, so each camera zooms as it does for the wheel, and the buttons sit in the globe's own box, so they are there in full screen; Onboard's lens is fixed, and with it they are hidden); with `views` the wheel is the globe's, as on the console. The console lays the
 globe's controls along its foot under 720 px, where the key is, so a narrow frame with any of the reader's controls has no key, as a
 phone's has none; without them a key asked for shows in a narrow frame too. The map's clock, which the console shows only in full
 screen, is said under the map. A slim bar under the picture always links to the whole console on the same spacecraft, site and view

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
-    DEVICE_NAME, HOME_NAME, EMBED_CAMS, EMBED_LAYERS, EMBED_SPEEDS, EMBED_TRAILS, EMBED_UI_SHOWN, EMBED_UI_READER, EMBED_UI_OPEN, LOGOS_SAT, PLACE_MAX,
+    DEVICE_NAME, HOME_NAME, EMBED_CAMS, EMBED_LAYERS, EMBED_SPEEDS, EMBED_TRAILS, EMBED_UI_SHOWN, EMBED_UI_READER, EMBED_UI_START, LOGOS_SAT, PLACE_MAX,
     KEPT_FLIGHT_KEY, MAX_SPIN, MAX_TURN, POINTINGS, ALSO_HUES, alsoNums, embedModel, keptAttitude,
     embedUrl, iframeCode, type EmbedChoice, type EmbedFlight, type EmbedLayer, type EmbedSize, type EmbedTheme, type EmbedUi
   } from '../../lib/embed/link';
@@ -54,7 +54,8 @@
   let cam = $state<EmbedChoice['cam']>(S.cam);
   let surface = $state(S.surface);
   let colour = $state<EmbedChoice['colour']>(S.colour);
-  let ui = $state<EmbedUi[]>([...EMBED_UI_OPEN]);
+  /* what the embed opens with, and the reader's full screen and zoom: an embed made now offers both unless its author takes them out */
+  let ui = $state<EmbedUi[]>([...EMBED_UI_START]);
   let theme = $state<EmbedTheme>('auto');
   let speed = $state(1);
   let fit = $state(true);
@@ -222,9 +223,9 @@
         <fieldset id="embedreader">
           <legend>{W.EMBED_READER}</legend>
           {#each EMBED_UI_READER as k (k)}
-            <label class:off={(k === 'views' || k === 'card') && globeOff}>
+            <label class:off={(k === 'views' || k === 'card' || k === 'zoom') && globeOff}>
               <input type="checkbox" checked={ui.includes(k)} onchange={e => { ui = toggle(ui, k, e.currentTarget.checked); }}>
-              <span>{W.EMBED_UI_WORDS[k]}{#if k === 'views'}<span class="only"> · {W.EMBED_GLOBE_ONLY}</span>{:else if k === 'card'}<span class="only"> · {W.EMBED_CLOSE_ONLY}</span>{/if}</span>
+              <span>{W.EMBED_UI_WORDS[k]}{#if k === 'views' || k === 'zoom'}<span class="only"> · {W.EMBED_GLOBE_ONLY}</span>{:else if k === 'card'}<span class="only"> · {W.EMBED_CLOSE_ONLY}</span>{/if}</span>
             </label>
           {/each}
           <p class="note hint">{W.EMBED_READER_NOTE}</p>

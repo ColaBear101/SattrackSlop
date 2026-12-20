@@ -7,9 +7,11 @@
      ui=      what is shown around the picture and what the reader may choose, a list in this order: name (the spacecraft's name),
               clock (UTC and the observer's time), key, readouts (the position and the look from the observer); then the reader's own
               choices, each on its own: views (the globe's camera row; with it the wheel zooms the globe and a dot can be pressed to load
-              it), layers (the Layers panel, on the globe and the map), tabs (Globe and Map, both offered), full (the full-screen button).
+              it), layers (the Layers panel, on the globe and the map), tabs (Globe and Map, both offered), full (the full-screen button),
+              zoom (+ and − buttons on the globe; the wheel stays the page's unless the view is offered too).
               Absent: name, clock and key. `ui=` alone: the picture alone, over the slim bar that links to the whole console, which is
-              always there.
+              always there. The builder starts with full screen and zoom as well (EMBED_UI_START), so an embed made now offers both unless
+              its author takes them out; an address without them is read as it always was.
               card (the close-up's card: its spin rates, how it flies, the view reset; without it the card is the model's name and
               credit alone, which a model's licence may ask for).
      theme=   light or dark; absent, the reader's system says
@@ -38,11 +40,13 @@ import type { Attitude, Axis, Pointing, V3 } from '../models/attitude';
 /** what is shown around the picture */
 export const EMBED_UI_SHOWN = ['name', 'clock', 'key', 'readouts', 'logos'] as const;
 /** what the reader may choose in the embed, each offered on its own */
-export const EMBED_UI_READER = ['views', 'card', 'layers', 'tabs', 'full'] as const;
+export const EMBED_UI_READER = ['views', 'card', 'layers', 'tabs', 'full', 'zoom'] as const;
 export const EMBED_UI = [...EMBED_UI_SHOWN, ...EMBED_UI_READER] as const;
 export type EmbedUi = (typeof EMBED_UI)[number];
 /** what is shown when the address says nothing */
 export const EMBED_UI_OPEN: readonly EmbedUi[] = ['name', 'clock', 'key', 'logos'];
+/** what the builder starts with: what the embed opens with, and the reader's full screen and zoom */
+export const EMBED_UI_START: readonly EmbedUi[] = [...EMBED_UI_OPEN, 'full', 'zoom'];
 /** the one spacecraft the globe carries its makers' logos for, KMUTNB's and INSTED's (components/stage/Globe.svelte, KNACKSAT2): `logos` is
  *  offered for it alone; the tests hold the two equal */
 export const LOGOS_SAT = '67683';

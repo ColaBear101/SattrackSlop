@@ -12,7 +12,7 @@
   import { readEmbed, consoleUrl, embedModel } from '../lib/embed/link';
   import {
     EMBED_CONSOLE, EMBED_CONSOLE_TITLE, EMBED_CREDITS, EMBED_MODEL, EMBED_LOADING, EMBED_NIGHT, EMBED_KEY, EMBED_TABS, EMBED_VIEWS, EMBED_READOUTS,
-    embedLookTitle, embedReadoutsLabel
+    EMBED_ZOOM, EMBED_ZOOM_IN, EMBED_ZOOM_OUT, embedLookTitle, embedReadoutsLabel
   } from '../lib/text/embed';
   import Globe from '../components/stage/Globe.svelte';
   import { globe } from '../components/stage/globe-state.svelte';
@@ -39,12 +39,13 @@
      are a picture here, as nothing else on the page changes which spacecraft is shown */
   if (/[?&]also=/.test(location.search)) import('../components/stage/also-chunk').then(m => m.attach(false, false), () => {});
 
-  /* what the reader may choose, each on its own: the view (the camera row), the layers, the picture (the tabs) and full screen */
+  /* what the reader may choose, each on its own: the view (the camera row), the layers, the picture (the tabs), full screen and zoom */
   const tabs = ui.has('tabs');
   const views = ui.has('views');
   const lays = ui.has('layers');
   const full = ui.has('full');
   const card = ui.has('card');
+  const zoom = ui.has('zoom');
   const ctl = views || lays || full;
   const tabIds: StageTab[] = ['globe', 'map'];
   function onTabKey(e: KeyboardEvent) {
@@ -88,7 +89,21 @@
 
   /* Without the choice of view the globe is a picture in somebody's page: the wheel scrolls that page, as it would over a picture, and
      only a pinch or a held Ctrl zooms the globe. With it, the wheel is the globe's, as on the console: how near is part of the view. */
-  function wheel(e: WheelEvent) { if (!views && !e.ctrlKey) e.stopPropagation(); }
+  let through = false;
+  function wheel(e: WheelEvent) { if (!views && !through && !e.ctrlKey) e.stopPropagation(); }
+
+  /* The reader's zoom (ui=zoom): + and − turn the globe's own wheel, two notches a press, so the scene zooms as it zooms for a wheel (the
+     range in the free and the satellite cameras, the close-up's distance, POV's lens; the onboard camera's lens is fixed, so there the
+     buttons are hidden), and the console's scene is not changed for it. */
+  function zoomBy(dir: 1 | -1) {
+    const c = document.getElementById('globe');
+    if (!c) return;
+    through = true;
+    try { for (let i = 0; i < 2; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: dir * 100, bubbles: true, cancelable: true })); }
+    finally { through = false; }
+  }
+  /* the buttons sit in the globe's own box, so they are there when the console's full-screen button shows that box alone */
+  function intoView(node: HTMLElement) { node.parentElement?.querySelector('.viewport')?.appendChild(node); }
 </script>
 
 <div class="embed" class:noclock={!ui.has('clock')} class:nokey={!ui.has('key')} class:noctl={!ctl}
@@ -109,6 +124,16 @@
     <div class="pic" id="epic-globe" role={tabs ? 'tabpanel' : undefined} aria-labelledby={tabs ? 'etab-globe' : undefined}
          hidden={prefs.tab !== 'globe'} onwheelcapture={wheel}>
       <Globe />
+      {#if zoom}
+        <div class="zoom" role="group" aria-label={EMBED_ZOOM} hidden={globe.mode === 'onboard'} use:intoView>
+          <button type="button" id="ezoomin" aria-label={EMBED_ZOOM_IN} title={EMBED_ZOOM_IN} onclick={() => zoomBy(-1)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+          <button type="button" id="ezoomout" aria-label={EMBED_ZOOM_OUT} title={EMBED_ZOOM_OUT} onclick={() => zoomBy(1)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" /></svg>
+          </button>
+        </div>
+      {/if}
     </div>
   {/if}
   {#if prefs.tab === 'map' || tabs}
@@ -205,6 +230,23 @@
   .embed :global(.closecard .credit), .embed :global(.closecard #mymodel), .nocard :global(.closecard) { display: none; }
   /* KNACKSAT-2's makers' logos (components/stage/Globe.svelte), shown unless the author took `logos` out */
   .nologos :global(#o3sponsor) { display: none; }
+
+  /* the reader's zoom: at the globe's right edge, halfway down, at every width: clear of the controls at the top (at the foot under 720 px,
+     two rows high with the view), the key, the hint and the logos at the foot; the dark glass of the console's buttons over the globe */
+  .zoom {
+    position: absolute; right: var(--space-3); top: 50%; transform: translateY(-50%); z-index: 2; display: flex; flex-direction: column;
+    border: 1px solid rgba(180, 200, 212, .28); border-radius: var(--r-2); overflow: hidden; backdrop-filter: blur(6px);
+  }
+  .zoom[hidden] { display: none; }
+  .zoom button {
+    display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: rgba(10, 16, 20, .72); color: #DCE8EE; cursor: pointer;
+  }
+  .zoom button + button { border-top: 1px solid rgba(180, 200, 212, .28); }
+  .zoom button:hover { background: rgba(40, 52, 60, .88); }
+  .zoom button:focus-visible { outline: 2px solid var(--focus, #DCE8EE); outline-offset: -2px; }
+  .zoom svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+  @media (pointer: coarse) { .zoom button { width: var(--tap); height: var(--tap); } }
+  @media (max-width: 719px) { .zoom { right: var(--space-2); } }
 
   .wait { position: absolute; inset: 40% var(--space-4) auto; margin: 0; text-align: center; font-size: var(--fs-1); color: #AFC3CE; pointer-events: none; }
 

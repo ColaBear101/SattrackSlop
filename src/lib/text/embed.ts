@@ -25,10 +25,11 @@ export const EMBED_UI_WORDS: Record<EmbedUi, string> = {
   card: 'The close-up\'s card: spin rates, how it flies, reset',
   layers: 'The layers: surface, what is drawn, the trail',
   tabs: 'The picture: Globe or Map',
-  full: 'The picture full screen, from a button'
+  full: 'The picture full screen, from a button',
+  zoom: 'Zoom in and out, from + and \u2212 buttons'
 };
 export const EMBED_READER_NOTE =
-  'With the view, the wheel zooms the globe and a satellite\u2019s dot can be pressed to load it; without it the wheel scrolls the page around the embed.';
+  'With the view, the wheel zooms the globe and a satellite\u2019s dot can be pressed to load it. Without it the wheel scrolls the page around the embed, and the globe zooms with a pinch, with Ctrl held, or from the zoom buttons.';
 export const EMBED_CLOSE_ONLY = 'close-up only';
 export const EMBED_CARD_NOTE = 'Without the card, the close-up shows the model alone, flying as set under How it flies.';
 /* A model whose licence asks for its credit beside it (lib/text/closeup-card.ts CREDITS: Tiangong's, CC BY 4.0): the embed shows no
@@ -117,6 +118,10 @@ export const EMBED_READOUTS: [string, string][] = [
 export const embedReadoutsLabel = (site: string): string => 'Where the spacecraft is, and how it looks from ' + site;
 export const embedLookTitle = (site: string): string => 'Seen from ' + site;
 export const EMBED_TABS = 'Picture';
+/* the reader's zoom (ui=zoom): two buttons on the globe */
+export const EMBED_ZOOM = 'Zoom';
+export const EMBED_ZOOM_IN = 'Zoom in';
+export const EMBED_ZOOM_OUT = 'Zoom out';
 export const EMBED_OBSERVER = 'Observer';
 /** the spacecraft shown with it on the page (L104), each kept in the embed or left out */
 export const EMBED_ALSO = 'Other spacecraft';

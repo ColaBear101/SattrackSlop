@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import {
     DEVICE_NAME, HOME_NAME, EMBED_CAMS, EMBED_LAYERS, EMBED_SPEEDS, EMBED_TRAILS, EMBED_UI_SHOWN, EMBED_UI_READER, EMBED_UI_OPEN, LOGOS_SAT, PLACE_MAX,
-    KEPT_FLIGHT_KEY, MAX_SPIN, MAX_TURN, POINTINGS, embedModel, keptAttitude,
+    KEPT_FLIGHT_KEY, MAX_SPIN, MAX_TURN, POINTINGS, ALSO_HUES, alsoNums, embedModel, keptAttitude,
     embedUrl, iframeCode, type EmbedChoice, type EmbedFlight, type EmbedLayer, type EmbedSize, type EmbedTheme, type EmbedUi
   } from '../../lib/embed/link';
   import { placeSearch, readCoords, type EmbedPlace } from '../../lib/embed/place';
@@ -141,8 +141,15 @@
   }
   const toggle = <T,>(list: T[], v: T, on: boolean): T[] => on ? (list.includes(v) ? list : [...list, v]) : list.filter(x => x !== v);
 
+  /* The spacecraft drawn with it on this page (L104), the address's `also=` read as the console reads it, each kept in the embed or left
+     out; kept in the page's order, so each is drawn in the colour its swatch shows (the colours go by place in the list). */
+  const others = alsoNums(new URLSearchParams(location.search).getAll('also')).filter(n => n !== S.sat)
+    .map(n => ({ n, name: app.embedded(n)?.name ?? n }));
+  let kept = $state<string[]>(others.map(o => o.n));
+  const keep = (n: string, on: boolean) => { kept = others.map(o => o.n).filter(x => (x === n ? on : kept.includes(x))); };
+
   const choice = $derived<EmbedChoice>({
-    sat: S.sat, tab, layers, trail, cam, surface, colour, span: S.span, site, ui, theme, speed, flight
+    sat: S.sat, tab, layers, trail, cam, surface, colour, span: S.span, site, ui, theme, speed, flight, also: kept
   });
   const url = $derived(S.sat ? embedUrl(location.origin, choice) : '');
   const size = $derived<EmbedSize>(fit ? { fit: true, ratio } : { fit: false, width: clamp(width, 200, 4000), height: clamp(height, 150, 4000) });
@@ -192,6 +199,16 @@
           {#each W.EMBED_VIEWS as [k, l] (k)}
             <label><input type="radio" name="eb-tab" value={k} checked={tab === k} onchange={() => pickTab(k as 'globe' | 'map')}> {l}</label>
           {/each}
+        </fieldset>
+
+        <fieldset id="embedalso">
+          <legend>{W.EMBED_ALSO}</legend>
+          {#each others as o (o.n)}
+            {@const at = kept.indexOf(o.n)}
+            <label><input type="checkbox" checked={at >= 0} onchange={e => keep(o.n, e.currentTarget.checked)}>
+              <i class="sw" style:--c={at >= 0 ? ALSO_HUES[at % ALSO_HUES.length] : 'transparent'}></i> {o.name}</label>
+          {/each}
+          <p class="note hint">{others.length ? W.EMBED_ALSO_NOTE : W.EMBED_ALSO_NONE}</p>
         </fieldset>
 
         <fieldset>
@@ -412,6 +429,7 @@
   .seg legend { width: 100%; }
   .sub { margin-left: var(--space-4); }
   .only { color: var(--muted); font-size: var(--fs-0); text-transform: none; letter-spacing: 0; }
+  .sw { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--rule); }
   .dims { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); }
   .dims input { width: 6em; padding: 4px 6px; border: 1px solid var(--rule); border-radius: var(--r-1); background: var(--sunk); color: var(--ink); font: inherit; }
   .note { margin: 0 0 var(--space-3); color: var(--ink2); }

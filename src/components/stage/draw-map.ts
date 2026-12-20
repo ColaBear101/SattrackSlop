@@ -1,5 +1,6 @@
 import type { Analysis, Sample, Site } from '../../lib/types';
 import type { WorldData } from '../../state/app.svelte';
+import type { MapAlsoSat } from './map-layers.svelte';
 import { hms } from '../../lib/text/fmt';
 
 /* The flat ground-track map: the old page's drawMap, with the same pictures in the same order, split so the
@@ -43,6 +44,8 @@ export interface MapInput {
   /** the Layers panel's switches, which the map follows since L86: the observer's pin and access circle, the track (the whole window as
    *  the old map drew it, none, or a trail: the samples from its tail to its head) and the catalogue's dots */
   siteOn: boolean; trail: 'all' | readonly Sample[] | null; dots: MapDots | null;
+  /** the spacecraft shown with the one on screen (L104), each in its own colour, on the same trail */
+  also: readonly MapAlsoSat[];
 }
 
 const RAD = Math.PI / 180, DEG = 180 / Math.PI;
@@ -222,6 +225,7 @@ export class MapPainter {
     }
 
     if (inp.dots) this.dots(inp.dots);
+    if (inp.also.length) this.alsoTrails(inp.also);
 
     if (inp.trail === 'all') {
       const tk = [this.w, this.h, this.dpr, col.track, col.contact].join('|');
@@ -231,6 +235,7 @@ export class MapPainter {
       g.drawImage(this.trackLayer, 0, 0, this.w, this.h);
     } else if (inp.trail) this.trailPart(inp.trail, mask, col);
 
+    if (inp.also.length) this.alsoMarkers(inp.also, mask, col);
     this.markers(site, cur, mask, col, inp.siteOn);
     if (inp.dots && inp.dots.hover >= 0) this.hovered(inp.dots, col);
 
@@ -256,6 +261,44 @@ export class MapPainter {
       if (run.length) this.stroke(g, run, col.contact, 4);
     }
     g.globalAlpha = 1;
+  }
+
+  /* The spacecraft shown with the one on screen (L104): their tracks under the one on screen's, thinner, each in its own colour, a
+     trail faded toward its tail in the same twelve bands, the whole window a little faded throughout. Their passes are told by the
+     marker's ring, not the track: the orange is the one on screen's. */
+  private alsoTrails(list: readonly MapAlsoSat[]) {
+    const g = this.ctx, B = 12;
+    for (const s of list) {
+      const pts = s.trail, n = pts ? pts.length : 0;
+      if (!pts || n < 2) continue;
+      if (s.whole) { g.globalAlpha = .7; this.stroke(g, pts, s.colour, 1.2); continue; }
+      for (let b = 0; b < B; b++) {
+        const i0 = Math.floor(b * (n - 1) / B), i1 = Math.floor((b + 1) * (n - 1) / B);
+        if (i1 <= i0) continue;
+        const f = (b + .5) / B;
+        g.globalAlpha = .10 + .80 * f * f;
+        this.stroke(g, pts.slice(i0, i1 + 1), s.colour, 1.2);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  /* each where it is: a dot in its colour, ringed in the in-view orange while it is above the mask, its name beside it (to the left of it
+     near the right edge, as the observer's) */
+  private alsoMarkers(list: readonly MapAlsoSat[], mask: number, col: MapColors) {
+    const g = this.ctx, W = this.w;
+    g.font = '500 10px "IBM Plex Mono", monospace'; g.textBaseline = 'middle';
+    for (const s of list) {
+      const c = s.cur;
+      if (!c) continue;
+      const x = this.px(c.lon), y = this.py(c.lat);
+      if (c.el >= mask) { g.beginPath(); g.arc(x, y, 7.5, 0, 7); g.strokeStyle = col.contact; g.lineWidth = 1.8; g.stroke(); }
+      g.beginPath(); g.arc(x, y, 3.8, 0, 7); g.fillStyle = s.colour; g.fill();
+      g.lineWidth = 1.5; g.strokeStyle = col.panel; g.stroke();
+      const flip = x + 11 + g.measureText(s.name).width > W - 4;
+      g.textAlign = flip ? 'right' : 'left';
+      this.haloText(s.name, flip ? x - 11 : x + 11, y + 0.5, col.ink, col.ocean);
+    }
   }
 
   /* The catalogue's dots (L86), one fill per colour, under the track and the markers. */

@@ -3,7 +3,7 @@ type: source
 title: "SattrackSlop README (Ground Track Console)"
 authors: ["SattrackSlop project"]
 url: "https://sattrackslop.vercel.app"
-raw: "README.md#L1-L5533"
+raw: "README.md#L1-L5564"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
@@ -15,7 +15,7 @@ concepts: [regression-gate, sgp4-propagation, data-provenance, forget-data]
 
 # SattrackSlop README (Ground Track Console)
 
-The project's `README.md` is its long account: a short public front page (lines 1–157) followed by a folded "full technical README" of about 3,600 lines (README.md#L153-L158). At 5,533 lines and ~78,000 words it is too large for one source page, so it is ingested as six section pages, listed below. This page is the parent: it summarises the front matter and maps line ranges to section pages.
+The project's `README.md` is its long account: a short public front page (lines 1–157) followed by a folded "full technical README" of about 3,600 lines (README.md#L153-L158). At 5,564 lines and ~78,000 words it is too large for one source page, so it is ingested as six section pages, listed below. This page is the parent: it summarises the front matter and maps line ranges to section pages.
 
 ## Front matter (README.md#L1-L158)
 

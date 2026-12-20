@@ -2,7 +2,7 @@
 type: source
 title: "README: Orbital decay and the orbit planner"
 authors: ["SattrackSlop project"]
-raw: "README.md#L2026-L2836"
+raw: "README.md#L2057-L2867"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
@@ -16,28 +16,28 @@ concepts: [orbital-decay-forecast, decay-comparison, elements-to-tle-conversion,
 
 Two adjacent sections of the project `README.md` (part of [[sattrackslop-readme]]). The first, *Orbital decay and remaining life*, explains how the Earth console forecasts when a catalogue spacecraft runs out of altitude, how well that forecast does against real re-entries, what it refuses to answer, and the multi-spacecraft comparison panel. The second, *Your own orbits: the planner and the Professor*, describes the [[orbit-planner]], which turns typed orbital elements into a two-line element set the rest of the console runs on, and [[the-professor]], a panel of worked advice about an orbit; it closes with an inventory of what is and is not checked.
 
-## Orbital decay and remaining life (L1983–L2266)
+## Orbital decay and remaining life (L2014–L2297)
 
-- **Motivation.** [[knacksat-2]] is losing altitude: [[celestrak]]'s record shows mean altitude falling from 418.6 km to 362.9 km between 5 Feb and 13 Sep 2026, 55.7 km in 220 days and accelerating (README.md#L2028-L2031).
-- **Where the history comes from.** CelesTrak's `graph-orbit-data.php` page embeds every mean element set it has held in a `plotData` string (534 rows for KNACKSAT-2); its "SMA" column is actually mean altitude (README.md#L2035-L2038). The page asks its own cache API (`/api/history/<id>`) first and CelesTrak directly otherwise, parsed by one shared function, `shared/plot.ts` (README.md#L2043-L2046). Rows are accepted between 80 km and 400,000 km mean altitude; an earlier 60,000 km ceiling wrongly discarded high eccentric orbits such as XMM-NEWTON (README.md#L2053-L2056). Failures are reported as one of six causes, four of which offer a retry (README.md#L2056-L2059). Fetches are slow and unpredictable (2 s to over 90 s observed), so they run only on a button press, with a 75 s give-up and a 12-hour cache (README.md#L2061-L2067).
-- **Why not extrapolate the line.** A drag model with an atmosphere shape from a standard table and amplitude calibrated from the object's own history; the absolute density scale cancels, and three implementation choices each changed the answer (README.md#L2069-L2107). See [[orbital-decay-forecast]].
-- **How well it works.** A backtest on 24 objects that actually re-entered, by lead time; usable to about four months, months early beyond that (README.md#L2109-L2148).
-- **What it refuses to answer.** Boosted objects, no measurable decay, too little history, eccentric orbits (with a perigee-based explanation), and dates already past ("Probably re-entered") (README.md#L2150-L2193).
-- **Comparing with other spacecraft.** A lazily loaded panel charting several spacecraft's altitude histories and forecasts on one axis, with strict request limits (README.md#L2195-L2290). See [[decay-comparison]].
-- **KNACKSAT-2.** A worked result table: mean altitude 362.9 km, decay rate −0.289 km/day, fitted density trend −0.24 %/day, fixed-atmosphere estimate 2027-02-11, trend estimate 2027-04-16 (README.md#L2294-L2301). An SGP4 B*-based propagation to 120 km gives 2027-06-09 as an independent check, and the backtest's 63-day median bias moves the page's stated month to June 2027 (README.md#L2303-L2308). Detail belongs on [[knacksat-2]].
+- **Motivation.** [[knacksat-2]] is losing altitude: [[celestrak]]'s record shows mean altitude falling from 418.6 km to 362.9 km between 5 Feb and 13 Sep 2026, 55.7 km in 220 days and accelerating (README.md#L2059-L2062).
+- **Where the history comes from.** CelesTrak's `graph-orbit-data.php` page embeds every mean element set it has held in a `plotData` string (534 rows for KNACKSAT-2); its "SMA" column is actually mean altitude (README.md#L2066-L2069). The page asks its own cache API (`/api/history/<id>`) first and CelesTrak directly otherwise, parsed by one shared function, `shared/plot.ts` (README.md#L2074-L2077). Rows are accepted between 80 km and 400,000 km mean altitude; an earlier 60,000 km ceiling wrongly discarded high eccentric orbits such as XMM-NEWTON (README.md#L2084-L2087). Failures are reported as one of six causes, four of which offer a retry (README.md#L2087-L2090). Fetches are slow and unpredictable (2 s to over 90 s observed), so they run only on a button press, with a 75 s give-up and a 12-hour cache (README.md#L2092-L2098).
+- **Why not extrapolate the line.** A drag model with an atmosphere shape from a standard table and amplitude calibrated from the object's own history; the absolute density scale cancels, and three implementation choices each changed the answer (README.md#L2100-L2138). See [[orbital-decay-forecast]].
+- **How well it works.** A backtest on 24 objects that actually re-entered, by lead time; usable to about four months, months early beyond that (README.md#L2140-L2179).
+- **What it refuses to answer.** Boosted objects, no measurable decay, too little history, eccentric orbits (with a perigee-based explanation), and dates already past ("Probably re-entered") (README.md#L2181-L2224).
+- **Comparing with other spacecraft.** A lazily loaded panel charting several spacecraft's altitude histories and forecasts on one axis, with strict request limits (README.md#L2226-L2321). See [[decay-comparison]].
+- **KNACKSAT-2.** A worked result table: mean altitude 362.9 km, decay rate −0.289 km/day, fitted density trend −0.24 %/day, fixed-atmosphere estimate 2027-02-11, trend estimate 2027-04-16 (README.md#L2325-L2332). An SGP4 B*-based propagation to 120 km gives 2027-06-09 as an independent check, and the backtest's 63-day median bias moves the page's stated month to June 2027 (README.md#L2334-L2339). Detail belongs on [[knacksat-2]].
 
-## Your own orbits: the planner and the Professor (L2267–L2793)
+## Your own orbits: the planner and the Professor (L2298–L2824)
 
-- **Overview.** A typed orbit is treated like a catalogue spacecraft by the globe, ground track, passes, visibility verdict, Doppler card, exports and Decay section; it is exactly what SGP4 makes of the elements, with no thrust, station-keeping or radiation pressure (README.md#L2312-L2321).
-- **Opening it.** Six lazy chunks, loaded when idle after the first answer; entry points in the header, picker and answer rail; responsive drawer/panel/dialog layout; form fields and mean-altitude semantics; the console changes only on explicit buttons (README.md#L2323-L2358). See [[orbit-planner]].
-- **How the elements become a TLE.** The planner writes ordinary 69-character lines and four measured traps (Kozai vs Brouwer inversion, rounding order, radius and rotation constants, SGP4's lack of validation) (README.md#L2360-L2408). See [[elements-to-tle-conversion]].
-- **The placeholder number.** Designed orbits are numbered `O0001` onward in Alpha-5 style, which no real object can carry; identity is a `custom` flag, never the number (README.md#L2410-L2426).
-- **Drag: area over mass, not B\*.** The user gives area over mass with Cd fixed at 2.2; B* is matched to the page's atmosphere at the epoch height, with tables comparing SGP4 and the lifetime model (README.md#L2428-L2492). See [[drag-area-over-mass]].
-- **The Professor.** A numbers layer (`advisor.ts`) and a words layer (`advisor-copy.ts`) with 87 records, a five-level severity scale, a ladder of certainty, one-click fixes and a single renameable label; it also annotates catalogue spacecraft (README.md#L2494-L2566). See [[the-professor]].
-- **Saved orbits.** Stored in `localStorage` under `gt.custom` as typed elements only, at most 12, validated as hostile on read, last-writer-wins across tabs (README.md#L2568-L2607).
-- **Decay for a planned orbit.** No history, so the page's atmosphere is run three times (drag ×3, ×1, ×⅓); the result is a duration and a range, never a date (README.md#L2609-L2642). See [[orbital-decay-forecast]].
-- **Exports and `?tle=embedded`.** CSV and calendar exports mark designed orbits without adding columns; the [[assignment-snapshot-tle-embedded]] turns the planner off by design (README.md#L2644-L2660).
-- **What is checked, and what is not.** Node suites `verify-planner.js` (665 checks) and `verify-advisor.js` (392 checks), page suites `verify-custom.js` (208 checks in 24 groups), `verify-planner-ui.js` and `verify-visitor.js`, mutation testing, Vitest unit tests, and a list of explicit limits; the [[regression-gate]] still reads `BIT-IDENTICAL` on all 67,488 values with the planner loaded (README.md#L2662-L2835).
+- **Overview.** A typed orbit is treated like a catalogue spacecraft by the globe, ground track, passes, visibility verdict, Doppler card, exports and Decay section; it is exactly what SGP4 makes of the elements, with no thrust, station-keeping or radiation pressure (README.md#L2343-L2352).
+- **Opening it.** Six lazy chunks, loaded when idle after the first answer; entry points in the header, picker and answer rail; responsive drawer/panel/dialog layout; form fields and mean-altitude semantics; the console changes only on explicit buttons (README.md#L2354-L2389). See [[orbit-planner]].
+- **How the elements become a TLE.** The planner writes ordinary 69-character lines and four measured traps (Kozai vs Brouwer inversion, rounding order, radius and rotation constants, SGP4's lack of validation) (README.md#L2391-L2439). See [[elements-to-tle-conversion]].
+- **The placeholder number.** Designed orbits are numbered `O0001` onward in Alpha-5 style, which no real object can carry; identity is a `custom` flag, never the number (README.md#L2441-L2457).
+- **Drag: area over mass, not B\*.** The user gives area over mass with Cd fixed at 2.2; B* is matched to the page's atmosphere at the epoch height, with tables comparing SGP4 and the lifetime model (README.md#L2459-L2523). See [[drag-area-over-mass]].
+- **The Professor.** A numbers layer (`advisor.ts`) and a words layer (`advisor-copy.ts`) with 87 records, a five-level severity scale, a ladder of certainty, one-click fixes and a single renameable label; it also annotates catalogue spacecraft (README.md#L2525-L2597). See [[the-professor]].
+- **Saved orbits.** Stored in `localStorage` under `gt.custom` as typed elements only, at most 12, validated as hostile on read, last-writer-wins across tabs (README.md#L2599-L2638).
+- **Decay for a planned orbit.** No history, so the page's atmosphere is run three times (drag ×3, ×1, ×⅓); the result is a duration and a range, never a date (README.md#L2640-L2673). See [[orbital-decay-forecast]].
+- **Exports and `?tle=embedded`.** CSV and calendar exports mark designed orbits without adding columns; the [[assignment-snapshot-tle-embedded]] turns the planner off by design (README.md#L2675-L2691).
+- **What is checked, and what is not.** Node suites `verify-planner.js` (665 checks) and `verify-advisor.js` (392 checks), page suites `verify-custom.js` (208 checks in 24 groups), `verify-planner-ui.js` and `verify-visitor.js`, mutation testing, Vitest unit tests, and a list of explicit limits; the [[regression-gate]] still reads `BIT-IDENTICAL` on all 67,488 values with the planner loaded (README.md#L2693-L2866).
 
 ## Where this fits
 

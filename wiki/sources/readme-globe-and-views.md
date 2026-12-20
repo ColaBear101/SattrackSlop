@@ -2,14 +2,14 @@
 type: source
 title: "README: the globe and its views"
 authors: ["SattrackSlop project"]
-raw: "README.md#L752-L1325"
+raw: "README.md#L752-L1356"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-20
 tags: [globe, earth-console]
 entities: [knacksat-2, celestrak, legacy-earth-console]
-concepts: [globe-scene, catalogue-colouring, realistic-globe, close-up-camera, spacecraft-attitude, reader-uploaded-models, page-navigation-and-accessibility]
+concepts: [globe-scene, catalogue-colouring, spacecraft-shown-together, realistic-globe, close-up-camera, spacecraft-attitude, reader-uploaded-models, page-navigation-and-accessibility]
 ---
 
 # README: the globe and its views
@@ -32,29 +32,33 @@ Full screen (ledger rows L78, L85), a fold-away answer panel on wide screens, a 
 
 Layers → Catalogue offers One colour (default, the old page's), By orbit, By type and By purpose (ledger row L76), with class counts for the 2,158 objects, colours chosen to stay apart under simulated colour-blindness, and a bit-exact return to the old rendering (README.md#L885-L915). Detail: [[catalogue-colouring]].
 
-## The realistic globe (L878–L1000)
+## Several spacecraft at once (README.md#L917-L946)
 
-An opt-in surface (ledger rows L71, L74, L75) that draws the Earth "the way the owner's Blender renders draw it": Blue Marble Next Generation ground, a cloud shell, single-scattered air, ocean glint, relief, city lights, AgX tone mapping, NASA GIBS tiles close up, a corrected limb, and a full sky with Milky Way, stars, Sun glare and a lit, librating Moon shared with the Moon pages (README.md#L919-L1043). Detail: [[realistic-globe]].
+Up to eight catalogue spacecraft drawn with the one on screen (ledger row L104), chosen in a dialog from the search's last button, each in its own colour with its orbit and name on the globe and its track, marker and key row on the map, flown on its newest element set, carried by `also=` in the link and by the embed; the one on screen is still the only one analysed. Only the button is in the entry (README.md#L917-L946). Detail: [[spacecraft-shown-together]].
 
-## The close-up (L1002–L1049)
+## The realistic globe (L878–L1031)
 
-Close-up (ledger row L72) puts the camera a few metres from a 3D model flying in the local-vertical, local-horizontal frame, lit by the real Sun and the Earth's light; three models are listed (KNACKSAT-2, ISS, Tiangong), with a long account of how the KNACKSAT-2 model and its plate image are built reproducibly in Blender (README.md#L1047-L1092). Detail: [[close-up-camera]].
+An opt-in surface (ledger rows L71, L74, L75) that draws the Earth "the way the owner's Blender renders draw it": Blue Marble Next Generation ground, a cloud shell, single-scattered air, ocean glint, relief, city lights, AgX tone mapping, NASA GIBS tiles close up, a corrected limb, and a full sky with Milky Way, stars, Sun glare and a lit, librating Moon shared with the Moon pages (README.md#L950-L1074). Detail: [[realistic-globe]].
 
-## How it flies (L1051–L1085)
+## The close-up (L1033–L1080)
 
-A per-model panel (ledger row L77) sets pointing (along track, toward the Sun, fixed among the stars), yaw/pitch/roll offsets and spin rates about the model's own axes, kept in `gt.attitude` (README.md#L1096-L1128). Detail: [[spacecraft-attitude]].
+Close-up (ledger row L72) puts the camera a few metres from a 3D model flying in the local-vertical, local-horizontal frame, lit by the real Sun and the Earth's light; three models are listed (KNACKSAT-2, ISS, Tiangong), with a long account of how the KNACKSAT-2 model and its plate image are built reproducibly in Blender (README.md#L1078-L1123). Detail: [[close-up-camera]].
 
-## The onboard camera (L1087–L1105)
+## How it flies (L1082–L1116)
 
-*Onboard* (ledger row L89) looks through the spacecraft's own camera, turning as the close-up's model flies: KNACKSAT-2's lens in its marked side, 17° across the picture; straight down from the middle for a spacecraft with no camera known. Drag, wheel and pinch do nothing; the marker, orbit, line of sight and key are hidden; the FOV line reads its lens, except at an instant the propagator refuses, where the free camera stands in with no FOV line, as for POV. It flies a reader's kept model if there is one, holds a model fixed among the stars where it first looked (the close-up opened next holds it there too; set any other way, even in another tab, the hold goes, and fixed among the stars again it is held from where it is then), and until the close-up's code is in looks straight down through the ordinary 42° lens (README.md#L1132-L1148). Detail: [[close-up-camera]].
+A per-model panel (ledger row L77) sets pointing (along track, toward the Sun, fixed among the stars), yaw/pitch/roll offsets and spin rates about the model's own axes, kept in `gt.attitude` (README.md#L1127-L1159). Detail: [[spacecraft-attitude]].
 
-## Your own model (L1107–L1119)
+## The onboard camera (L1118–L1136)
 
-A reader may supply a self-contained .glb/.gltf (ledger row L73) for any spacecraft; it is validated, kept only in this browser's IndexedDB, and never uploaded (README.md#L1152-L1162). Detail: [[reader-uploaded-models]].
+*Onboard* (ledger row L89) looks through the spacecraft's own camera, turning as the close-up's model flies: KNACKSAT-2's lens in its marked side, 17° across the picture; straight down from the middle for a spacecraft with no camera known. Drag, wheel and pinch do nothing; the marker, orbit, line of sight and key are hidden; the FOV line reads its lens, except at an instant the propagator refuses, where the free camera stands in with no FOV line, as for POV. It flies a reader's kept model if there is one, holds a model fixed among the stars where it first looked (the close-up opened next holds it there too; set any other way, even in another tab, the hold goes, and fixed among the stars again it is held from where it is then), and until the close-up's code is in looks straight down through the ordinary 42° lens (README.md#L1163-L1179). Detail: [[close-up-camera]].
 
-## Finding your way round the page (L1121–L1281)
+## Your own model (L1138–L1150)
 
-The responsive layout (one-row header from 1100 px, one column below), the Report link and sticky section links, skip links, the Layers popover, the phone layout, the 11 px text floor, the Terms glossary, the footer credits and licence status, the two-press "Forget what this page stored" button, and the `npm run layout` check (README.md#L1166-L1324). Detail: [[page-navigation-and-accessibility]]; the Forget button is covered by [[forget-data]].
+A reader may supply a self-contained .glb/.gltf (ledger row L73) for any spacecraft; it is validated, kept only in this browser's IndexedDB, and never uploaded (README.md#L1183-L1193). Detail: [[reader-uploaded-models]].
+
+## Finding your way round the page (L1152–L1312)
+
+The responsive layout (one-row header from 1100 px, one column below), the Report link and sticky section links, skip links, the Layers popover, the phone layout, the 11 px text floor, the Terms glossary, the footer credits and licence status, the two-press "Forget what this page stored" button, and the `npm run layout` check (README.md#L1197-L1355). Detail: [[page-navigation-and-accessibility]]; the Forget button is covered by [[forget-data]].
 
 ## Where this fits
 

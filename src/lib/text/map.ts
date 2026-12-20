@@ -16,3 +16,6 @@ export const MAP_TRAILS = [
 ];
 /** what the map's picture is called while the catalogue's dots are drawn on it (the canvas's name gains it) */
 export const mapCatSay = (n: number): string => ' The catalogue\'s ' + n.toLocaleString('en-US') + ' other spacecraft are dots; point at one for its name.';
+/** the spacecraft shown with the one on screen (L104), said in words: the map is a picture */
+export const mapAlsoSay = (names: readonly string[]): string =>
+  names.length ? ' Also drawn, each in its own colour: ' + names.join(', ') + '.' : '';

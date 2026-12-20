@@ -3,6 +3,7 @@
   import { custom } from '../../state/custom.svelte';
   import { added } from '../../state/added.svelte';
   import { ADD_OPEN, ADDED_GROUP } from '../../lib/text/addset-open';
+  import { ALSO_OPEN } from '../../lib/text/also-open';
   import { isCustom } from '../../lib/planner/custom';
   import { rank, SHOWN_MAX } from '../../lib/catalogue/rank';
   import { watchedFirst } from '../../lib/catalogue/watch';
@@ -85,6 +86,11 @@
     adding = true;
     if (!Add) import('./AddSet.svelte').then(m => { Add = m.default; }, () => { adding = false; });
   }
+
+  /* Others shown with the one on screen (CHANGES-FROM-LEGACY.md, L104): a chunk of its own, the dialog and the globe's part, fetched at the
+     button's first press, or as the page opens on a link that names some (`also=`), to draw them. */
+  const several = (show: boolean) => { open = false; import('../stage/also-chunk').then(m => m.attach(show), () => {}); };
+  if (/[?&]also=/.test(location.search)) several(false);
 
   $effect(() => { if (open) { query = ''; active = 0; adding = false; if (!PINNED) import('../../state/decayed.svelte').then(m => { dk = m.decayed.ensure(app.catalogue); }, () => {}); } });
   $effect(() => { active = 0; if (query.trim()) void aliases(); });
@@ -187,6 +193,7 @@
     {#if adding && Add}<Add initial={seed} done={() => (open = false)} />
     {:else}<button type="button" class="addopen" onmousedown={e => e.preventDefault()} onclick={openAdd}>{ADD_OPEN}</button>{/if}
   {/if}
+  <button type="button" class="addopen" onclick={() => several(true)}>{ALSO_OPEN}</button>
   {#if more > 0}<p class="note">{more.toLocaleString('en-US')} more match. Keep typing to narrow them.</p>{/if}
   {#if dk?.any(shown)}<p id="satdecayed" class="dkn">{dk.note}</p>{/if}
   <p id="satcount" class="count mono">{app.catalogue.length.toLocaleString('en-US')}{custom.count ? ' + ' + custom.count + ' of yours' : ' spacecraft'}{added.count ? ' + ' + added.count + ' added' : ''}</p>

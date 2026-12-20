@@ -118,6 +118,10 @@ export const embedReadoutsLabel = (site: string): string => 'Where the spacecraf
 export const embedLookTitle = (site: string): string => 'Seen from ' + site;
 export const EMBED_TABS = 'Picture';
 export const EMBED_OBSERVER = 'Observer';
+/** the spacecraft shown with it on the page (L104), each kept in the embed or left out */
+export const EMBED_ALSO = 'Other spacecraft';
+export const EMBED_ALSO_NOTE = 'The ones drawn with it on this page, each in the colour the embed draws it in.';
+export const EMBED_ALSO_NONE = 'None on this page. Add some with Show other spacecraft with it, in the picker, then open Embed again.';
 export const embedObserver = (name: string, own: boolean): string =>
   own ? name + ', as on this page' : name + ', the page\'s own';
 /* another place for the embed's observer: found by name (Open-Meteo, as the console's observer is), or a latitude and a longitude typed in */

@@ -37,6 +37,9 @@
  *      has handed the aim in (its first press, or a fetch that failed), the camera looks straight down at the base lens, never POV's
  *      last view, and the FOV line is not shown; nor is it on a frame with no position (an instant SGP4 refuses), where the free
  *      camera stands in, as it does for POV.
+ *  10. the spacecraft shown with this one (L104): `overlay`, a function handed in by setOverlay (scene/also3d.ts, fetched only when there
+ *      is one to draw), called once a frame after the camera has moved and before the frame is drawn; null by default, and then nothing
+ *      is called.
  * While none of them is on, nothing else is touched: the geometry, the shaders, the palette and every figure are the old file's, which is what the pixel and
  * scene-inventory comparison against the old page (verification/gate/ab3d.js) holds to.
  */
@@ -90,6 +93,7 @@ let onClose = null, craft = null;
 let onboard = false, onOnboard = null, onboardAim = null;   // CHANGED (L89): the spacecraft's own camera
 const onboardWait = { yaw: 0, pitch: -89 };     // CHANGED (L89): until its aim is handed in, straight down (aimPov's base lens), not POV's
 let povPath = false;                             // CHANGED (L88): the orbit's path drawn in POV (the old file's), off
+let overlay = null;                              // CHANGED (L104): the spacecraft shown with this one (scene/also3d.ts), or none
 let dragging = false, lastPt = null, pinch0 = 0, travel = 0, downPt = null;
 let nearCull = [];                               // points too close to the camera to be useful
 let onPick = null, onFollow = null, onSite = null, onPov = null, started = false, fovOn = true;
@@ -1558,6 +1562,7 @@ function tick(ts){
     } else global.OrbitViz.setHover(null);
   }
   paintLabels(satPos, el);
+  if(overlay) overlay(cam, simTime, gmst);        // CHANGED (L104): the others shown with it, at this frame's instant and camera
   fadeHeads();
   sharpen(ts);                                    // after the camera has moved for this frame
   if(look) look.frame(cam);                       // CHANGED (L71): the realistic look's Sun and camera, before the frame is drawn
@@ -1844,6 +1849,8 @@ const Orbit3D = {
   setOnboard(v){ setOnboardState(!!v); },
   get onboard(){ return onboard; },
   setOnboardAim(f){ onboardAim = typeof f === 'function' ? f : null; },
+  /* CHANGED (L104): the spacecraft shown with this one: (cam, simTime, gmst) => void, called once a frame, or null */
+  setOverlay(f){ overlay = typeof f === 'function' ? f : null; },
   /* CHANGED (L88): the orbit's path in POV, off; on, as the old file drew it */
   showPovPath(v){ povPath = !!v; },
   get povPath(){ return povPath; },

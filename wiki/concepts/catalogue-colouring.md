@@ -50,7 +50,7 @@ What [[celestrak]]'s element-set lists say: communications, navigation, Earth ob
 - Colours are chosen so the resting dots are well apart in OKLab to normal sight and under simulated protanopia and deuteranopia; `tests/lib/classify.test.ts` holds the figures (README.md#L908-L910).
 - The old cyan is kept for the classes most dots fall in (SSO, payloads, Earth observation), so a colouring changes as few dots as it can (README.md#L910-L912).
 - The selected spacecraft's dot stays orange (README.md#L912).
-- The choice is remembered in `gt.catcolour`, written only when a colouring is chosen and removed again by One colour (README.md#L912-L913). It is one of the keys [[forget-data]] clears (README.md#L1282-L1283).
+- The choice is remembered in `gt.catcolour`, written only when a colouring is chosen and removed again by One colour (README.md#L912-L913). It is one of the keys [[forget-data]] clears (README.md#L1313-L1314).
 
 ## On the flat map
 

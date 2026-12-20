@@ -2,10 +2,11 @@
   import { app } from '../../state/app.svelte';
   import { MAP_CAT_KEY } from '../../lib/text/map';
   import { globe } from './globe-state.svelte';
-  import { ONE_COLOUR, mapcat } from './map-layers.svelte';
+  import { ONE_COLOUR, mapalso, mapcat } from './map-layers.svelte';
 
   /* The map key's rows for the catalogue's dots (L86), in the map's chunk, inside the key the stage draws: while the dots are drawn, the one
-     colour, or the classes of the colouring chosen, each swatch the colour its dots are drawn in (the globe's key's own). */
+     colour, or the classes of the colouring chosen, each swatch the colour its dots are drawn in (the globe's key's own); and one row for
+     each spacecraft shown with the one on screen (L104), its swatch the colour it is drawn in and its name. */
   const tint = $derived(globe.catColour !== 'one' ? mapcat.tint : null);
 </script>
 
@@ -16,6 +17,7 @@
     <li class="mk"><i style="--c:{ONE_COLOUR}"></i> {MAP_CAT_KEY}</li>
   {/if}
 {/if}
+{#each mapalso.items as it (it.satnum)}<li class="mk"><i style="--c:{it.colour}"></i> {it.name}</li>{/each}
 
 <style>
   .mk i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); vertical-align: middle; margin-right: var(--space-2); }

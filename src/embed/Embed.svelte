@@ -35,6 +35,9 @@
   /* the map is the console's map chunk, fetched the first time it is shown, as the console fetches it */
   let M = $state.raw<typeof import('../components/stage/map-chunk') | null>(null);
   $effect(() => { if (prefs.tab === 'map' && !M) import('../components/stage/map-chunk').then(m => { M = m; }, () => {}); });
+  /* the spacecraft shown with it (L104): `also=`, drawn on the globe by the console's own chunk (the map asks for it itself); their names
+     are a picture here, as nothing else on the page changes which spacecraft is shown */
+  if (/[?&]also=/.test(location.search)) import('../components/stage/also-chunk').then(m => m.attach(false, false), () => {});
 
   /* what the reader may choose, each on its own: the view (the camera row), the layers, the picture (the tabs) and full screen */
   const tabs = ui.has('tabs');

@@ -4,7 +4,7 @@ title: "Lazy chunks and the entry budget"
 tags: [architecture, verification]
 sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # Lazy chunks and the entry budget
@@ -59,7 +59,7 @@ A lazy chunk must import nothing from the entry — not `app`, not `globe-state`
 
 Per CLAUDE.md (CLAUDE.md#L16):
 
-- The entry is ~91.9 KB gzipped in four files (91.91 with L102's Embed button, 0.09 KB under the budget) — `index`, `index-client`, `rich` and `rolldown-runtime`. It had grown to 91.74 by L85 (0.26 KB under the budget); moving the flat map into `map-chunk` with L86 brought it to 89.31, 2.7 KB under; the sixth camera's button, words, branch and the globe's class for it (Onboard, L89) made it 89.51, 2.5 KB under (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md, row L89). It read 90.01 after the mission planner's merge and the shorter key (L94), and 90.73 with the globe's view in the link (L96: `readView`/`writeView` in `state/url.ts` and the globe's half in `globe-state`), 1.3 KB under (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md#L147). With L97 (the OMM, Space-Track and the picker's paste) it is 91.36, 0.6 KB under: the direct fetches were made a chunk (`direct`) to pay for the picker's button, the `added` store and the OMM path in the live store (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md#L148).
+- The entry is ~92.0 KB gzipped in four files (91,989 bytes with L104's button and its loader, 11 bytes under the budget; 91.91 with L102's Embed button) — `index`, `index-client`, `rich` and `rolldown-runtime`. It had grown to 91.74 by L85 (0.26 KB under the budget); moving the flat map into `map-chunk` with L86 brought it to 89.31, 2.7 KB under; the sixth camera's button, words, branch and the globe's class for it (Onboard, L89) made it 89.51, 2.5 KB under (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md, row L89). It read 90.01 after the mission planner's merge and the shorter key (L94), and 90.73 with the globe's view in the link (L96: `readView`/`writeView` in `state/url.ts` and the globe's half in `globe-state`), 1.3 KB under (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md#L147). With L97 (the OMM, Space-Track and the picker's paste) it is 91.36, 0.6 KB under: the direct fetches were made a chunk (`direct`) to pay for the picker's button, the `added` store and the OMM path in the live store (CLAUDE.md#L16; CHANGES-FROM-LEGACY.md#L148).
 - With L98 (the Realistic surface the default) the entry measured 91.64 kB in `verify-visitor` (the note's state in `globe-state` and its lazy import in `GlobeControls`); the note itself is `RealNote`, a chunk fetched only when the device fails the test while Realistic is on, and the test is in the scene's chunk (`scene/afford.ts`) (CHANGES-FROM-LEGACY.md#L149).
 - The budget is **92 KB** (`ENTRY_BUDGET` in `verify-visitor.js`), 90 KB until L72; it binds.
 - The first screen's JavaScript had a ceiling 5 % over the **327.9 kB** it was re-measured at with L71–L73, until L101. Since L98 the first screen fetches the `realism` chunk (with `moon`, `look-glsl` and `attitude`) and the look's maps; with the maps sized to the opening view (their first form took the GPU's widest, 17.6 MB) `verify-visitor` measured 355.99 kB of JavaScript, over the 344.3 kB ceiling, and 6.07 MB in all, 3.58 MB of it the 4096 Milky Way, over the 1.39 MB ceiling for everything; the ledger row leaves the ceilings for the owner to decide (CHANGES-FROM-LEGACY.md#L149). L101 trimmed the opening view rather than raise them: the Milky Way's 2048 in place of its 4096 and the ground's own city lights in place of the Black Marble's 4096, until the view comes close, take everything to 2,733.5 kB; the JavaScript, 356.1 kB, is unchanged, the realistic look's own five chunks (21.8 kB) being the whole of its excess. The owner then had both ceilings re-measured on the trimmed view: the JavaScript held to 5 % over **356.12 kB** and everything to 5 % over **2,733.5 kB** (`MEASURED` in `verify-visitor.js`); the entry keeps its 90.0 kB measurement, the 92 KB budget binding below its ceiling (CHANGES-FROM-LEGACY.md#L152).
@@ -87,6 +87,7 @@ Figures as each row states them (units as written; the ledger mixes "KB" and "kB
 | L102 (CHANGES-FROM-LEGACY.md#L153) | 91,630 → 91,854 bytes | the Embed button; first screen 356.67 kB of JavaScript and 2,734.0 kB in all, within their ceilings |
 | L101 (CHANGES-FROM-LEGACY.md#L152) | 91.64 kB | first screen re-measured at the owner's decision on the trimmed Realistic view: 356.12 kB of JavaScript, 2,733.5 kB in all |
 | L103 (CHANGES-FROM-LEGACY.md#L154) | 91.91 → 91.88 kB (91,877 bytes) | the page's sentences reworded (stop-slop); first screen 356.69 kB of JavaScript and 2,734.2 kB in all, within their ceilings |
+| L104 (CHANGES-FROM-LEGACY.md#L155) | 91,877 → 91,989 bytes | the picker's *Show other spacecraft with it…* and its loader, everything else in `also-chunk` ([[spacecraft-shown-together]]); first screen 356.81 kB of JavaScript and 2,734.3 kB in all, within their ceilings |
 
 Small discontinuities between consecutive rows (e.g. 88,776 then 88,778; 89,356 then 89,352) are as written in the ledger.
 

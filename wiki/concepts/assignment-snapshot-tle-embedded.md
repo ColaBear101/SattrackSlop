@@ -19,7 +19,7 @@ Every figure the README quotes is computed from [[knacksat-2]]'s embedded set wi
 
 - Keeps the embedded element sets and asks no source for a newer one (README.md#L427-L428) — not [[celestrak]], not its mirror, and not the page's own cache API (README.md#L199-L200, L110).
 - Opens each spacecraft's window at its own epoch (README.md#L428).
-- Switches the orbit planner off (README.md#L49). A later section adds that none of the planner's five chunks is fetched, nothing is restored or written, the saved store is neither listed nor modified, the picker's count reads 2,158 spacecraft, and the *Plan* pill stays but is marked `aria-disabled` with a link back to the live element sets (README.md#L2656-L2660) — see [[orbit-planner]].
+- Switches the orbit planner off (README.md#L49). A later section adds that none of the planner's five chunks is fetched, nothing is restored or written, the saved store is neither listed nor modified, the picker's count reads 2,158 spacecraft, and the *Plan* pill stays but is marked `aria-disabled` with a link back to the live element sets (README.md#L2687-L2691) — see [[orbit-planner]].
 - It is linked from the answer rail's *Source* tab, under the element set's two lines (README.md#L426-L427).
 
 ## Reproducing the README

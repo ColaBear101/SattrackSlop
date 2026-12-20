@@ -18,7 +18,7 @@ It started as a coursework assignment: read a Two-Line Element set, report the o
 
 - **Search 2,158 spacecraft** by name (its words in any order), NORAD number, or another name it goes by (AO-7, SO-50, RS-44), and see the answer straight away: how many minutes it is above 5° from your place in the next 24 hours, when the next pass starts, and the passes one by one, the selected one with its sky plot. Star the ones you follow, and they head the list when you open the search.
 - **Read the passes by your own day.** They come under each date at your place, with that day's sunrise, sunset and hours of darkness; the passes already flown turn grey, and while the selected pass is flown, its sky plot shows where the spacecraft is on it. *Filter* can keep only the passes that peak high enough, that the naked eye can see, or that rise in the hours you choose.
-- **Watch it move.** A 3D globe and a flat map, a clock you can run up to 3,600× or scrub, trails, the footprint on the ground, and a camera that can ride on the satellite or look from your site. *Layers → Catalogue* colours the catalogue's dots by orbit, by type or by purpose. *Full screen*, beside Layers, puts the globe over the whole screen, and on a wide screen the arrow at the stage's top right folds the answer panel away so the globe takes the width.
+- **Watch it move.** A 3D globe and a flat map, a clock you can run up to 3,600× or scrub, trails, the footprint on the ground, and a camera that can ride on the satellite or look from your site. *Layers → Catalogue* colours the catalogue's dots by orbit, by type or by purpose. *Full screen*, beside Layers, puts the globe over the whole screen, and on a wide screen the arrow at the stage's top right folds the answer panel away so the globe takes the width. *Show other spacecraft with it…*, at the foot of the search, draws up to eight others with it on the globe and the map, each in a colour of its own; press one's name on the globe to analyse it instead.
 - **See the real Earth, and the spacecraft itself.** The globe opens on *Realistic: clouds & atmosphere*, which draws it the way a camera in orbit would see it: NASA's Blue Marble, down to half a kilometre when you come close, NASA's clouds and their shadows, a blue scattering sky, red sunsets along the terminator, the Sun's glint off the sea, mountains in relief and the Black Marble's city lights at night, and behind it the Milky Way, the stars in their colours, the Sun's glare and the Moon in its phase. The *Close-up* camera puts you a few metres from the spacecraft, lit by the real Sun (it goes red, then dark, as the spacecraft enters the Earth's shadow), with a 3D model of KNACKSAT-2 or the ISS, flying as it does or as you set it (where it points, and how fast it spins); for any other spacecraft you can give it a model of your own (.glb), which stays in your browser.
 - **Set your own place.** Bangkok is the default; search for a town, use your location, type coordinates, or type a Maidenhead grid square such as OK03gs, which the page reads itself and sends nowhere. The form names your site's own square too. Times are shown in UTC and in the observer's local time (exact for a town or your device's location; for typed coordinates or a grid square, the nearest hour of solar time unless you enter an offset).
 - **Take it with you.** Download the passes as a spreadsheet (CSV) or add them to your calendar, every pass at once or the selected one alone (on a phone, offered to the share sheet); the address carries the spacecraft, the window length, the place and the tab, so a link opens what you were looking at.
@@ -52,7 +52,7 @@ The globe's view travels in the link too, as the page writes it while you change
 are on (`earth`, `catalogue`, `pin`, `footprint`, `frame`, `elements`, `constellations`; `layers=` alone is every one off), `trail=`
 `30m`, `orbit`, `6h` or `24h`, `cam=` `free`, `site`, `close`, `onboard` or `pov`, `surface=` a surface's key and `colour=` `orbit`,
 `type` or `purpose`. What the page opens with is left out, so a plain page keeps a plain address, and a linked surface or colouring is
-taken for that visit without being saved over your own.
+taken for that visit without being saved over your own. `also=`, one word a NORAD number (`also=48274&also=20580`), names the spacecraft drawn with the one on screen (L104).
 
 ### Embed it in another page
 
@@ -75,7 +75,7 @@ the theme, the clock's speed and the size, with a live preview, then copy it: `e
 ```
 
 An embed keeps nothing in the reader's browser and reads nothing the reader saved on the console, so it opens on what its author
-chose. Without `views` the wheel scrolls the page around it, and a pinch or a held <kbd>Ctrl</kbd> zooms the globe. With the Close-up or the Onboard camera, `point=` (`sun`, `stars`), `face=` (`back`, `top`, `bottom`, `left`, `right`), `turn=` (yaw, pitch and roll, degrees) and `spin=` (the rotation speed about the model's own X, Y and Z, degrees a second; `spin=0,0,0` none) say how the model flies, which an embed without its card leaves its reader no way to change.
+chose. Without `views` the wheel scrolls the page around it, and a pinch or a held <kbd>Ctrl</kbd> zooms the globe. With the Close-up or the Onboard camera, `point=` (`sun`, `stars`), `face=` (`back`, `top`, `bottom`, `left`, `right`), `turn=` (yaw, pitch and roll, degrees) and `spin=` (the rotation speed about the model's own X, Y and Z, degrees a second; `spin=0,0,0` none) say how the model flies, which an embed without its card leaves its reader no way to change. The spacecraft drawn with the one on screen go into the embed too, as `also=` right after `sat=`, each kept or left out in the builder.
 
 Keys: <kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> a minute back/forward (with <kbd>Shift</kbd>, an hour) · <kbd>[</kbd> <kbd>]</kbd> slower/faster · <kbd>g</kbd> globe · <kbd>m</kbd> map · <kbd>/</kbd> search for a spacecraft.
 
@@ -913,6 +913,37 @@ it can. The selected spacecraft's dot stays orange. The choice is remembered in 
 written only when a colouring is chosen and removed again by *One colour*. *One colour* puts every
 dot back to the value the old page drew it in; `verify-catcolour` holds that to the bit, and the
 ab3d gate, which never chooses a colouring, sees none of it.
+
+##### Several spacecraft at once
+
+The globe and the map can draw up to eight catalogue spacecraft with the one on screen
+(CHANGES-FROM-LEGACY.md, L104). The one on screen is still the only one the page analyses: the
+passes, the readouts, the report and the Doppler panel are its own. The others are drawn.
+
+*Show other spacecraft with it…*, the search's last button, opens a dialog: the list, each with its
+colour, name and number, *On screen* to analyse that one instead (the one that was on screen takes
+its place in the list, and its colour), × to take it off, and a search of the catalogue (the
+picker's own ranking, its first 40) with a box to tick for each, up to eight. On the globe each is a
+dot and a ring in its colour, the ring in the in-view orange while it is 5° or more above the
+observer's horizon, its orbit over one period about the instant shown, and its name, which a press
+puts on screen. On the map each has its track on the trail the Layers panel chose, thinner than the
+one on screen's and under it, a marker in its colour (ringed orange while it is above the mask) with
+its name, and a row in the map's key; the map's picture names them for a screen reader. An orbit of
+your own can be on screen with them.
+
+The list is the address's `also=`, one word a NORAD number in the order they were added
+(`?sat=25544&also=48274&also=20580`; a list with commas is read too), so a link opens on the same
+set; nothing is stored. Each is flown on its newest element set, asked for as it is added or as a
+link opens, as the one on screen is (the cache API, then CelesTrak's OMM, then its lines, one
+request at a time), and checked again every ten minutes; under `?tle=embedded` none is asked for.
+An embed draws them too (its names are not pressable there), and the builder lists them under
+*Other spacecraft*, each kept or left out, its swatch the colour the embed draws it in.
+
+None of it is in the entry but the button: the store, the dialog and the globe's part are one chunk
+(`also-chunk`, `src/components/stage/also-chunk.ts`), fetched at the button's first press, as a
+page opens on `also=`, by the map when the list changes, and by the embed; the globe's overlay
+(`src/scene/also3d.ts`) is a chunk it fetches when there is one to draw, and `orbit3d.ts` calls it
+once a frame through the one hook it has for it (`setOverlay`, a `CHANGED (L104)` line).
 
 ##### The realistic globe
 

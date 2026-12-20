@@ -26,16 +26,16 @@ export function siteNote({ site, home, pinned, tzLabel }: SiteNoteIn): Inline {
     : site.tz === (Math.round(site.lon / 15) || 0)
       ? 'No timezone for a bare coordinate, so ' + tzLabel + ' is an estimate: the nearest hour'
         + ' of solar time. Correct it under Enter coordinates.'
-      : 'No timezone for a bare coordinate — ' + tzLabel + ' is the offset as entered, and does'
+      : 'No timezone for a bare coordinate, so ' + tzLabel + ' is the offset as entered, and does'
         + ' not follow summer time.';
   /* "Every figure in the README is computed here" was true only with the network off and the window moved to the
      epoch: the page takes a newer element set as soon as one exists and opens the window at the reader's clock. The
      snapshot link is the way to the README's own inputs. */
-  const lead: Inline = !atHome ? 'Moved from ' + home.name + ' — the README’s figures no longer describe this page. '
+  const lead: Inline = !atHome ? 'Moved from ' + home.name + ', so the README’s figures no longer describe this page. '
     : pinned ? 'The assignment site, in the assignment snapshot: the embedded element set'
       + ' and a window opening at its epoch, which is what the README’s figures use. '
     : ['The assignment site. The README’s figures use it with the element set embedded in this'
-      + ' page and a window opening at that set’s epoch — the ', link('?tle=embedded', 'assignment snapshot'),
+      + ' page and a window opening at that set’s epoch: the ', link('?tle=embedded', 'assignment snapshot'),
       ' reproduces them. The live set and your own window give different numbers. '];
   return [lead, zone];
 }

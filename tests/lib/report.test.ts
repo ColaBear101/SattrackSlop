@@ -52,9 +52,9 @@ describe('what the backtest says about a forecast, by range', () => {
   const from = new Date(Date.UTC(2026, 9, 1));
   const say = (days: number) => plain(markup(lifeAccuracy(days, from)));
   it('three weeks to 130 days; two months early to 220, with the month it moves to; five months to 330; no forecast after', () => {
-    expect(say(100)).toMatch(/^Backtested against objects that really re-entered, a forecast at this range ran within about three weeks of the truth \(median −20 to \+12 d\)\./);
+    expect(say(100)).toMatch(/^Backtested against objects that re-entered, a forecast at this range ran within about three weeks of the truth \(median −20 to \+12 d\)\./);
     expect(say(200)).toMatch(/about two months early \(median −63 d at a 180-day horizon\).*it falls in December 2026\./);
-    expect(say(300)).toMatch(/about five months early \(median −144 d at a 270-day horizon\).*measured at the nearest horizon the backtest has, February 2027\./);
+    expect(say(300)).toMatch(/about five months early \(median −144 d at a 270-day horizon\).*measured at the nearest horizon the backtest has, it falls in February 2027\./);
     expect(say(400)).toMatch(/^Beyond a year this is not a forecast\./);
   });
   it('every range carries the one-fortnight caveat', () => {
@@ -117,7 +117,7 @@ describe('the verdict for a history (lifePaint)', () => {
     const { view, fields } = lifePaint(r, P, T);
     expect(view.big).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(view.sub).toMatch(/ from the last element set$/);
-    expect(plain(view.note)).toMatch(/Backtested against objects that really re-entered/);
+    expect(plain(view.note)).toMatch(/Backtested against objects that re-entered/);
     expect(fields.rate).toMatch(/^-\d+\.\d{3} km\/day$/);
   });
   it('a forecast already in the past is not offered as a date', () => {
@@ -148,13 +148,13 @@ describe('the orbital elements section, as the old page printed it for LANDSAT 9
     expect(R.cells.map(c => c[0] + c[1])).toEqual(['aSemi-major axis', 'eEccentricity', 'iInclination', 'ΩRAAN', 'ωArgument of perigee', 'MMean anomaly']);
     expect(R.cells.map(c => c[2] + (c[3] ? (c[3] === '°' ? '' : ' ') + c[3] : ''))).toEqual(
       ['7077.7 km', '0.0001484', '98.2207°', '324.2909°', '100.3913°', '259.7453°']);
-    expect(R.cells[0]![4]).toBe('Recovered by SGP4 from the Kozai mean motion; the two-body (μ/n²)^⅓ gives 7080.7, 2.92 km long. Half the major axis — not a mean radius, which is a(1+e²/2).');
+    expect(R.cells[0]![4]).toBe('Recovered by SGP4 from the Kozai mean motion; the two-body (μ/n²)^⅓ gives 7080.7, 2.92 km long. Half the major axis; the mean radius is a(1+e²/2).');     // L103: no dashes
     expect(R.cells[0]![5]).toBe('SGP4 Brouwer mean value, WGS-72');
     expect(R.cells[1]![4]).toBe('Effectively circular. Altitude still swings 27.5 km over a revolution. The orbit radius varies 16.9 km (2ae alone gives 2.1; the difference is SGP4\'s periodic terms), and the WGS-84 surface beneath the track is 20.9 km lower at its highest latitude than at the equator. The two combine by phase, so the swing is at most their sum.');
     expect(R.cells[1]![5]).toBe('line 2 cols 27–33, leading decimal implied');
-    expect(R.cells[2]![4]).toBe('Retrograde. Sun-synchronous — the node drifts ~0.986°/day to hold a fixed local solar time.');
+    expect(R.cells[2]![4]).toBe('Retrograde. Sun-synchronous: the node drifts ~0.986°/day to hold a fixed local solar time.');
     expect(R.cells[4]![4]).toBe('Perigee position measured within the orbit plane from the ascending node. A mean-element perigee: at this e it is barely defined, and the osculating ω at epoch is 70.2°.');
-    expect(R.cells[5]![4]).toBe('Phase around the orbit at the epoch instant — the anchor the propagation starts from. Read it with ω: their sum, the mean argument of latitude, is 0.14° and is well defined.');
+    expect(R.cells[5]![4]).toBe('Phase around the orbit at the epoch instant, the anchor the propagation starts from. Read it with ω: their sum, the mean argument of latitude, is 0.14° and is well defined.');
   });
   it('the osculating elements are the same instant from the state vector, with the phase that survives a circular orbit', () => {
     expect(R.oscRows).toEqual([

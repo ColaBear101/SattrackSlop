@@ -65,69 +65,71 @@ const WMM = { field: (...a) => global.WMM.field(...a), decimalYear: (...a) => gl
 
 /* ---- what it says ------------------------------------------------------------
  * One status line, in the page's voice. Every sentence names what happened and
- * what is still being drawn, the way the console's other notes do. */
+ * what is still being drawn, the way the console's other notes do.
+ * CHANGED (L103): each of these sentences used a dash where it now has a full
+ * stop, a colon, a comma or a semicolon; the words are the old file's. */
 const MSG = {
   ask:        'Asking for the camera and the motion sensors…',
-  insecure:   p => 'The AR view needs a secure page, and this one was opened over ' + p + '// — browsers give ' +
+  insecure:   p => 'The AR view needs a secure page, and this one was opened over ' + p + '//. Browsers give ' +
                    'the camera and the motion sensors only to https pages and local files. Open ' +
                    'https://sattrackslop.vercel.app on this phone.',
   noOri:      'This browser gives pages no motion sensors, so the view cannot follow the phone.',
   oriDenied:  'Motion and orientation access was declined, so the view cannot follow the phone. On an iPhone, ' +
               'Safari asks again only once it has been closed and reopened; elsewhere, allow motion sensors in ' +
               'this site’s settings. Then tap Try again.',
-  oriTap:     'The browser wants a tap of its own before it asks about the motion sensors — tap Allow motion sensors.',
-  oriError:   n => 'The browser would not ask for motion access (' + n + ') — close this and tap AR again.',
-  noSensor:   'This device reports no motion sensor, so the view cannot follow it — the AR view needs a phone ' +
+  oriTap:     'The browser wants a tap of its own before it asks about the motion sensors: tap Allow motion sensors.',
+  oriError:   n => 'The browser would not ask for motion access (' + n + '). Close this and tap AR again.',
+  noSensor:   'This device reports no motion sensor, so the view cannot follow it. The AR view needs a phone ' +
               'or a tablet.',
   noReading:  'No reading from the motion sensors in 3 s. This device may have none, or the browser is holding ' +
-              'them back — check this site’s motion-sensor setting.',
+              'them back. Check this site’s motion-sensor setting.',
   tilt:       'This device reports its tilt but not which way it faces, so the view cannot follow it round.',
 
   // CHANGED (drawn sky): with no camera's picture the sky is painted in (skypaint.ts), not left black, and each sentence says so
-  camDenied:  'Camera access was declined — a drawn sky is shown instead. Allow the camera for this site ' +
+  camDenied:  'Camera access was declined, so a drawn sky is shown instead. Allow the camera for this site ' +
               'and tap Try again.',
-  camNone:    'No camera on the back of this device — a drawn sky is shown instead.',
-  camBusy:    'The camera is in use by another app — a drawn sky is shown instead. Close that app and tap ' +
+  camNone:    'There is no camera on the back of this device, so a drawn sky is shown instead.',
+  camBusy:    'The camera is in use by another app, so a drawn sky is shown instead. Close that app and tap ' +
               'Try again.',
-  camFront:   'The only camera offered faces you, and the sky drawn here is the one behind the phone — so a ' +
+  camFront:   'The only camera offered faces you, and the sky drawn here is the one behind the phone, so a ' +
               'drawn sky is shown instead.',
-  camApi:     'This browser gives pages no camera — a drawn sky is shown instead.',
-  camOther:   n => 'The camera did not start (' + n + ') — a drawn sky is shown instead. Tap Try again.',
-  camPlay:    'The camera picture would not play — a drawn sky is shown instead.',
-  camEnded:   'The camera stopped while the page was away — a drawn sky is shown instead. Tap Try again.',
+  camApi:     'This browser gives pages no camera, so a drawn sky is shown instead.',
+  camOther:   n => 'The camera did not start (' + n + '), so a drawn sky is shown instead. Tap Try again.',
+  camPlay:    'The camera picture would not play, so a drawn sky is shown instead.',
+  camEnded:   'The camera stopped while the page was away, so a drawn sky is shown instead. Tap Try again.',
 
-  finding:      'Finding north — tip the phone towards flat for a moment.',
-  findingAgain: 'Finding north again after the pause — tip the phone towards flat for a moment.',
-  uncal:      'The compass is not calibrated — move the phone through a slow figure of eight, away from metal.',
-  poor:       a => 'The compass says it is good only to ±' + a + '° — a slow figure of eight away from metal ' +
+  finding:      'Finding north: tip the phone towards flat for a moment.',
+  findingAgain: 'Finding north again after the pause: tip the phone towards flat for a moment.',
+  uncal:      'The compass is not calibrated. Move the phone through a slow figure of eight, away from metal.',
+  poor:       a => 'The compass says it is good only to ±' + a + '°. A slow figure of eight away from metal ' +
                    'usually brings that down.',
-  rel:        'No compass reading — the view turns with the phone but is not tied to north. Drag sideways to put ' +
+  rel:        'No compass reading: the view turns with the phone but is not tied to north. Drag sideways to put ' +
               'the drawn Sun on the real one.',
-  absCame:    'The compass came in — north is the compass’s now, and the hand turn is cleared.',
-  pole:       'This close to the magnetic pole a compass is no guide to north — drag the sky onto something whose ' +
+  absCame:    'The compass came in. North is the compass’s now, and the hand turn is cleared.',
+  pole:       'This close to the magnetic pole a compass is no guide to north. Drag the sky onto something whose ' +
               'bearing you know.',
 
-  elsewhere:  (name, zone) => 'The sky is drawn from ' + name + ', and this phone keeps ' + zone + ' — if you are ' +
+  elsewhere:  (name, zone) => 'The sky is drawn from ' + name + ', and this phone keeps ' + zone + '. If you are ' +
               'not there, every direction here is wrong. Use my location moves the observer to this phone.',
   hereAsk:    'Asking this device where it is…',
   hereOk:     acc => 'Sky set from this device' + (acc ? ', accurate to about ' + Math.round(acc) + ' m.' : '.'),
-  hereFail:   (why, name) => why + ' — the sky is still drawn from ' + name + '.',
+  hereFail:   (why, name) => why + '; the sky is still drawn from ' + name + '.',
 
   hint:       'Drag sideways to line the sky up, pinch to fit the lens.',
 
   // CHANGED (radar view, snap): the radar view's own words, where the AR view's would be wrong, and Snap's
   askRadar:      'Asking for the motion sensors…',
-  insecureRadar: p => 'The radar needs a secure page, and this one was opened over ' + p + '// — browsers give ' +
+  insecureRadar: p => 'The radar needs a secure page, and this one was opened over ' + p + '//. Browsers give ' +
                       'the motion sensors only to https pages and local files. Open ' +
                       'https://sattrackslop.vercel.app on this phone.',
-  noSensorRadar: 'This device reports no motion sensor, so the radar cannot follow it — the radar needs a phone ' +
+  noSensorRadar: 'This device reports no motion sensor, so the radar cannot follow it. The radar needs a phone ' +
                  'or a tablet.',
-  oriErrorRadar: n => 'The browser would not ask for motion access (' + n + ') — close this and tap Radar again.',
-  poleRadar:     'This close to the magnetic pole a compass is no guide to north — open Align and turn it by hand until the ' +
+  oriErrorRadar: n => 'The browser would not ask for motion access (' + n + '). Close this and tap Radar again.',
+  poleRadar:     'This close to the magnetic pole a compass is no guide to north. Open Align and turn it by hand until the ' +
                  'crosshair is on something whose bearing you know.',
-  relRadar:      'No compass reading — the radar turns with the phone but is not tied to north. Open Align and turn ' +
+  relRadar:      'No compass reading: the radar turns with the phone but is not tied to north. Open Align and turn ' +
                  'it by hand until the crosshair is on something whose bearing you know.',
-  snapSaved:     n => 'Picture saved as ' + n + ' — look in this phone’s downloads.',
+  snapSaved:     n => 'Picture saved as ' + n + '. Look in this phone’s downloads.',
   snapShared:    'Picture shared.',
   snapFail:      why => 'The picture could not be made (' + why + ').',
   // CHANGED (desktop): the mouse-look sky's own hint, where a desktop has no sensors to follow and no finger to pinch with
@@ -815,8 +817,8 @@ function aimNow(){
 function aimLabel(){
   setText(E.aimbtn, aimSrc === 'head' ? 'Aim: head' : 'Aim: camera');
   E.aimbtn.setAttribute('aria-label', aimSrc === 'head'
-    ? 'Aim: head — the crosshair follows the phone’s head, its top edge; press to follow the camera on the back instead'
-    : 'Aim: camera — the crosshair follows the camera on the back of the phone; press to follow the phone’s head, its top edge, instead');
+    ? 'Aim: head. The crosshair follows the phone’s head, its top edge; press to follow the camera on the back instead'     // CHANGED (L103)
+    : 'Aim: camera. The crosshair follows the camera on the back of the phone; press to follow the phone’s head, its top edge, instead');     // CHANGED (L103)
 }
 function setAim(v){
   aimSrc = v === 'head' ? 'head' : 'camera';
@@ -1331,7 +1333,7 @@ function readout(){
   } else {
     const d = ms - Date.now();
     setText(E.clock, 'sim time · the sky at ' + f.whenZ(ms) + ', ' + f.mmss(Math.abs(d)/1000) + ' ' +
-                     (d > 0 ? 'ahead' : 'behind') + ' — not the sky above you now' + (running ? '' : ' · paused'));
+                     (d > 0 ? 'ahead' : 'behind') + ' · not the sky above you now' + (running ? '' : ' · paused'));     // CHANGED (L103)
   }
   E.live.hidden = live && running;
   root.toggleAttribute('data-sim', !live);             // a sideways phone shows the clock only then
@@ -1349,10 +1351,10 @@ function northText(){
   if(source === 'mouse') t = 'true north · the view is turned by hand, with no sensors';     // CHANGED (desktop)
   else if(!source) t = state === 'failed' ? '—' : 'waiting for the motion sensors';
   else if(source === 'abs') t = 'the compass, magnetic · accuracy not reported';
-  else if(source === 'rel') t = 'a guess — this device reports no compass';
+  else if(source === 'rel') t = 'a guess: this device reports no compass';     // CHANGED (L103)
   else {
     const n = now(), uncal = fusion.uncalSince !== null && n - fusion.uncalSince >= 3000;
-    if(fusion.offset === null) t = uncal ? 'the compass is not calibrated' : 'finding it — tip the phone towards flat';
+    if(fusion.offset === null) t = uncal ? 'the compass is not calibrated' : 'finding it: tip the phone towards flat';     // CHANGED (L103)
     else {
       const age = (n - fusion.at)/1000;
       t = 'the compass, magnetic · ±' + Math.round(fusion.accuracy) + '° · bearing taken ' +
@@ -1363,10 +1365,10 @@ function northText(){
   return t;
 }
 function declText(){
-  if(!decl.ok) return 'not applied — the magnetic model did not load';
+  if(!decl.ok) return 'not applied: the magnetic model did not load';     // CHANGED (L103)
   const d = Math.abs(decl.D).toFixed(1) + '° ' + (decl.D < 0 ? 'W' : 'E');
-  if(source === 'rel') return d + ', not applied — no magnetic north to correct';
-  if(source === 'mouse') return d + ', not needed — no compass is read';     // CHANGED (desktop)
+  if(source === 'rel') return d + ', not applied: no magnetic north to correct';     // CHANGED (L103)
+  if(source === 'mouse') return d + ', not needed: no compass is read';     // CHANGED (desktop, L103)
   if(decl.zone === 'blackout') return 'none that means anything this near the magnetic pole';
   return d + ', applied' + (decl.zone === 'caution' ? ' · less certain this near the magnetic pole' : '') +
          (decl.expired ? ' · past the model’s 2030 end' : '');
@@ -1388,12 +1390,12 @@ function targetText(ms){
       else if(at.kind === 'sat' && s.el >= 0) x += ' · on target';
     }
   } else if(probeDraw.pointer && probeDraw.pointer.text) x += ' · ' + probeDraw.pointer.text;
-  if(t.reentry) x += ' · SGP4 takes it below the entry interface — these passes will not happen';
+  if(t.reentry) x += ' · SGP4 takes it below the entry interface, so these passes will not happen';     // CHANGED (L103)
   return x;
 }
 function passText(ms){
   const f = P.fmt;
-  if(!P.inWindow(ms)) return 'the clock is outside the analysis window — no pass is drawn';
+  if(!P.inWindow(ms)) return 'the clock is outside the analysis window, so no pass is drawn';     // CHANGED (L103)
   const p = P.pass(ms);
   if(!p) return 'nothing clears the ' + P.mask + '° mask in this window or the 48 h after it';
   if(ms >= p.t0ms && ms <= p.t1ms){

@@ -330,7 +330,7 @@ function setSurface(key, onStatus){
     look = mod.makeLook({ renderer, earth, earthGroup, atmo, photoMat: photoMaterial(), world: GT.WORLD, lean: lean(), wake: global.wake });
     if(earth && earth.material === photoMat) earth.material = look.surface(photoMat);
     if(global.wake) global.wake();
-  }).catch(() => { if(seq === surfaceSeq) say('ready', texDetail('') + ' — ' + global.lookFailed + '.', texMeta); });
+  }).catch(() => { if(seq === surfaceSeq) say('ready', texDetail('') + '; ' + global.lookFailed + '.', texMeta); });     // CHANGED (L103): a semicolon for the dash
   if(key === 'vector' || !global.GlobeTex){
     texSizes = [];
     if(earth && vectorMat) earth.material = vectorMat;
@@ -1679,7 +1679,7 @@ function paintLabels(satPos, el){
       const h = 2*Math.atan(Math.tan(v*RAD/2) * cam.aspect)*DEG;
       const f = 36 / (2*Math.tan(h*RAD/2));
       labels.fov.textContent = h.toFixed(1)+'° × '+v.toFixed(1)+'°';
-      labels.fov.title = 'horizontal × vertical field of view — about '
+      labels.fov.title = 'horizontal × vertical field of view, about '     // CHANGED (L103)
                        + f.toFixed(0) + ' mm on 35 mm';
       if(labels.fovmm) labels.fovmm.textContent = '≈' + f.toFixed(0) + ' mm';
       labels.fov.parentNode.hidden = false;
@@ -1707,7 +1707,7 @@ function paintLabels(satPos, el){
         labels.gsd.textContent = t.text;
         if(labels.gsdu) labels.gsdu.textContent = t.unit;
         labels.gsd.title = 'ground covered by one rendered pixel, across × along '
-          + 'the look direction — slant range ' + g.range.toFixed(0)
+          + 'the look direction, at a slant range of ' + g.range.toFixed(0)     // CHANGED (L103)
           + ' km, incidence ' + g.inc.toFixed(1) + '°'
           + (g.nadir ? ', ' + gsdText({x:g.nadir, y:g.nadir}).text.split(' × ')[0]
                      + ' ' + gsdText({x:g.nadir, y:g.nadir}).unit + ' straight down' : '');
@@ -1722,7 +1722,7 @@ function paintLabels(satPos, el){
         labels.gsd.textContent = t.text.split(' × ')[0];
         if(labels.gsdu) labels.gsdu.textContent = t.unit + ' at nadir' + (g.nadirSeen ? '' : ', below frame');
         labels.gsd.title = 'the centre of the view clears the limb, so a pixel '
-          + 'there covers no bounded patch of ground — this is the figure '
+          + 'there covers no bounded patch of ground, so this is the figure '     // CHANGED (L103)
           + 'straight down from the spacecraft instead, in the same lens';
       } else {
         labels.gsd.textContent = '—';

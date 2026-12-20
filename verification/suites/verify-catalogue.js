@@ -163,7 +163,7 @@ const iso = ms => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
       (downloaded ? 'a file was downloaded; ' : '') + hint);
   if (NEW) {
     chk('...nor its selected pass alone, which says why in the same words',
-        !downloaded && hintPass === 'Not exported — SGP4 takes COSMOS 2558 below the 120 km entry interface, so this pass will not happen.',
+        !downloaded && hintPass === 'Not exported: SGP4 takes COSMOS 2558 below the 120 km entry interface, so this pass will not happen.',
         (downloaded ? 'a file was downloaded; ' : '') + JSON.stringify(hintPass));
   } else console.log('  not checked: the selected pass alone, to a calendar, is the rebuilt page\'s (CHANGES-FROM-LEGACY.md, L57); the old page had none');
 

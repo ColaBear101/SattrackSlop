@@ -106,7 +106,7 @@ describe('the pass rows beside the optical and Doppler facts', () => {
     for (const p of D.passes) {
       const o = optics.passOptical(D.track, p)!;
       const rows = opticalRows(o, optics.NAKED_EYE_MAG);
-      expect(String(rows[0]![1])).toMatch(/^(yes|penumbra only|too faint|radio only) — /);
+      expect(String(rows[0]![1])).toMatch(/^(yes|penumbra only|too faint|radio only): /);     // L103: a colon for the dash
       expect(rows[rows.length - 1]![0]).toBe('At mid-pass');
     }
   });

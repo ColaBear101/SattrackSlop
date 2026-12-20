@@ -15,14 +15,14 @@ import type { Site } from '../types';
 export function reentryNote(D: Analysis, reentryKm: number): Inline | null {
   const R = D.reentry;
   if (!R) return null;
-  return [b('Re-entry.'), ' Propagated from the start of this window, SGP4 takes ' + D.entry.name + ' down to ' + R.minAlt.toFixed(1) + ' km' +
+  return [b('Re-entry.'), ' Propagated from the start of this window, SGP4 takes ' + D.entry.name + ' down to ' + R.minAlt.toFixed(1) + ' km, under the ' + reentryKm + ' km ',
+    link('#t-reentry', 'entry interface'),
     (R.groundAt !== null ? ', and below the surface at ' + iso(new Date(R.groundAt)) + ' (error 6)' : '') +
-    ' — under the ' + reentryKm + ' km ', link('#t-reentry', 'entry interface'),
     '. It has re-entered or is about to' +
     (D.passes.length ? ', so the passes listed will not happen and are not exported.' : '.')];
 }
 
-/** "15 min 00 s in view over 24 h from 2026-09-12 14:29 UTC+7 — 1.04% of the window. Element set epoch 2026-09-12 07:29Z."
+/** "15 min 00 s in view over 24 h from 2026-09-12 14:29 UTC+7 (1.04% of the window). Element set epoch 2026-09-12 07:29Z."
  *  Which window, and which element set. "In view over 24 h" read the same for every window, so two readers loading the
  *  page an hour apart quoted different totals with nothing beside them to say why, and neither matched the README,
  *  whose figures open at the epoch of the embedded set. */
@@ -35,7 +35,7 @@ export function totalSub(D: Analysis, site: Pick<Site, 'tz' | 'zone'>, pinned: b
   const hm = (d: Date) => pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
   return (h ? h + ' h ' + m + ' min' : m + ' min ' + pad(s) + ' s') + ' in view over ' + spanLabel(D.hours) +
     ' from ' + ymd(wl) + ' ' + hm(wl) + ' ' + tzLabelAt(site, ws) +
-    ' — ' + (total / (D.hours * 36)).toFixed(2) + '% of the window. Element set epoch ' +
+    ' (' + (total / (D.hours * 36)).toFixed(2) + '% of the window). Element set epoch ' +
     ymd(D.E.epoch) + ' ' + hm(D.E.epoch) + 'Z' + (pinned ? ', embedded (assignment snapshot).' : '.');
 }
 

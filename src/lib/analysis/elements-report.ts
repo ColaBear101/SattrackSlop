@@ -150,7 +150,7 @@ export function makeElementsReport({ SGP4_MU, DEG, RAD, iso, spanLabel, abbr }) 
           ? fold(Math.abs(sr.inclo + sr.didt*days*1440)*DEG) : lim;
         if(deg(mNow) === deg(lim))
           why.push('in this window the orbit plane is tilted at most '+deg(mc)+', not the mean '+deg(lim)+
-            ' — a mean inclination averages out SGP4\'s periodic terms'+(E.deepSpace ? ', the Moon\'s and Sun\'s among them' : ''));
+            ', since a mean inclination averages out SGP4\'s periodic terms'+(E.deepSpace ? ', the Moon\'s and Sun\'s among them' : ''));
         else {
           const gap = Math.round((+mc.toFixed(dp) - +mNow.toFixed(dp))*unit);
           why.push('in this window the orbit plane is tilted at most '+deg(mc)+', not the mean '+deg(lim));
@@ -178,7 +178,7 @@ export function makeElementsReport({ SGP4_MU, DEG, RAD, iso, spanLabel, abbr }) 
         E.aSource === 'sgp4'
           ? 'Recovered by SGP4 from the Kozai mean motion; the two-body (μ/n²)^⅓ gives '+E.aNaive.toFixed(1)+
             ', '+Math.abs(dA).toFixed(2)+' km '+(dA < 0 ? 'short' : 'long')+
-            '. Half the major axis — not a mean radius, which is a(1+e²/2).'
+            '. Half the major axis; the mean radius is a(1+e²/2).'
           : 'From the mean motion as (μ/n²)^⅓.',
         E.aSource === 'sgp4' ? 'SGP4 Brouwer mean value, WGS-72' : 'derived from line 2 cols 53–63 (n)'],
       ['e','Eccentricity', E.ecc.toFixed(7), '',
@@ -186,7 +186,7 @@ export function makeElementsReport({ SGP4_MU, DEG, RAD, iso, spanLabel, abbr }) 
           : 'Altitude runs '+E.perigeeAlt.toFixed(0)+' to '+E.apogeeAlt.toFixed(0)+' km'+(oneRev ? '.' : ' '+over+'.')),
         'line 2 cols 27–33, leading decimal implied'],
       ['i','Inclination', E.inc.toFixed(4), '°',
-        (E.inc>90?'Retrograde. ':'Prograde. ')+(sunSync?'Sun-synchronous — the node drifts ~0.986°/day to hold a fixed local solar time.':reach()),
+        (E.inc>90?'Retrograde. ':'Prograde. ')+(sunSync?'Sun-synchronous: the node drifts ~0.986°/day to hold a fixed local solar time.':reach()),
         'line 2 cols 9–16'],
       ['Ω','RAAN', E.raan.toFixed(4), '°',
         'Where the orbit plane cuts the equator going north, measured from the vernal equinox.'+
@@ -199,8 +199,8 @@ export function makeElementsReport({ SGP4_MU, DEG, RAD, iso, spanLabel, abbr }) 
           ang(osc.argp, 1)+'°.' : ''),
         'line 2 cols 35–42'],
       ['M','Mean anomaly', E.ma.toFixed(4), '°',
-        'Phase around the orbit at the epoch instant — the anchor the propagation starts from.'+
-        (nearCirc && nearEq ? ' Read it with ω and Ω: at this e and i only the sum of all three, the mean longitude, is well defined — '+
+        'Phase around the orbit at the epoch instant, the anchor the propagation starts from.'+
+        (nearCirc && nearEq ? ' Read it with ω and Ω: at this e and i only the sum of all three, the mean longitude, is well defined: '+
           ang(E.raan + E.argp + E.ma, 2)+'°.'
          : nearCirc ? ' Read it with ω: their sum, the mean argument of latitude, is '+
           ang(E.argp + E.ma, 2)+'° and is well defined.' : ''),

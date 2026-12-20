@@ -149,7 +149,7 @@ describe('the chart', () => {
   it('its key, its line and its axis', () => {
     expect([W.CMP_KEY_OBSERVED, W.CMP_KEY_PROJECTED, W.cmpOthers(1), W.cmpOthers(12)]).toEqual(['observed', 'projected', '1 other', '12 others']);
     expect([W.cmpGrey(1), W.cmpGrey(3)]).toEqual(['1 spacecraft', '3 spacecraft']);     // the grey lines, with none in colour
-    expect(W.CMP_REENTRY).toBe('120 km — re-entry');
+    expect(W.CMP_REENTRY).toBe('120 km: re-entry');     // CHANGES-FROM-LEGACY.md, L103: a colon for the dash
     const t = Date.UTC(2026, 9, 18, 23, 59);
     expect([W.cmpMonth(t), W.cmpDay(t), W.cmpKm(412.345)]).toEqual(['2026-10', '2026-10-18', '412.3 km']);
   });

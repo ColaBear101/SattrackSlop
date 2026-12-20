@@ -4,7 +4,7 @@ title: "Lazy chunks and the entry budget"
 tags: [architecture, verification]
 sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Lazy chunks and the entry budget
@@ -86,6 +86,7 @@ Figures as each row states them (units as written; the ledger mixes "KB" and "kB
 | L72 (CHANGES-FROM-LEGACY.md#L123) | 90.0 kB | budget raised 90 → 92 KB at the owner's decision; first screen re-measured at 327.9 kB |
 | L102 (CHANGES-FROM-LEGACY.md#L153) | 91,630 → 91,854 bytes | the Embed button; first screen 356.67 kB of JavaScript and 2,734.0 kB in all, within their ceilings |
 | L101 (CHANGES-FROM-LEGACY.md#L152) | 91.64 kB | first screen re-measured at the owner's decision on the trimmed Realistic view: 356.12 kB of JavaScript, 2,733.5 kB in all |
+| L103 (CHANGES-FROM-LEGACY.md#L154) | 91.91 → 91.88 kB (91,877 bytes) | the page's sentences reworded (stop-slop); first screen 356.69 kB of JavaScript and 2,734.2 kB in all, within their ceilings |
 
 Small discontinuities between consecutive rows (e.g. 88,776 then 88,778; 89,356 then 89,352) are as written in the ledger.
 

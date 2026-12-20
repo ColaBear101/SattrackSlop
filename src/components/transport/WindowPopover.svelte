@@ -38,7 +38,7 @@
   const mine = $derived(!!a && isCustom(a.entry));
   const note = $derived(
     (Math.abs(off) < 0.05 ? 'window starts at the epoch' : (off > 0 ? '+' : '') + off.toFixed(1) + ' d from epoch') +
-    (far ? (mine ? ' — M belongs to the epoch' : ' — SGP4 drifts this far out') : '')
+    (far ? (mine ? '; M belongs to the epoch' : '; SGP4 drifts this far out') : '')
   );
 </script>
 

@@ -110,7 +110,7 @@
       <option value="c" selected={!inList}>Custom…</option>
     </select>
   {:else}
-    <span class="none">no published downlink — enter one</span>
+    <span class="none">no published downlink: enter one</span>
   {/if}
   <input id="dopfreq" type="number" step="0.001" min="0.1" max="60000" value={mhz} aria-label="Downlink frequency in MHz" onchangecapture={typed}>
   <span class="u">MHz</span>

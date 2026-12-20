@@ -287,7 +287,7 @@ function paintEpochNote(){
   const z = $('winTz'), obs = S.host.obs();
   let zone = z && z.textContent.trim();
   if(!zone){ const t = isNum(obs.tz) ? obs.tz : 0; zone = 'UTC' + (t < 0 ? '−' : '+') + Math.abs(t); }
-  setText($('pl-epoch-note'), 'UTC, as in a TLE — not the window bar’s ' + zone + '. The mean anomaly below is where the satellite is at this instant.');
+  setText($('pl-epoch-note'), 'UTC, as in a TLE, where the window bar uses ' + zone + '. The mean anomaly below is where the satellite is at this instant.');     // CHANGED (L103)
 }
 
 /* ---------------------------------------------------------------------------- derived read-outs */
@@ -830,8 +830,8 @@ function paintVerdictSub(retain){
   let text, stale = !!retain;
   if(ed && D && D.entry === ed){
     if(formUnchanged(ed)) text = 'On the globe now: ' + ed.name + ' · ' + passLineLong(D);
-    else { text = 'On the globe: ' + ed.name + ' as added. The form has changed — press Update'; stale = true; }
-  } else text = 'Not on the globe yet — press Add to console';
+    else { text = 'On the globe: ' + ed.name + ' as added. The form has changed: press Update'; stale = true; }     // CHANGED (L103)
+  } else text = 'Not on the globe yet: press Add to console';     // CHANGED (L103)
   setText($('pf-sub'), text);
   if(stale) v.setAttribute('data-stale', ''); else v.removeAttribute('data-stale');
 }

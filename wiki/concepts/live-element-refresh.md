@@ -4,7 +4,7 @@ title: "Live element-set refresh"
 tags: [data, earth-console, architecture]
 sources: [readme-moon-data-and-radio, changes-from-legacy]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-19
 ---
 
 # Live element-set refresh
@@ -54,7 +54,7 @@ Under the picker's list, "Paste a TLE or OMM, or look up a NORAD number…" open
 
 - **Only forward.** A mirror can serve a set older than the embedded one; epochs are compared and older sets refused.
 - **Validate before believing.** A source without the object can answer 200 with an HTML page; line lengths and the NORAD ID are checked first.
-- **Say which set is on screen**: "Updated live from CelesTrak", "Confirmed current against…", or "No live source reachable — showing the embedded snapshot."
+- **Say which set is on screen**: "Updated live from CelesTrak", "Confirmed current against…", or "No live source reachable, so the page shows the embedded snapshot."
 - **The clock stays put.** A swap re-runs the analysis without moving the window; results are cached per NORAD ID in `localStorage` for three hours (key `tle:<n>`; see [[forget-data]]).
 - **Keep checking.** Once a check per object per session, it now re-arms on the three-hour cache beat, riding the existing 30 s timer (one request per 360 ticks), and also fires on returning to a throttled background tab; the provenance line says when it last checked, e.g. "checked 2.4 h ago".
 

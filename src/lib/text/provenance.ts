@@ -40,10 +40,10 @@ export interface LiveIn {
 export function liveLine({ custom, prov, embedded, now }: LiveIn): [LiveState, Inline] {
   /* Read off the entry, not off the record: the line is painted inside load(), before the refresh has had a chance
      to record anything (and a refresh never records anything for a planned orbit). */
-  if (custom) return ['custom', 'Custom orbit — built on this page from the elements you entered. There is no live source to check it against, and nothing was fetched.'];
+  if (custom) return ['custom', 'Custom orbit, built on this page from the elements you entered. There is no live source to check it against, and nothing was fetched.'];
   const tleLive = prov;
   if (!tleLive) return ['checking', 'Checking for a newer element set…'];
-  if (tleLive.pinned) return ['snap', ['Assignment snapshot — the ', b('embedded'), ' element set, not refreshed.']];
+  if (tleLive.pinned) return ['snap', ['Assignment snapshot: the ', b('embedded'), ' element set, not refreshed.']];
   /* When the check happened, not merely that it happened. The page re-checks while it is open, so on a console
      left running "confirmed current" would otherwise read exactly the same after four hours as after four seconds
      - and the one outcome worth engineering against is the page implying the numbers are fresher than they are. */
@@ -53,18 +53,18 @@ export function liveLine({ custom, prov, embedded, now }: LiveIn): [LiveState, I
     : [' · checked ', b(ago(since)), ' ago'];
   /* CHANGED (L97): a set the reader pasted is theirs, not a source's: said so, and not as checked */
   if (tleLive.pasted) return ['snap', ['Pasted here as ', b(tleLive.pasted === 'OMM' ? 'an OMM' : 'a TLE'),
-    ' — not from any source; checked against one in three hours.']];
+    ', not from any source; checked against one in three hours.']];
   if (tleLive.updated) return ['live', ['Updated live from ', b(tleLive.src!), seen, '.']];
   if (tleLive.src) return ['live', ['Confirmed current against ', b(tleLive.src), seen, '.']];
-  if (tleLive.gone) return ['gone', [b(tleLive.gone), ' has no current elements for this object', seen, ' — it may have re-entered.']];
+  if (tleLive.gone) return ['gone', [b(tleLive.gone), ' has no current elements for this object', seen, '; it may have re-entered.']];
   if (tleLive.dead) return ['gone', [b(tleLive.dead), ' has a newer set that SGP4 cannot propagate in this window (', tleLive.why ?? '', ')', seen,
-    ' — keeping the one on screen', tleLive.code === 6 ? '; the object may have re-entered.' : '.']];
+    ', so the page keeps the one on screen', tleLive.code === 6 ? '; the object may have re-entered.' : '.']];
   /* Which set is kept is read off the lines, as tleSource() does: once a newer set has been taken live, a later
      check that is offered an older one, or reaches nothing, leaves that set on screen, not the embedded one. */
-  if (tleLive.older) return ['snap', [b(tleLive.older), ' offered an older set — keeping ',
+  if (tleLive.older) return ['snap', [b(tleLive.older), ' offered an older set, so the page keeps ',
     embedded ? 'the embedded one.' : 'the newer one on screen, fetched live earlier.']];
-  return ['snap', ['No live source reachable — ',
-    embedded ? 'showing the embedded snapshot.' : 'keeping the set on screen, fetched live earlier.']];
+  return ['snap', ['No live source reachable, so the page ',
+    embedded ? 'shows the embedded snapshot.' : 'keeps the set on screen, fetched live earlier.']];
 }
 
 export interface Ages {
@@ -126,9 +126,9 @@ export function ages(a: AgesIn): Ages {
     railHead: ['Epoch ', b(iso(a.epoch).replace('Z', '')), br], railTail: [br, 'Element set ', old],
     metaRest: [br,
       'Embedded snapshot built ', b(iso(a.fetched)), ' from ', a.source,
-      ' — ', b(ago(a.now - a.fetched.getTime())), ' ago.', br,
+      ', ', b(ago(a.now - a.fetched.getTime())), ' ago.', br,
       'This element set’s epoch is ', old,
-      stale ? ' — accuracy degrades with age; re-fetch before quoting pass times.' : '.', br,
+      stale ? ', and accuracy degrades with age; re-fetch before quoting pass times.' : '.', br,
       a.pinned
         ? ['Pinned to the embedded sets, each window opening at its set’s epoch, as the README’s ' +
           'figures are computed. ', link('?', 'Back to the live element sets'), '.']

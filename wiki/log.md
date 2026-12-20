@@ -172,3 +172,9 @@ Operations:
 - Updated: embed (the Observer field's third choice, *Another place*: Open-Meteo's search copied into `src/lib/embed/place.ts`, since `lib/places` is the entry's, coordinates typed in, the name shown; its test), readme-moon-data-and-radio, claude-md-project-instructions.
 - The entry's growth from L102 is 285 bytes, not 281: the builder's new file name, which the entry imports by name, gzips 4 bytes larger; still 91.91 KB of 92.
 - The README was edited line for line, so no citation moved.
+
+## [2026-12-19] update | the README and the page's sentences without em dashes or softeners (stop-slop, L103)
+- Sources: changes-from-legacy (row L103, CHANGES-FROM-LEGACY.md#L154), the README from line 160 on (edited line for line, 5,533 lines kept, so no citation moved), claude-md-project-instructions (the ledger's range, CLAUDE.md#L3).
+- Updated: changes-from-legacy (the range, the themed map, the prose-parity bullet), change-ledger (the range quoted from CLAUDE.md, `golden-rewrites.json`), claude-md-project-instructions (the range), lazy-chunks-and-entry-budget (L103's row: 91.88 kB), index (L1–L103).
+- Quotes brought into step with the reworded README and page: brouwer-vs-kozai-mean-motion ("SGP4 does not use", README.md#L526-L527), central-body-seam ("could not port", README.md#L1962), live-element-refresh ("No live source reachable, so the page shows the embedded snapshot.").
+- The prose-parity stage now rewrites single sentences of the old page's words before comparing (`verification/gate/golden-rewrites.json`, 22 rewrites), and fails on a rewrite that matches nothing.

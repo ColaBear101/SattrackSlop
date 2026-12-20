@@ -174,7 +174,7 @@ export const cmpChartName = (n: number, named: readonly string[] | null, p: CmpP
     : CMP_PARAMS[p] + (p === 'per' || p === 'mm' ? ' history and projection of ' : ' history of ')) +
   count(n, 'spacecraft', 'spacecraft') + (named && named.length ? ': ' + andList(named) : '');
 /** the line where an object stops being in orbit */
-export const CMP_REENTRY = '120 km — re-entry';
+export const CMP_REENTRY = '120 km: re-entry';
 /** the key: the grey lines beside lines in colour, the grey lines when none is in colour, and the two line styles */
 export const cmpOthers = (n: number): string => count(n, 'other', 'others');
 export const cmpGrey = (n: number): string => count(n, 'spacecraft', 'spacecraft');

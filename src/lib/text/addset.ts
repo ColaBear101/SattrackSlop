@@ -8,8 +8,8 @@ export const ADD_PLACEHOLDER = 'ISS (ZARYA)\n1 25544U 98067A   …\n2 25544  51.
 export const ADD_SHOW = 'Show it';
 export const ADD_FETCH = 'Look it up';
 export const ADD_BUSY = 'Looking it up…';
-export const ADD_HOW = 'A number is looked up as an OMM first — from Space-Track, through this site\'s server when it has an account, '
-  + 'then from CelesTrak — and as a TLE after that. What you paste is shown as it is, for this visit, and checked against a source in three hours.';
+export const ADD_HOW = 'A number is looked up as an OMM first (from Space-Track, through this site\'s server when it has an account, '
+  + 'then from CelesTrak), and as a TLE after that. What you paste is shown as it is, for this visit, and checked against a source in three hours.';
 
 export function addRefusal(why: AddWhy): string {
   switch (why) {
@@ -24,7 +24,7 @@ export function addRefusal(why: AddWhy): string {
   }
 }
 
-export const addGone = (n: string, src: string): string => src + ' has no current elements for NORAD ' + n + ' — it may have re-entered.';
+export const addGone = (n: string, src: string): string => src + ' has no current elements for NORAD ' + n + '; it may have re-entered.';
 export const addNothing = (n: string): string => 'No source had an element set for NORAD ' + n
   + ' just now. Space-Track is asked only through this site\'s server; without it, CelesTrak is.';
 export const addSnapshot = 'The assignment snapshot (?tle=embedded) shows only the embedded catalogue.';

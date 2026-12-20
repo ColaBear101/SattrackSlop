@@ -126,7 +126,7 @@ export const EMBED_PLACE_FIND = 'Find a place';
 export const EMBED_PLACE_HINT = 'A place\'s name, or its latitude and longitude in degrees, north and east positive: 13.7563, 100.5018.';
 export const EMBED_PLACE_CREDIT = 'Place search by Open-Meteo. Pick one.';
 export const embedPlaceNone = (text: string): string => 'No place matched \u201c' + text + '\u201d.';
-export const EMBED_PLACE_DOWN = 'Place search is unreachable \u2014 type a latitude and a longitude instead.';
+export const EMBED_PLACE_DOWN = 'Place search is unreachable. Type a latitude and a longitude instead.';
 export const EMBED_PLACE_COORDS = 'These coordinates';
 export const EMBED_PLACE_NAME = 'Name shown';
 export const EMBED_PLACE_NAME_HINT = 'Up to 24 characters; with none, the embed calls it \u201cLinked site\u201d.';

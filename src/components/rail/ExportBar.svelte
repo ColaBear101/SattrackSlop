@@ -31,7 +31,7 @@
     const D = app.analysis, entry = app.entry;
     if (!D || !entry || !D.passes.length) { say('No passes in this window to export.'); return; }
     if (D.reentry) {
-      say('Not exported — SGP4 takes ' + entry.name + ' below the ' + getEngine().REENTRY_KM + ' km entry interface, so these passes will not happen.');
+      say('Not exported: SGP4 takes ' + entry.name + ' below the ' + getEngine().REENTRY_KM + ' km entry interface, so these passes will not happen.');
       return;
     }
     /* the writers are a chunk of their own, fetched on the first press: a connection that has dropped, or a tab left open across a deploy, must

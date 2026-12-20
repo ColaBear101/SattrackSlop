@@ -328,7 +328,7 @@ const dist3 = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
         (got[1]/got[0]).toFixed(3) + ' vs ' + (1/Math.cos(a.inc*Math.PI/180)).toFixed(3));
     chk('...in metres per pixel', gz.unit === 'm/px', gz.unit);
     chk('...with the range and incidence given in full',
-        /slant range [0-9]+ km, incidence [0-9.]+/.test(gz.title), gz.title);
+        /slant range (of )?[0-9]+ km, incidence [0-9.]+/.test(gz.title) /* "at a slant range of" since L103 */, gz.title);
     chk('...and the straight-down figure alongside, so the two compare',
         /straight down/.test(gz.title), gz.title);
   }

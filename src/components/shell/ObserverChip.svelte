@@ -117,7 +117,7 @@
     }).catch(err => {
       if (err && err.name === 'AbortError') return;        // superseded by a later keystroke
       closeHits();
-      say('Place search is unreachable — enter coordinates instead.', true);
+      say('Place search is unreachable. Enter coordinates instead.', true);
     });
   }
   function typing() { clearTimeout(timer); timer = setTimeout(run, 250); }
@@ -136,7 +136,7 @@
       say('Set from this device' + (site.accuracyM ? ', accurate to about ' + Math.round(site.accuracyM) + ' m.' : '.'));
     }).catch(err => {
       locating = false;
-      say((err && err.message ? err.message : 'no location') + ' — search for a place or enter coordinates.', true);
+      say((err && err.message ? err.message : 'no location') + '; search for a place or enter coordinates.', true);
     });
   }
 

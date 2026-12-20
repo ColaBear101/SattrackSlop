@@ -280,7 +280,7 @@ const nHeader = page => page.evaluate(() => Math.round(document.querySelector('.
 /* The Decay section of an orbit of the reader's, once it is painted. The old page writes it in the same task as the load; the rebuilt page's section and its
    chart are chunks fetched when it is wanted, so a read straight after Add can find the section not there yet. Waits for the words it ends up with. */
 const lifePainted = page => page.waitForFunction(() => { const n = document.getElementById('lifenote'), s = document.getElementById('lifespan');
-  return !!n && !!s && /^(forecast from your drag assumption|planned orbit — nothing was requested)/.test(s.textContent); }, null, { timeout: 20000 });
+  return !!n && !!s && /^(forecast from your drag assumption|planned orbit(:| —) nothing was requested)/.test(s.textContent); }, null, { timeout: 20000 });
 /* Press a button of the element-set card ("Edit in planner", "Copy as TLE"), or with no id only bring the card into reach. On the old page the card is in the report,
    always on screen. On the rebuilt page it is the Source tab of the rail, and an open drawer takes the rail's place: the rail is hidden for as long as the drawer is open,
    so neither the card's two buttons nor the exports (CSV and calendar, in the rail's Passes tab) can be reached with the planner open. That is an INTENDED difference, accepted
@@ -496,7 +496,8 @@ const PRISTINE_HEADER = () => {
     chk('13 changing the epoch keeps the typed node: LTAN stays 10:30 and RAAN moves', ep2.ltan === '10:30' && Math.abs(ep2.d - 10.5) < 1e-6, JSON.stringify(ep2));
     // the epoch: UTC, said in words, with the window bar's own zone
     const en = await ev(page, () => ({ t: document.getElementById('pl-epoch-note').textContent, abbr: document.querySelector('label[for="pl-epoch"] abbr').title }));
-    chk('14 the line under the epoch says UTC, as in a TLE, not the window bar\'s zone (UTC+7), and where the satellite is', /^UTC, as in a TLE — not the window bar’s UTC\+7\. The mean anomaly below is where the satellite is at this instant\.$/.test(en.t) && en.abbr.length > 5, en.t);
+    chk('14 the line under the epoch says UTC, as in a TLE, not the window bar\'s zone (UTC+7), and where the satellite is', (NEW ? /^UTC, as in a TLE, where the window bar uses UTC\+7\. The mean anomaly below is where the satellite is at this instant\.$/     // L103
+       : /^UTC, as in a TLE — not the window bar’s UTC\+7\. The mean anomaly below is where the satellite is at this instant\.$/).test(en.t) && en.abbr.length > 5, en.t);
     // 14 limits are read from Planner.LIMITS
     const lim = await ev(page, () => { const L = Planner.LIMITS, out = {};
       for (const [k, ms] of [['lo', L.epochMin - 1000], ['hi', L.epochMax + 2000], ['okLo', L.epochMin], ['okHi', L.epochMax]]) {
@@ -744,7 +745,7 @@ const PRISTINE_HEADER = () => {
     const p2 = await primary();
     const sub2 = await ev(page, () => ({ t: document.getElementById('pf-sub').textContent, stale: document.getElementById('pf-verdict').hasAttribute('data-stale') }));
     chk('21 edited: "Update on globe", enabled, Save as new visible', p2.label === 'Update on globe' && p2.aria === null && p2.sv, JSON.stringify(p2));
-    chk('21 the verdict line says the form has changed and is marked stale', sub2.t === 'On the globe: My SSO as added. The form has changed — press Update' && sub2.stale, JSON.stringify(sub2));
+    chk('21 the verdict line says the form has changed and is marked stale', sub2.t === 'On the globe: My SSO as added. The form has changed' + (NEW ? ': ' : ' — ') + 'press Update' && sub2.stale, JSON.stringify(sub2));
     await typeIn(page, 'pl-inc', '181'); await ev(page, () => __planner.flush());
     const p2b = await primary();
     chk('21 edited and invalid: still "Update on globe", now aria-disabled', p2b.label === 'Update on globe' && p2b.aria === 'true', JSON.stringify(p2b));
@@ -1201,7 +1202,7 @@ const PRISTINE_HEADER = () => {
       const texts = __planner.items().map(i => i.titleText + ' ' + i.bodyText).join(' | '), grp = [...document.querySelectorAll('#prof details.pf-grp summary .gt')].map(e => e.textContent);
       return { bkk: /Bangkok/.test(texts) || grp.some(x => /Bangkok/.test(x)) || /Bangkok/.test(document.getElementById('pf-sub').textContent), quito: /Quito/.test(texts), grp: grp, sub: document.getElementById('pf-sub').textContent, note: document.getElementById('pl-epoch-note').textContent, dsite: __planner.advise().c.site }; });
     chk('26 moving the observer with a custom orbit loaded: every {site} in the notes changes ("Ground track and Quito", the verdict line "from Quito"); the literal Bangkok appears in none', !quito.bkk && quito.quito && quito.grp.some(x => x === 'Ground track and Quito') && /from Quito/.test(quito.sub) && quito.dsite === 'Quito', JSON.stringify([quito.grp, quito.sub]));
-    chk('26 ...and the line under the epoch follows the window bar\'s zone (UTC−5)', /not the window bar’s UTC[−-]5\./.test(quito.note), quito.note);
+    chk('26 ...and the line under the epoch follows the window bar\'s zone (UTC−5)', (NEW ? /where the window bar uses UTC[−-]5\./ : /not the window bar’s UTC[−-]5\./).test(quito.note), quito.note);   // L103
     chk('7 no page error', errs.length === 0, errs.join(' | ') || 'none');
     await r.ctx.close();
     }
@@ -2147,7 +2148,7 @@ const PRISTINE_HEADER = () => {
     chk('57 a 250 km circular orbit: the headline and the range are Advisor.life\'s own (mid ' + s250.big + ', "' + s250.sub + '"), worked out again here, and no date appears in the section',
         s250.big === span(s250.mid) && s250.sub === 'between ' + span(s250.lo) + ' and ' + span(s250.hi) + ' after the epoch' && !/\d{4}-\d{2}-\d{2}/.test(s250.sec) && !/\d{4}-\d{2}-\d{2}/.test(s250.note + s250.legend), s250.big + ' | ' + s250.sub);
     chk('57 ...the note says the model is run forward from your drag, a factor of 3 either way, scrolled years ahead; the span line and the legend say there is no history ("model, your drag"), and nothing says observed or CelesTrak',
-        /atmosphere model run forward/.test(s250.note) && /factor of 3 either way/.test(s250.note) && /scrolled years ahead/.test(s250.note) && s250.span === 'forecast from your drag assumption, not from a history' && /model, your drag/.test(s250.legend) && !/observed \(|CelesTrak/.test(s250.legend + s250.note) && s250.hist === 'none — planned orbit', s250.span);
+        /atmosphere model run forward/.test(s250.note) && /factor of 3 either way/.test(s250.note) && /scrolled years ahead/.test(s250.note) && s250.span === 'forecast from your drag assumption, not from a history' && /model, your drag/.test(s250.legend) && !/observed \(|CelesTrak/.test(s250.legend + s250.note) && s250.hist === (NEW ? 'none (planned orbit)' : 'none — planned orbit'), s250.span);   // L103
     chk('66 a 250 km custom orbit: the four labels of the x axis are "epoch" and three "+N d" or "+N h", none of them a date (' + s250.x.join(' / ') + ')',
         s250.x.length === 4 && s250.x[0] === 'epoch' && s250.x.slice(1).every(t => /^\+\d+ [dh]$/.test(t)) && !s250.x.some(t => DATE.test(t)), JSON.stringify(s250.x));
     chk('66 ...the axis ends at the longest of the three runs (the x1/3 one, ' + span(s250.hi) + ' after the epoch), so the band reaches the right edge: tEnd is the epoch plus the longest track, and the last label sits at the plot\'s right edge',

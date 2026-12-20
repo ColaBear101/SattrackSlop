@@ -163,7 +163,7 @@ Read a Two-Line Element set, report the Keplerian elements, propagate and plot a
 track, and total the time a spacecraft is visible from Bangkok above a 5° elevation mask.
 
 That was the assignment. The program outgrew it: the same engine now runs a Moon-centred console,
-because the central body turned out to be the only thing that was ever really Earth-specific, and
+because the central body was the only part of it that was Earth-specific, and
 a mission planner has taken in the Earth–Moon libration-point view, for any pair of bodies.
 
 | | |
@@ -211,7 +211,7 @@ ephemerides ship with the pages. What they fetch, and what happens without it:
   globe as it opens asks nobody for anything: the Blue Marble, the realistic surface's own maps
   and the city lights (`citylights-2048.jpg`, the VIIRS 2012 night-lights mosaic, saved once from
   GIBS on 2026-10-08) ship with the page. On a phone or tablet, the AR view asks the device, not a
-  server, for its rear camera, its motion sensors and — if *Use my location* is pressed — its
+  server, for its rear camera, its motion sensors and (if *Use my location* is pressed) its
   position; the radar view asks for the motion sensors alone. The camera's picture is shown under
   the sky by the browser, is drawn into none of the view's own canvases and goes nowhere, until
   *Snap* is pressed: then it is drawn once, into the picture that button makes, which the page
@@ -385,19 +385,19 @@ at build time and frozen, because Horizons sends no CORS header and a browser ca
 them; positions agree with Horizons to about a kilometre and a half near a daily anchor and tens
 of kilometres between them, and Horizons is itself predicting past each record's last tracking
 data; and two of the five spacecraft have no published ephemeris at all. The page computes and
-shows its own staleness — how long ago the data was baked, and which craft runs out of coverage
-first — so the warning cannot quietly go out of date.
+shows its own staleness: how long ago the data was baked, and which craft runs out of coverage
+first, so the warning cannot go out of date unseen.
 
 #### The assignment
 
 Select a satellite from CelesTrak's Earth Resources group and build a web program that reports its
 orbital elements, plots a day of ground track, and totals its visibility from Bangkok above a 5°
-mask. Parts (a), (b) and (c) below work it for KNACKSAT-2, which is **not** in that group — see
-**Satellite**.
+mask. Parts (a), (b) and (c) below work it for KNACKSAT-2, which is **not** in that group (see
+**Satellite**).
 
 #### Satellite
 
-**KNACKSAT-2** — NORAD 67683, international designator 1998-067XZ — a Thai CubeSat. That
+**KNACKSAT-2** (NORAD 67683, international designator 1998-067XZ) is a Thai CubeSat. That
 designator is the giveaway: `1998-067` is the ISS, so KNACKSAT-2 was deployed from the station
 and shares its 51.63° orbit at roughly 360 km, not a sun-synchronous one.
 
@@ -420,10 +420,10 @@ Epoch: **2026-09-12 07:29:09.993 UTC** (day 255.31192122 of 2026).
 Every figure quoted in this README is computed from *that* element set, with the window opening
 at its epoch, so the numbers stay checkable. The live page does neither: it fetches a newer set on
 load (see **Staying current** below) and opens the window at the reader's clock, so what it shows
-will differ — and should. The line under the headline total says which window and which set it
+will differ, as it should. The line under the headline total says which window and which set it
 used, so two readers an hour apart can see why their numbers disagree.
 
-To reproduce the README on the page, open it with `?tle=embedded` — the **assignment snapshot**
+To reproduce the README on the page, open it with `?tle=embedded`, the **assignment snapshot**
 link in the answer rail's *Source* tab, under the element set's two lines. That keeps the embedded
 element sets, asks no source for a newer one, and opens each spacecraft's window at its own epoch.
 The observer has to be Bangkok too: a site you moved to is remembered, so press *Reset to Bangkok*
@@ -433,8 +433,8 @@ epoch 2026-09-12 07:29Z, embedded").
 `verification/suites/verify-refresh.js` checks it, with a newer set on offer that must not be asked for.
 
 The picker is the page's title, at the top left: press the name and it opens a search over **2,158
-spacecraft** by name or NORAD ID — type `knack`, `noaa`, `iss`, or `25544`. A name or number that
-starts with what was typed comes first, then one that merely contains it, as on the old page. After
+spacecraft** by name or NORAD ID: type `knack`, `noaa`, `iss`, or `25544`. A name or number that
+starts with what was typed comes first, then one that contains it elsewhere, as on the old page. After
 them come the ones found word by word: each word typed, with everything but letters and digits taken
 out, is looked for in the name taken apart the same way, so `iss zarya` finds ISS (ZARYA), `ao91`
 AO-91 and `knacksat 2` KNACKSAT-2; a word of digits may also be the whole NORAD number without its
@@ -490,10 +490,10 @@ press is a chunk of its own, asked for at the first one; reading the list is in 
 | Argument of perigee | ω | **152.6345°** | line 2 cols 35–42 |
 | Mean anomaly at epoch | M | **207.5073°** | line 2 cols 44–51 |
 
-Five of the six are stored literally in the TLE. The semi-major axis is not, and getting it right
-takes more than one line of algebra. All six are SGP4 *mean* elements — the theory's averaged orbit,
-with its periodic terms taken out — and not the osculating elements of the instantaneous two-body
-orbit — a distinction that turns out to matter more than the one below.
+The TLE holds five of the six as they are. It does not hold the semi-major axis, and getting that
+right takes more than one line of algebra. All six are SGP4 *mean* elements: the theory's averaged
+orbit, with its periodic terms taken out. They are not the osculating elements of the instantaneous
+two-body orbit, and that gap, 6 km in a here, outweighs the 512 m correction worked out next.
 
 The obvious route is Kepler's third law applied to the TLE's mean motion:
 
@@ -513,8 +513,8 @@ a = 6741.908 km            (SGP4's Brouwer mean value, on WGS-72 where the theor
 naive form, against it:      −512 m
 ```
 
-The difference depends on inclination through a (3cos²i − 1) term, so it nearly vanishes at 54.7° —
-which is why KNACKSAT-2 at 51.63° is a best case — and is largest for equatorial and polar orbits.
+The difference depends on inclination through a (3cos²i − 1) term, so it nearly vanishes at 54.7°
+and is largest for equatorial and polar orbits. KNACKSAT-2, at 51.63°, is a best case.
 Across the 2158-satellite catalogue the median difference is **2.95 km**, the largest **6.38 km**.
 
 Neither number is the semi-major axis of the ellipse the spacecraft is on at the epoch. Convert
@@ -523,8 +523,8 @@ osculating orbit has a = 6747.93 km, e = 0.0012452 and ω = 83.03°, against the
 0.0007959 and 152.63°; its a moves 12.1 km over one revolution. The page lists these under the mean
 elements. At an eccentricity this small ω and M are each poorly defined, and only their sum, the
 argument of latitude, means much: the epoch sits 0.14° past the ascending node in the mean elements
-and 0.00° in the osculating ones. So the 512 m is a real correction — the naive form is a formula
-SGP4 does not use — but it is small beside the 6 km between the mean and osculating a.
+and 0.00° in the osculating ones. The 512 m is a real correction, because SGP4 does not use the
+naive form, but it is small beside the 6 km between the mean and osculating a.
 
 Derived: nodal period 91.75 min, measured node-to-node rather than as 86400/n, which runs 3.7 s
 long. Altitude 358.0–383.8 km over one revolution, taken from the propagation rather than from
@@ -536,7 +536,7 @@ at the equator. The two combine, by phase, into the swing above. On a highly ecc
 mean-element form also returns a perigee altitude *below the surface*.
 
 These figures are for a window starting at the epoch. The page measures the period and the apsis
-altitudes over the first revolution of whatever window is set — by default one starting now — so
+altitudes over the first revolution of whatever window is set (by default one starting now), so
 its figures move a little with the window, and it says so under them.
 
 For a near-equatorial object in deep space the node-to-node period is not a usable number. At
@@ -547,12 +547,12 @@ of 1436.07 (GOES 18: 1461.4); started at each object's own epoch, the low end is
 about half a revolution. LEO orbits are unaffected even at 0.23°, because J2 is symmetric about
 the equator; SGP4 applies lunisolar terms only past 225 min. For deep-space orbits below 1°, and
 wherever no two nodes are found, the page shows the Keplerian 2π√(a³/μ) from SGP4's a instead and
-labels it "Kepler period" — 1436.13 min for GOES 18. The apsis altitudes there are still sampled
+labels it "Kepler period": 1436.13 min for GOES 18. The apsis altitudes there are still sampled
 over one node-to-node interval, because the regression baseline is built on it, so the page gives
 that interval's length and the fraction of a revolution it covers instead of calling it one
 revolution, and does not set a radius swing from half an orbit against 2ae.
 
-Note also the drag term `ndot = .00056149` — three orders of magnitude larger than a sun-synchronous imager's. At
+The drag term `ndot = .00056149` is three orders of magnitude larger than a sun-synchronous imager's. At
 360 km the atmosphere is still biting, and this element set goes stale fast.
 
 #### (b) Ground track
@@ -563,7 +563,7 @@ sidereal time → geodetic sub-satellite point on WGS-84. The track breaks at th
 Segments where Bangkok has the spacecraft above 5° are overdrawn thicker and in a second colour.
 A time scrubber moves the spacecraft along the track and re-renders the day/night terminator.
 
-At 51.63° inclination the track is a band between ±51.8° geodetic latitude — the orbit plane bounds
+At 51.63° inclination the track is a band between ±51.8° geodetic latitude: the orbit plane bounds
 geocentric latitude at the inclination, and geodetic latitude runs about 0.2° higher up there.
 Bangkok at 13.75°N sits well inside it, unlike a near-polar track that crosses the tropics
 almost vertically.
@@ -573,7 +573,7 @@ both measured on the same samples: geodetic against geocentric latitude, 0.18° 
 plane against the mean i, 0.02° here. At LEO the second is SGP4's periodic terms, which a mean
 element averages out. In deep space there is more to it. The i in the element set is the mean
 inclination *at the epoch*, and SGP4 moves the mean inclination itself at a steady rate under the
-Moon's and Sun's pull, so a fortnight later the mean in force is a different number — and near the
+Moon's and Sun's pull, so a fortnight later the mean in force is a different number, and near the
 equator that drift can be most of the inclination. In a 24 h window from 2026-09-27 00:00 UTC,
 GOES 18's plane peaks at 0.008° against the element set's 0.035°. At that instant, 14.9 days after
 the epoch, SGP4's own mean inclination is 0.007°, and the periodic terms put the plane 0.001°
@@ -584,29 +584,29 @@ SGP4's own rate, and credits the periodic terms only with the rest: for MMS 1 ov
 same date, 0.9° of periodic terms on 0.1° of drift. The card reads the track only when the window
 holds a whole revolution. MMS 1's period is 85 h, so a 24 h window holds about a quarter of one,
 and the arc in it reached ±11.5° in the case that found this. For such a window the card gives the
-plane's osculating tilt at the window start, about ±74° — a geocentric figure, as the plane's bound
-is — and says how far the arc got, in geodetic latitude like the map.
+plane's osculating tilt at the window start, about ±74° (a geocentric figure, as the plane's bound
+is) and says how far the arc got, in geodetic latitude like the map.
 
 #### (c) Visibility from Bangkok (13.75°N, 100.52°E, 5° mask)
 
-**Total cumulative time in view: 899.7 s = 14.99 minutes** — 1.04 % of the day, over **2 passes**.
+**Total cumulative time in view: 899.7 s = 14.99 minutes**, 1.04 % of the day, over **2 passes**.
 
 | # | Date | AOS (UTC) | LOS (UTC) | Duration | Max elevation | Min range |
 |---|---|---|---|---|---|---|
 | 1 | 2026-09-12 | 09:02:12 | 09:09:47 | 7m 36s | 45.1° | 505 km |
 | 2 | 2026-09-12 | 18:48:18 | 18:55:42 | 7m 24s | 40.0° | 538 km |
 
-Fewer passes than a polar satellite but much better ones: both climb above 40°. The low orbit is the reason for both — a 14.5° access footprint means the
+Fewer passes than a polar satellite but much better ones: both climb above 40°. The low orbit is the reason for both: a 14.5° access footprint means the
 spacecraft must pass close overhead to be seen at all, but when it does, it is only ~500 km away.
 
 Elevation is scanned every 4 s and each crossing of the 5° mask is then bracketed and bisected to
 1 ms, so the total is not quantised by the scan. The scan has to be finer than the shortest pass
 worth reporting: bisection only refines a crossing it has already bracketed, so at a 10 s step a
-6-second pass is not merely imprecise, it is invisible.
+6-second pass is invisible.
 
 The page dates each pass in UTC, as the table above does, and a local time that falls on another
 calendar day carries that day. It used to tag times with "+Nd" counted in whole 24 h periods from
-the window start, which begins at whatever the clock said — so a pass at 03:07Z the next morning
+the window start, which begins at whatever the clock said, so a pass at 03:07Z the next morning
 had no tag, and "+1d" could mean two calendar days on. A pass already above the mask when the
 window opens, or still above it when the window closes, is marked `*`: its AOS or LOS there is the
 window edge, not a horizon crossing, and its duration counts only the part inside the window. A
@@ -702,7 +702,7 @@ the drawing calls too: none in a second paused, and playing at real time one lai
 one dot a tick, with the plot itself drawn only as the stretch grows and the report's copy, out of
 view, not drawn at all. The old page drew the arc alone.
 
-Geometry only — no refraction, terrain or link budget, and no daylight/eclipse condition (this is
+Geometry only: no refraction, terrain or link budget, and no daylight/eclipse condition (this is
 radio visibility, not naked-eye). Refraction is the largest unmodelled term: at 5° it is about
 9.9 arcminutes, which adds roughly **8.4 s (+0.93 %)** to the total and moves each horizon crossing
 by about 2 s. Worth knowing when reading a figure quoted to 0.1 s.
@@ -722,13 +722,13 @@ this one:
   `src/lib/core/propagator.ts` hands the page (the harness reaches it through the library bundle
   that `npm run build:shims` makes): they agree to 2.7e-16 relative across all 167 element sets
   in `verification/fixtures/resource.txt`. Until that check existed, nothing independent looked at the
-  number on the card — the naive-against-naive comparison above passed whatever SGP4 did.
+  number on the card; the naive-against-naive comparison above passed whatever SGP4 did.
 - Topocentric elevation agrees with `satellite.js` look angles to 2.6e-10 degrees over 200
   samples across the day, and with a from-scratch WGS-84 topocentric implementation to 1.1e-9
-  degrees over 24 h — floating-point noise, no systematic bias.
+  degrees over 24 h: floating-point noise, no systematic bias.
 - The visibility total is stable to 10 milliarcseconds across scan steps of 10 s, 5 s, 1 s and
   0.25 s, and the culmination solver matches a 200 000-point brute force to 0 ms.
-- A deliberately dumb brute-force check — 86 400 one-second samples, counting those above 5°:
+- A brute-force check, dumb on purpose, of 86 400 one-second samples, counting those above 5°:
   - KNACKSAT-2: **899 s in 2 runs** vs this program's **899.7 s in 2 passes**
 
   The gap is the expected quantisation of a 1 s counter against millisecond-precise AOS/LOS.
@@ -751,7 +751,7 @@ Run it yourself, on the rebuilt page: `npm run build:shims` once, then
 
 #### The view from the spacecraft
 
-The camera control has six positions — Free, Satellite, Bangkok, Close-up, Onboard, POV — but only two
+The camera control has six positions (Free, Satellite, Bangkok, Close-up, Onboard, POV), but only two
 kinds of camera. The first three are the *same* camera: a point at a fixed distance from the Earth's centre,
 looking at the Earth's centre, differing only in how the bearing is chosen. "Satellite" therefore
 shows the Earth from the spacecraft's **direction**, which is not the same thing as showing it from
@@ -765,20 +765,20 @@ globe for the phone's own camera (see **The sky through the phone**).
 of the velocity, with the zenith as screen-up, so the horizon runs level across the frame. Nadir is
 pitch −90°, one drag down. It used to open on nadir, the orientation nadir imagery is published in,
 and that was given up for a mechanical reason: with the view axis on the local vertical, a sideways
-drag — which yaws about that vertical — could only roll the picture, and the camera felt stuck.
+drag, which yaws about that vertical, could only roll the picture, and the camera felt stuck.
 Facing forward separates the two, so yaw turns the head and pitch tilts it. Dragging turns the head
 instead of leaving the mode, and the wheel changes the **lens** rather than the range, because there
 is no range to change from on board: 8° is a long telephoto on the limb, 90° takes in the whole
 horizon.
 
-From KNACKSAT-2 at 369.8 km the horizon sits **70.94° off nadir** — 19.06° below the local
-horizontal — so the forward view opens with its centre above the limb: the Earth is a thin band along
+From KNACKSAT-2 at 369.8 km the horizon sits **70.94° off nadir**, 19.06° below the local
+horizontal, so the forward view opens with its centre above the limb: the Earth is a thin band along
 the bottom of the 42° frame with the atmosphere's glow over it, and two degrees of pitch up take the
 planet itself out of the picture. There is no ground at the centre of that view to measure, so the
 GSD readout gives the figure straight down instead and says where that is: **at nadir, below frame**.
 The second half is dropped when nadir is in the picture, which from GEO it can be with the boresight
-already off the disc — the whole Earth is 17° across from there. The catalogue cloud is still drawn,
-which means the other 2,157 objects are visible from orbit as points above the limb — that falls out
+already off the disc: the whole Earth is 17° across from there. The catalogue cloud is still drawn,
+which means the other 2,157 objects are visible from orbit as points above the limb; that falls out
 of the existing scene rather than being built.
 
 Four things were not obvious until the view existed:
@@ -786,7 +786,7 @@ Four things were not obvious until the view existed:
 - **The orientation is rebuilt from the same basis every frame**, not accumulated onto the previous
   one. Accumulating lets a long drag walk the roll off true, and the error never comes back.
 - **The spacecraft marker is exactly where the camera is.** Drawing it fills the frame with the
-  inside of a sprite, so it is hidden in this mode — as is the halo, which cannot face a camera
+  inside of a sprite, so it is hidden in this mode, as is the halo, which cannot face a camera
   standing on it.
 - **The marker scale factor read the wrong variable.** Sprite sizes were derived from the free
   camera's distance from the origin, which is meaningless once the camera is somewhere else
@@ -799,14 +799,14 @@ Four things were not obvious until the view existed:
 The orbit's path is not drawn in POV (L88): from on board the ring runs through the camera, a line
 straight up the middle of the picture that reads as something in the view.
 
-`cam0` — the free camera's bearing and distance — is never written while POV is on, so leaving the
+`cam0` (the free camera's bearing and distance) is never written while POV is on, so leaving the
 mode restores the previous camera exactly rather than stranding it wherever the spacecraft was.
 
 `verification/suites/verify-pov.js` measures the camera rather than the picture, because a camera at 0.9999
 of the right place still renders a plausible one: position against the propagated state vector
 (exact, 0.00 km), view direction against the along-track direction and screen-up against the zenith
 (both to 1e-6), a full downward drag landing within the one-degree clamp of nadir, then the real
-wheel and drag handlers for the rest. One trap it documents by working around it — the page owns
+wheel and drag handlers for the rest. One trap it documents by working around it: the page owns
 the clock and pushes it into the scene every frame, so setting the scene's time is silently
 overwritten on the next animation frame, and at 7.7 km/s that single frame of drift reads exactly
 like a camera-placement bug.
@@ -814,7 +814,7 @@ like a camera-placement bug.
 ##### Reading the globe
 
 The globe uses the flat map's colours for the flat map's meanings: cyan the spacecraft and its track,
-pink the site and its access circle, pale the footprint, and orange **in view from the site** — the
+pink the site and its access circle, pale the footprint, and orange **in view from the site**: the
 line of sight, and the marker while a pass is up. The orbit ring used to be orange too. In the
 Satellite camera it runs edge-on straight through the marker, and read as the stretch of orbit
 Bangkok can see; it is a neutral blue-grey now, as reference geometry rather than data. A key sits
@@ -831,7 +831,7 @@ it climbed into the clock. There the element rows take the key to themselves whi
 
 The spacecraft's name and the catalogue's hover name are HTML over the canvas, so they have no depth:
 the marker behind the planet was hidden by the depth test while its name went on being drawn over
-the near face — in the Bangkok camera, where the spacecraft is behind the disc for most of every
+the near face: in the Bangkok camera, where the spacecraft is behind the disc for most of every
 orbit, a bold KNACKSAT-2 over the Indian Ocean with the spacecraft over South America. A label is now
 hidden whenever the unit sphere lies between the camera and its point, and the same test gates hover
 and click on the catalogue, which three.js otherwise raycasts straight through the Earth. Only while
@@ -842,8 +842,8 @@ to stop only at `MAX_TEXTURE_SIZE`, which most phones put at 8192 or more, so a 
 zoom fetched the 6.6 MB map for a globe 560 device pixels across. The most magnified point of an
 orbiting camera's view is the middle of the disc, where a unit of surface spans f/(d−1) pixels, so
 a map W = 2πf/(d−1) texels wide puts one texel under each of them; the page takes the smallest rung
-within a quarter of that. At the opening 4.2 Earth radii it is 2.56 times the drawing buffer's height
-— the 0.6 MB rung for a phone or a 1440×900 window, the 2 MB one on a 2× display. Zoom in and the
+within a quarter of that. At the opening 4.2 Earth radii it is 2.56 times the drawing buffer's height:
+the 0.6 MB rung for a phone or a 1440×900 window, the 2 MB one on a 2× display. Zoom in and the
 sharper rung is fetched once the view has held still for 400 ms, alone, without the coarse insurance
 copy the first load starts with; POV always wants the best the GPU holds, since its lens is on the
 ground. Save-Data, or a connection the browser rates 3G or slower, keeps the coarse rung throughout,
@@ -877,7 +877,7 @@ the catalogue as dots in the colouring chosen, the one under your pointer or fin
 Its own *Layers* under the map holds those switches, so you can set them without going to the globe,
 and *Full screen* beside it shows the map, its controls and its key over the whole screen, with the
 timeline bar along the foot and the clock over the map. Since the page opens plain, the map opens with
-just the spacecraft and the day and night. The map is a chunk of its own, fetched the first time its
+the spacecraft and the day and night alone. The map is a chunk of its own, fetched the first time its
 tab is shown.
 
 ##### Colouring the catalogue
@@ -1166,8 +1166,8 @@ it for the visit only, and says so.
 The console fills the first screen. From 1100 px wide the header is one row, 76 px high, and the
 console takes what is left of the screen: the stage on the left, the answer rail beside it in a
 column 360 px wide, and the transport docked under both. On the old page too the console filled the
-first screen, and at 1440×900 nothing on it said that the analysis the assignment asks for — the
-elements, the ground-track map, the pass table — was underneath. The one pointer was a link at the
+first screen, and at 1440×900 nothing on it said that the analysis the assignment asks for (the
+elements, the ground-track map, the pass table) was underneath. The one pointer was a link at the
 foot of the rail, which scrolls on its own, about 1000 px out of view, and the two Moon pages were
 linked beside it. The old header was given a line of links to each section below and to both Moon
 pages. At that size the header grew by 6 px, and with the transport's tick labels at 11 px the
@@ -1176,8 +1176,8 @@ lines under the ids, which had already wrapped under the name, and the globe gav
 there.
 
 The rebuilt page says it where the eye already is. The stage's row of tabs carries a **Report ↓**
-link at its right, and the report opens with a sticky line of links to each section — Elements,
-Ground track, Passes, Decay, Method, Terms — with the lunar track console and the mission planner
+link at its right, and the report opens with a sticky line of links to each section (Elements,
+Ground track, Passes, Decay, Method, Terms), with the lunar track console and the mission planner
 (once the Earth–Moon page) at its right end and again in the footer. Two skip links come before everything else, "Skip to the page" and "Skip to the written
 analysis", and a link into the report lands 56 px under the top of the screen, to make room for
 the sticky line.
@@ -1192,7 +1192,7 @@ begin with, and the panel it opens is 260 px wide and scrolls within 60 % of the
 420 px at most. It opens upward where it would not fit below and there is more room above, and
 hangs from its other edge where it would run off the side of the screen.
 
-Below 1100 px the console is one column, in reading order — the stage, the transport, the answer —
+Below 1100 px the console is one column, in reading order (the stage, the transport, the answer),
 and the answer rail changes shape with the width: a panel under the stage that folds away behind
 its headline from 720 px, and under 720 px a sheet along the foot of the screen whose peek is the
 headline and the countdown, for which the page leaves 72 px at its end. On the old page, below
@@ -1325,7 +1325,7 @@ L5, L17, L21, L26 and L35 are the ones this section describes).
 
 #### The sky through the phone
 
-The console says when a pass happens and where to look — "68° NE" — and outdoors that still
+The console says when a pass happens and where to look ("68° NE"), and outdoors that still
 leaves the reader turning a compass bearing into a direction in the sky. On a phone or a tablet
 the stage's row of tabs has one more button, **AR**, which does it for them: the rear camera's
 picture, full screen, with the sky drawn over it where the phone points. It is offered that way
@@ -1347,16 +1347,16 @@ dashed above it, is not drawn since L92, nor the radar's ring since L93; the Tar
 the compass points; the Sun; the current or next pass, with a mark every minute (or as many
 minutes as keep it to fifteen marks) on the observer's clock, its direction of travel and its
 highest point; the spacecraft; and, when the thing to find is off the screen, an arrow on the edge
-with the words — "turn right 30° · up 12°", "turn round", or, looking nearly straight up, where
+with the words "turn right 30° · up 12°", "turn round", or, looking nearly straight up, where
 "right" means nothing, "face SW (226°) · 34° above the horizon". While the spacecraft is below the
 horizon and a pass is coming, the arrow points at where it will rise instead: "KNACKSAT-2 rises
-here at 18:36, in 00:05:03". The colours keep the globe's meanings — cyan the spacecraft, orange
-in view from the site, pink the mask — and, over a camera picture, are the same in either theme.
+here at 18:36, in 00:05:03". The colours keep the globe's meanings (cyan the spacecraft, orange
+in view from the site, pink the mask) and, over a camera picture, are the same in either theme.
 The title says whose sky it is: "Sky over Bangkok". Under it the readout gives the view's
 direction, where north came from, the declination applied, the clock, the target and the pass.
 Held sideways, a phone's sky is 390 px tall, so the readout is a column a third of the width down
-the left, clear of the middle — half the width, the first way it was tried, covered the spacecraft
-— with only the rows that pointing needs; North and Declination are left to the phone held
+the left, clear of the middle (half the width, the first way it was tried, covered the spacecraft),
+with only the rows that pointing needs; North and Declination are left to the phone held
 upright. In the lower right a small radar shows all of the sky, and where the phone points in it
 (**The radar**, below). Four tools, **Snap**, **Aim**, **Radar** and **Align**, are buttons in the
 readout's row, which held sideways on a wide enough screen move up into the top bar (**The radar**
@@ -1370,7 +1370,7 @@ alone), and the order is not free. On an iPhone `DeviceOrientationEvent.requestP
 only while the tap is still the current user gesture, and WebKit carries that across an `await`
 only for a few kinds of work, of which `getUserMedia` is not one: asking for the camera first and
 then for motion loses the motion prompt. So the tap asks for motion first and the camera second, in
-the same task, and only then waits for either — as WebKit's own engineers advise for two capture
+the same task, and only then waits for either, as WebKit's own engineers advise for two capture
 requests. Starting the camera inside the tap has a second use: in WebKit that is what lets a camera
 declined earlier be asked for again.
 
@@ -1382,7 +1382,7 @@ Only a secure page gets either: Chrome delivers orientation events only to one, 
 does not even define `DeviceOrientationEvent` over http. An https page qualifies, and so does
 localhost; `file://` did too, but the Earth console no longer opens from disk. A copy of the page
 served over plain http from a laptop to a phone does not qualify, and says so, with the https
-address. Every refusal has its sentence, and a refused camera is not fatal — a drawn sky stands in
+address. Every refusal has its sentence, and a refused camera is not fatal: a drawn sky stands in
 for the picture and the view says why: declined, no rear camera, in use by another app, or only a front camera (whose
 picture would be of the reader, under a sky drawn for the direction behind the phone).
 
@@ -1406,15 +1406,15 @@ sentence says that. A camera that answers after the view has been closed is stop
 The W3C angles are an intrinsic Z-X′-Y″ rotation, R = Rz(α)·Rx(β)·Ry(γ), from the device's axes to
 East-North-Up, and the rear camera looks along the device's −z. The camera's direction is always
 taken from the matrix, never from α: held upright, β is 90° and α and γ swing together through
-180° for the smallest wobble, and two different triples describe one pose — the check proves
+180° for the smallest wobble, and two different triples describe one pose; the check proves
 that (α, β, γ) and (α+180, 180−β, γ+180) agree to 1.6e-15 over 2000 poses.
 
 Turning the phone sideways turns the picture, not the view. The screen's rotation comes from
 `window.orientation` where there is one, because iOS 16.4 reported `screen.orientation.angle` in
 the opposite sense to every other engine, and a home-screen app on iOS 26 has been reported stuck
 at portrait; where the reported angle contradicts the window's own shape, the edge gravity says is
-up is used. A marker in the middle of the screen is blind to all of this — it is in the middle
-whichever way the picture is turned — so the check holds the phone sideways both ways and measures
+up is used. A marker in the middle of the screen is blind to all of this, since it is in the middle
+whichever way the picture is turned, so the check holds the phone sideways both ways and measures
 the horizon instead: level to within 0.01 px across 20°, with east to the right.
 
 ##### Which way is north
@@ -1432,11 +1432,11 @@ phone happened to face when motion updates started, and drifting slowly after th
 separately, as the compass heading of the phone's portrait top edge. The two are tied by an
 offset, heading − (360 − α), which is exact for the top edge whenever the phone is less than
 upright. What Apple does not document is which axis that heading follows once the phone *is*
-upright, or tipped back at the sky — which is exactly how AR is used; one developer reports it
-flipping towards the camera. So the offset is sampled only where that cannot matter — within 60°
+upright, or tipped back at the sky, which is how AR is used; one developer reports it
+flipping towards the camera. The page samples the offset only where that cannot matter (within 60°
 of flat, or at 60° to 85° of tilt where the top edge's and the camera's readings of the heading
-agree to 2° — and held, not re-read, while the phone points up. The cost is stated on screen: an
-iPhone raised straight to the sky starts on "Finding north — tip the phone towards flat for a
+agree to 2°) and holds it, without re-reading, while the phone points up. The cost is stated on screen: an
+iPhone raised straight to the sky starts on "Finding north: tip the phone towards flat for a
 moment", with only the horizon, the mask and the rings drawn, since those need no bearing.
 Samples are averaged on the circle, refused while the phone turns faster than 20°/s (the compass
 lags the gyro), and while the compass says it is uncalibrated or worse than ±25°; a reading that
@@ -1450,15 +1450,15 @@ reader drags the drawn sky round until the drawn Sun sits on the real one. If a 
 arrives later it takes over and the hand turn is cleared.
 
 A phone held still is silent: Chrome sends an orientation event only when an angle changes by
-0.1°, and since Chrome 153 it suspends them whenever the page is hidden, covered or out of focus —
+0.1°, and since Chrome 153 it suspends them whenever the page is hidden, covered or out of focus, and
 possibly, though that is not measured here, while a permission prompt is showing.
-So there is a timeout only for the *first* reading, started once both prompts have been answered,
+That is why there is a timeout only for the *first* reading, started once both prompts have been answered,
 and no alarm for silence after that.
 
 ##### Declination
 
 True azimuth = magnetic azimuth + D, with D east of true north positive. D comes from the World
-Magnetic Model 2025 at the observer, for today — the wall clock, not the console's clock, since it
+Magnetic Model 2025 at the observer, for today by the wall clock, not the console's clock, since it
 corrects the compass in the reader's hand now. `src/lib/ar/wmm.ts` reproduces all 100 rows of
 NOAA's test file to within 0.005° in declination and inclination (the file prints them to 0.01°),
 and the twelve rows of NOAA's separate table to the 0.01° it gives them to. At the end of
@@ -1482,7 +1482,7 @@ so high). There, in the last run, the marker was 335 px off centre, off a 34.6°
 altogether. Before the suite set its own clock the pass it aimed at depended on the day: in the run
 this was written from, a 77° culmination, 85 px off centre; at a low pass, off the frame
 altogether. The model expires at 2030.0, after which the view still uses it and says so.
-Near the magnetic poles, where the horizontal field is under 2000 nT — NOAA's "blackout zone" — a
+Near the magnetic poles, where the horizontal field is under 2000 nT (NOAA's "blackout zone"), a
 compass is no guide at all, and the view says that instead of applying a figure.
 
 ##### The lens
@@ -1494,8 +1494,8 @@ a phone held upright the picture's height is the sensor's long side, so on a 390
 the centre. A 10° compass error is 110 px. A pinch, or the lens slider under *Align*, sets the
 lens, which is kept for next time; the readout says "assumed" until it has been.
 
-Compass error is the larger term — 5° to 10° outdoors after calibration is typical and 20° is
-common, worse near a car, a steel desk or a magnetic phone case — so a sideways drag turns the drawn
+Compass error is the larger term: 5° to 10° outdoors after calibration is typical and 20° is
+common, worse near a car, a steel desk or a magnetic phone case, so a sideways drag turns the drawn
 sky by hand, divided by the cosine of the elevation so that the sky follows the finger, and the
 *North* line says by how much ("turned +4.0° by hand"). The turn is forgotten on every open,
 because the error changes with the place and with what metal is nearby.
@@ -1553,7 +1553,7 @@ while that is open.
 It is not drawn before the first reading, since there is no pose to show; not in the failed state,
 where there is nothing to point with and the screen is for the reason; and not where there is no
 room, which is when its top edge would come within 8 px of the foot of the title bar or of the
-status line, whichever is lower. That is measured against where the bars really end, however long
+status line, whichever is lower. That is measured against where the bars end, however long
 the status line is. On a short phone with Align open, and the three or four lines of the sentence
 that says the phone is not where the observer is, the room for labels is so squeezed that they fall
 back to the whole screen; the radar is then left out, and not drawn under the status line, where
@@ -1592,7 +1592,7 @@ not there, since that is the view, and there are three tools. Two limits are kno
 The band the tools need in the top bar is sized for the default text size, and a large system font
 can make them reach the title block. And in the radar view the plot can change size when a status
 line comes or goes: it is never put under the status line, and the room it has is measured against
-where the bars really end.
+where the bars end.
 
 The blue, `#3D8BFF`, is a colour the view had not used for anything else: cyan is the spacecraft
 (`#55D1E7`), gold the pass, pink the mask. The crosshair is brought onto the dot, so when the two
@@ -1770,7 +1770,7 @@ sheet has cancelled, which is not an error and is not said. Where there is none,
 refuses (a share that throws anything but a cancel, `canShare` saying no, or no `canShare`), the
 picture is a download into the phone's own storage: a link made inside the view, since the rest of
 the page is inert while the view is open, clicked and removed at once, and its address let go after
-30 s. The status line says which, "Picture shared.", "Picture saved as <the name> — look in this
+30 s. The status line says which, "Picture shared.", "Picture saved as <the name>. Look in this
 phone's downloads." or "The picture could not be made (why).", in a place of its own above the
 camera's standing message and *Use my location*'s answer, which a save must not hide behind. A
 picture being made when the view is closed is dropped: nothing is handed over, and nothing is said
@@ -1803,20 +1803,20 @@ There is one clock. Opened on the present at 1×, the view stays on it: the cons
 capped at a quarter of a second a frame, so a phone locked and unlocked would otherwise come back
 behind, and whenever the clock is more than a second from the present the view puts it back.
 Opened on a scrubbed or sped-up clock, it
-draws that instant, says "sim time · the sky at 09-30 01:54:51Z, 12h 47m ahead — not the sky
+draws that instant, says "sim time · the sky at 09-30 01:54:51Z, 12h 47m ahead · not the sky
 above you now", and offers *Go live*, which puts the clock on the present at real time, moving the
 analysis window only if the present has left it; a pass can be rehearsed on the real sky that way.
 
 The observer defaults to Bangkok, wherever the reader is. When the phone's time zone differs from
-the observer's by an hour or more the view says so — "The sky is drawn from Bangkok, and this
-phone keeps UTC+1 — if you are not there, every direction here is wrong" — and *Use my location*
+the observer's by an hour or more the view says so ("The sky is drawn from Bangkok, and this
+phone keeps UTC+1. If you are not there, every direction here is wrong"), and *Use my location*
 moves the observer to the phone through the same path as the console's own. It cannot tell two
 cities in one zone apart, which is why the title always names the observer.
 
 ##### What it costs
 
-While the view is open the WebGL globe draws nothing and its labels are not laid out — the check
-counts no render calls in 20 frames under the view, and some within 20 frames of closing — and the
+While the view is open the WebGL globe draws nothing and its labels are not laid out (the check
+counts no render calls in 20 frames under the view, and some within 20 frames of closing), and the
 screen is kept awake, since a phone held up to the sky is not being touched. Closing it, by
 *Close*, Escape, the phone's Back or leaving the page, stops the camera and removes every listener
 it added. The view never draws the camera's picture into the sky's canvas or the radar's, reads it
@@ -1829,9 +1829,9 @@ never writes it into the address bar.
 
 ##### What is checked, and what is not
 
-`GT_TARGET=new npm run ar` checks the maths in node — the frame against the spec's worked poses,
+`GT_TARGET=new npm run ar` checks the maths in node (the frame against the spec's worked poses,
 2000 random ones, the projection, the Sun against a separate derivation, the iPhone's compass
-fusion, the ticks, and the magnetic model against NOAA — and then drives the production build,
+fusion, the ticks, and the magnetic model against NOAA) and then drives the production build,
 served over http, in Chromium phone contexts with the permissions, the camera, the page's
 visibility and the sensors mocked, on a clock of its own (see **Running it**): the order the tap
 asks in, the marker on the spacecraft to about 1e-12 px, the pointer's words, every refusal's
@@ -1843,7 +1843,7 @@ flipped fails 10 of its checks, the camera asked for before the motion sensors f
 and the screen's rotation ignored fails both sideways horizons, 220 px out of level. Its events are
 synthetic, so it proves the maths and the wiring, not a phone's sensors. What only a phone can show
 is left to a checklist: on iPhone Safari, an iPhone home-screen app, Chrome for iOS, a Pixel's
-Chrome, Samsung Internet and Firefox for Android — the first tap, a refusal and Try again, a
+Chrome, Samsung Internet and Firefox for Android, covering the first tap, a refusal and Try again, a
 declined camera, locking and unlocking, turning sideways, pointing at the Sun and at a landmark of
 known bearing, and, for the radar, whether it can be read in sunlight; for *Aim: head*, whether a
 phone laid flat and turned follows a real compass's needle; for Snap, what each phone's own share
@@ -1867,7 +1867,7 @@ five lines, it is clear of every bar and control or is not shown; its height as 
 and shrinks; the pointer and its words off it; the *Radar* button and what it keeps; and that the
 radar never reads the camera's picture. Seven of its rules were each taken out of a scratch copy of
 the build in turn, and each was caught: the crosshair left out beside straight down, the starred
-ends, the hollow ring, the room the bars really leave, the height it holds, the words moved off it,
+ends, the hollow ring, the room the bars leave, the height it holds, the words moved off it,
 and the one row of buttons held sideways (when the three buttons were the column's; the same rule
 for the four is one of the fifteen below).
 
@@ -1935,11 +1935,11 @@ Two objects, each with one job. The Earth console runs their Earth halves as
 to the same bits, on the constants, on the frame maths and on the track of every element set in the
 catalogue.
 
-**`core/body.js`** — what is a property of the *central body*: where the prime meridian is now, how to
+**`core/body.js`** holds what is a property of the *central body*: where the prime meridian is now, how to
 get from inertial to body-fixed, the sub-satellite point, look angles from a surface site, plus
 the constants that used to be globals.
 
-**`core/propagator.js`** — what is a property of *how an object moves*, behind a single interface:
+**`core/propagator.js`** holds what is a property of *how an object moves*, behind a single interface:
 
 ```
 track.at(ms) -> {r, v} | null      body-centred inertial, km and km/s
@@ -1959,7 +1959,7 @@ found`. Celestrak's documentation explains why: the SGP4 assumptions "are comple
 applied to other celestial bodies". The theory hard-wires Earth's μ, Earth's J2/J3/J4 and an
 Earth-fixed frame, and a TLE has no field in which to say what it orbits.
 
-So the propagation half of this program was never going to port, and the interface had to sit
+The propagation half of this program could not port, and the interface had to sit
 above it.
 
 Three things fell out of the work:
@@ -1967,9 +1967,9 @@ Three things fell out of the work:
 - The four propagation adapters (`sampleMs`, `sample`, `elevationAt`, `stateAt`) were the same
   three lines written out four times, each calling `satellite.js` directly and each closing over
   the observer. They are one place now (`src/lib/analysis/engine.ts`).
-- Two latent Earth gates would have silently broken the second body: `orbitviz` rejected any orbit
-  with `a < RE*0.9` — a 1829 km lunar orbit fails that by a factor of three, and the whole element
-  panel would have vanished with no error — and carried a *second* hard-coded μ.
+- Two latent Earth gates would have broken the second body without a word: `orbitviz` rejected any orbit
+  with `a < RE*0.9` (a 1829 km lunar orbit fails that by a factor of three, and the whole element
+  panel would have vanished with no error) and carried a *second* hard-coded μ.
 - `earth/orbit3d.js` (now `src/scene/orbit3d.ts`) needed less work than expected. Its scene unit
   was already one Earth **radius** rather than one kilometre, so every geometry literal in it
   (sphere 1, atmosphere 1.022, track 1.004, footprint 1.006) is body-relative already and survives
@@ -1977,13 +1977,13 @@ Three things fell out of the work:
 
 ##### The gate
 
-A refactor's honest self-assessment is a diff, not an opinion — and the errors this code has
-actually had were invisible ones. The Kozai semi-major-axis error was 512 m. The culmination bug
+A refactor is judged by its diff, since the errors this code has
+had were invisible ones. The Kozai semi-major-axis error was 512 m. The culmination bug
 hit 15 satellites out of 309. Neither would survive contact with a screenshot, and both would pass
 a "looks the same to me".
 
-`verification/gate/snapshot.js` drives the **real page in a browser** rather than a re-implementation —
-since the rebuild, the production bundle that `npm run build` makes, served over http — and reads
+`verification/gate/snapshot.js` drives the **real page in a browser** rather than a re-implementation
+(since the rebuild, the production bundle that `npm run build` makes, served over http) and reads
 full-precision values through a `window.__gt` test surface instead of scraping rounded text. The
 surface is `src/testing/surface.ts`, a lazy chunk the page fetches only when `window.__GT_TEST__` is
 set before it loads, so no visitor's bundle contains it. 38 satellites spanning LEO,
@@ -2014,7 +2014,7 @@ a failing run cannot overwrite the baseline it is being judged against.
 A gate that has never failed is not a gate, so it was checked against a deliberate fault:
 perturbing Earth's radius by **10 cm** produced 77 differences, down to 1.5e-9 relative in derived
 quantities like the access half-angle. The only diffs during the actual refactor were the observer
-gaining `name` and `tz` fields — which retired a duplicate `ICT` constant — and the baseline was
+gaining `name` and `tz` fields (which retired a duplicate `ICT` constant), and the baseline was
 re-taken only after confirming no numeric value had moved.
 
 ```
@@ -2027,13 +2027,13 @@ GT_TARGET=legacy node verification/gate/snapshot.js --write-baseline    # only e
 
 KNACKSAT-2 is falling. The drag term in its TLE is three orders of magnitude larger than a
 sun-synchronous imager's, and CelesTrak's record shows the mean altitude going **418.6 km → 362.9 km between
-5 Feb and 13 Sep 2026** — 55.7 km in 220 days, and accelerating. The page estimates when it runs
+5 Feb and 13 Sep 2026**: 55.7 km in 220 days, and accelerating. The page estimates when it runs
 out of altitude.
 
 ##### Where the history comes from
 
 `celestrak.org/NORAD/elements/graph-orbit-data.php?CATNR=<id>` returns an HTML page with the whole
-run of mean elements embedded in one `plotData` string — date, RAAN, inclination, argument of
+run of mean elements embedded in one `plotData` string: date, RAAN, inclination, argument of
 perigee, SMA, eccentricity, for every element set CelesTrak has held. For KNACKSAT-2 that is 534
 rows. The "SMA" column is the mean **altitude** a − Rₑ, not the semi-major axis. The page keeps
 each row's date, mean altitude and eccentricity, and its inclination and RAAN for the comparison
@@ -2052,7 +2052,7 @@ page does not wait a second time.
 
 Rows are read between 80 km and 400,000 km of mean altitude, bounds meant to throw out garbage
 rather than orbits. The ceiling was 60,000 km, which threw out every row of every high eccentric
-orbit — XMM-NEWTON's mean altitude is 60,550 km, the Cluster II spacecraft's about 65,600 — and the
+orbit (XMM-NEWTON's mean altitude is 60,550 km, the Cluster II spacecraft's about 65,600), and the
 page then said CelesTrak had returned no history or could not be reached. It now says which of six
 things happened: no answer inside 75 seconds, a request that failed outright, an HTTP error, an
 answer with no history in it, a history with no rows, or rows that all fell outside those bounds.
@@ -2066,7 +2066,7 @@ does not fire when you pick a spacecraft: clicking through the catalogue could q
 minute-long requests against someone else's server. There is a button, one shared request per
 object, and a 12-hour cache, and the page quotes the range rather than a typical time.
 
-##### Why not just extrapolate the line
+##### Why not extrapolate the line
 
 A straight line through the observed drop always over-estimates the remaining life, because decay
 accelerates: the object falls into denser air, so it falls faster. For a near-circular orbit
@@ -2078,13 +2078,13 @@ da/dt = -rho(h) * B * sqrt(mu*a),    B = Cd*A/m
 The **shape** of rho(h) comes from the standard piecewise-exponential atmosphere (US Standard 1976
 + CIRA-72, Vallado Table 8-4); the **amplitude** and the unknown ballistic coefficient are
 calibrated from the object's own history. Only the ratio rho(h)/rho(h_now) is taken from the model,
-and that ratio is far better known than absolute density — which matters, because density at 400 km
+and that ratio is far better known than absolute density, which matters because density at 400 km
 swings by an order of magnitude over a solar cycle.
 
 That has a consequence worth stating plainly: **the absolute density scale cancels out.** Multiply
 rho by *k* and the calibration divides B by *k*, leaving the forecast identical. An "uncertainty
 band" built by scaling density up and down is therefore exactly zero wide. The first version of
-this printed such a band — 85 to 341 days — before that was checked. It was meaningless.
+this printed such a band, 85 to 341 days, before that was checked. It was meaningless.
 
 Three implementation details that each changed the answer:
 
@@ -2096,11 +2096,11 @@ Three implementation details that each changed the answer:
 - **Calibrate exactly, not by a mean-altitude rate.** Time is inversely proportional to B, so one
   integration at B = 1 and a divide reproduces the observed drop with its curvature intact. Pinning
   a straight-line rate to the window's mean altitude is fine while the curve is flat and wrong once
-  it steepens — which is exactly when the forecast matters. This cut the 30-day-out mean error from
+  it steepens, which is when the forecast matters. This cut the 30-day-out mean error from
   **108 days to 3**.
 - **Fit the solar trend.** A second parameter, a log-linear density trend standing in for the solar
   cycle, read off the object's own record. KNACKSAT-2's fit says the atmosphere is thinning at
-  0.24 %/day — cycle 25 is past maximum — which is why its observed decay rate has risen only
+  0.24 %/day (cycle 25 is past maximum), so its observed decay rate has risen only
   ×1.21 over 220 days where a fixed atmosphere predicts ×2.15.
 
 Re-entry is called at 120 km. The exact threshold barely matters: 100 km and 150 km move a 170-day
@@ -2108,9 +2108,9 @@ answer by 0.16 days, because by then the object has hours left.
 
 ##### How well it works
 
-Validated against objects that **actually re-entered**, with decay dates from the CelesTrak SATCAT.
+Validated against objects that **have re-entered**, with decay dates from the CelesTrak SATCAT.
 The history is truncated at a fixed lead time, the predictor is run on what remains, and the answer
-is compared with what really happened:
+is compared with what happened:
 
 | Lead time | n | Median error | Half-IQR |
 |---|---|---|---|
@@ -2125,7 +2125,7 @@ is compared with what really happened:
 Usable to about four months. Beyond that it runs **months early**, and past a year it is not a
 forecast at all. The page says which of those regimes it is in rather than printing one number and
 leaving the reader to assume it means the same thing at every range. Where the bias has a
-direction — the 180-day and 270-day rows — it also gives the month the median moves the date to,
+direction (the 180-day and 270-day rows), it also gives the month the median moves the date to,
 and says the median is the nearest row's: a 135-day forecast is moved by the 180-day figure. The
 headline stays the model's own figure, and a month is as fine as the median will bear, for the
 reason below.
@@ -2144,23 +2144,23 @@ over years; with a single request able to take over a minute, that was not built
 
 One thing the table deliberately does not show, because it would flatter the method: running the
 predictor on each object's **full** history reproduces its real decay date to ±1 day. That is not a
-forecast — those histories run to within a day of re-entry, when the object is already near 150 km
+forecast: those histories run to within a day of re-entry, when the object is already near 150 km
 and falling fast. It confirms the endgame integration, nothing more.
 
 ##### What it refuses to answer
 
 A drag model applied to a spacecraft under thrust produces fiction, so the estimator checks first:
 
-- **Boosted** — sustained rises in the record. PROGRESS-MS 33 climbed 271 → 420 km before its
+- **Boosted**: sustained rises in the record. PROGRESS-MS 33 climbed 271 → 420 km before its
   deorbit burn and is declined outright: its re-entry was a decision, not a deadline.
-- **No measurable decay** — station-kept, or simply too high for drag to bite.
-- **Too little history** — under ~25 element sets or 45 days, TLE scatter swamps the trend.
-- **Eccentric** — a median eccentricity above 0.02 over the last 45 days. The model applies drag at
+- **No measurable decay**: station-kept, or too high for drag to bite.
+- **Too little history**: under ~25 element sets or 45 days, TLE scatter swamps the trend.
+- **Eccentric**: a median eccentricity above 0.02 over the last 45 days. The model applies drag at
   the mean altitude, where a near-circular orbit spends its time; an eccentric one loses its energy
   at perigee, a·e lower, which at e = 0.02 is about 135 km down in low orbit, where the air is ten
   to twenty times denser. Eccentricity was read with every row and never used: ION SCV-016 (e 0.057,
   perigee 303 km, mean altitude 711 km) got a date, and SLS DEB (e 0.15) and OV3-3 (e 0.10), whose
-  mean altitude sits above the 1,000 km top of the density table, were "no measurable decay" — SLS
+  mean altitude sits above the 1,000 km top of the density table, were "no measurable decay", SLS
   DEB with 25 km of mean altitude gone in its last 45 days. The page now gives the perigee instead,
   from the latest element sets: under 120 km it says the object is re-entering, above 1,000 km that
   drag is not what is moving the orbit, and between the two that a circular-orbit date would answer
@@ -2182,13 +2182,13 @@ A drag model applied to a spacecraft under thrust produces fiction, so the estim
   5,000 km apogee, where the swing is a few km, and above that says the Moon and the Sun move
   perigee as well, which a drag model does not see. The same split applies above 1,000 km, where
   every such orbit was told the Moon and the Sun were moving its perigee. The line between the two
-  cases is not sharp — near the critical inclination of 63.4°, where perigee stands still, their
-  pull accumulates even on a smaller orbit — and 5,000 km sits on the low side of it.
+  cases is not sharp (near the critical inclination of 63.4°, where perigee stands still, their
+  pull accumulates even on a smaller orbit), and 5,000 km sits on the low side of it.
 
 And one answer it will not give: a date already past. The forecast runs from the last element set
 in CelesTrak's record, and CelesTrak publishes none for an object once it is down, so a record that
 ends before its own forecast date is most likely the record of one that has come down. ICEYE-X34's
-panel read "2026-09-14 — 0 days from the last element set" eleven days after that date, over the
+panel read "2026-09-14", "0 days from the last element set", eleven days after that date, over the
 within-three-weeks backtest line. It now reads **Probably re-entered**, with the forecast date and
 how long ago it was, and no accuracy claim: the backtest measured dates still to come.
 
@@ -2301,7 +2301,7 @@ before the page kept it, on a page of their own whose storage alone holds the li
 | **With the solar trend** | **2027-04-16** |
 
 Roughly seven months. An independent check: propagating the TLE forward with SGP4's own B* drag
-term until it reaches 120 km gives **2027-06-09** — a different method, from a different input,
+term until it reaches 120 km gives **2027-06-09**: a different method, from a different input,
 landing within a day of the trend model's figure when both were run on the same element set. And
 since the backtest says this range runs about two months early, the true date is more likely after
 April than before it: moved by the 63-day median, into June 2027, which is the month the page now
@@ -2614,7 +2614,7 @@ atmosphere, **run forward three times**: the drag as typed, three times as stron
 strong. The band is a factor of 3 either way because the drag as a whole, air density and the guess
 about the craft together, is allowed that much, and a solar cycle alone swings the air at 400 km by
 about a factor of ten. It is an assumed range, not an uncertainty, and the reverse of the calibrated
-forecast in *Why not just extrapolate the line*: there, fitting B to a history makes a band built by
+forecast in *Why not extrapolate the line*: there, fitting B to a history makes a band built by
 scaling density exactly zero wide; here B is a guess, so the band is the point.
 
 It is **never a date**. An orbit no spacecraft flies has no calendar to decay on, so the headline is
@@ -2637,7 +2637,7 @@ on perigee for 0.002 ≤ e ≤ 0.3 with an apogee up to 5,000 km and a perigee f
 two agree within 1 % at e = 0.002 (0.9909, 0.9928 and 0.9933 at 400, 500 and 600 km), so nothing
 jumps as the eccentricity knob crosses it. Elsewhere there is no estimate and the section says why:
 a period of 225 minutes or more (the Moon and Sun, not drag, decide what happens to perigee), a
-perigee above 1,000 km (above the atmosphere this page knows; a very light sail might still feel
+perigee above 1,000 km (above the atmosphere this page knows; a sail or a balloon might still feel
 it), an apogee past 5,000 km or e above 0.3, a perigee under 120 km (*Re-entering*), or an area over
 mass of 0 (*No drag*).
 
@@ -2820,7 +2820,7 @@ planner open among its states, at five viewports in both colour schemes.
   epoch, 1 to 2 s 30 days away and 22 to 30 s a year away (11 s on a quieter machine, when it was
   first measured); a geostationary one 0.2 s, 0.8 s and 7 s; a 700 km sun-synchronous one 0.1 s
   anywhere.
-  So Add, Update and choosing a saved deep-space orbit move the window to the epoch when it is more
+  Add, Update and choosing a saved deep-space orbit therefore move the window to the epoch when it is more
   than 10 days away, and the Professor's own pass finder skips a deep-space draft more than 3 days
   from the window.
 - Phone decimal keypads have no minus sign and no colon: the node box switches to a text keypad for
@@ -2873,7 +2873,7 @@ approach on the way in (`encounters` in `src/lib/mission/patched.ts`). That appr
 - the instant of a node that turns the craft away from the Moon, as an insertion at the periselene does;
 - the surface, for an impact.
 
-So the flyby drawn as flown passes the faint Moon at its periselene height. A lunar orbit drawn about the Moon at its run's start
+The flyby drawn as flown passes the faint Moon at its periselene height. A lunar orbit drawn about the Moon at its run's start
 (above) is drawn round it. It is labelled with the time into the plan, *Moon on arrival · T+3 d 05:36:01* (or *Moon at impact*).
 Far out, where it is a dot, it has a ring that keeps its size on screen. It goes once the clock reaches its instant, when the Moon
 itself is there.
@@ -2962,7 +2962,7 @@ General Catalog of Artificial Space Objects (planet4589.org/space/gcat). GCAT is
 **The masses.**
 - GCAT gives a mass "at initial orbital insertion, not including mass of attached objects", and a dry mass, "a reasonable proxy
   for the mass of the object after its active lifetime".
-- So the page fills in the dry mass, and that mass less the dry mass as the propellant at launch. It says that what is left now
+- The page therefore fills in the dry mass, and that mass less the dry mass as the propellant at launch. It says that what is left now
   is not known.
 - GCAT marks 890 of these figures as estimates, "hopefully good to about 20 percent", and the page says so where one is.
 - An object is named as GCAT names it. The catalogue's 25544 is Zarya alone, the station's first module, not the whole ISS.
@@ -3463,7 +3463,7 @@ from there needs, round by round, each about eight times closer, to 0.06 mm/s (`
 The transfer is also sent at the right point:
 - Aimed at the planet's centre, the craft comes in straight down. The periapsis then grows only as the square of the miss, so
   an aim solved from there cannot start: the first trial of this check stalled 14 km short after 191 flights.
-- So the transfer is sent off the centre in the B-plane by the impact parameter of the periapsis asked, on the side that goes
+- The transfer is therefore sent off the centre in the B-plane by the impact parameter of the periapsis asked, on the side that goes
   round the way the transfer does (`arrivalPoint`). It then arrives 70 to 102 km from the periapsis asked, for 300 km to 5,000 km.
 
 **The aiming, the insertion, the visits.**
@@ -3962,7 +3962,7 @@ are.
 
 Truncated ELP-2000/82B: the standard 60-term longitude and radius tables plus the 60-term
 latitude table, with nutation in longitude and true obliquity for the apparent place. Not a
-circle and not a fixed ellipse — the evection term alone swings the Moon ±1.27° and the
+circle and not a fixed ellipse: the evection term alone swings the Moon ±1.27° and the
 variation another ±0.66°, so anything simpler is wrong by degrees.
 
 Checked against JPL Horizons over **731 daily samples spanning 2026–2028**:
@@ -3978,8 +3978,8 @@ The lunar disc is 1865″ across, so the worst case is about 1/200 of a diameter
 ##### The libration points
 
 Solved, not approximated. L1, L2 and L3 are roots of a quintic in the circular restricted
-three-body problem, found by bracketed bisection to machine precision — residual gradient
-~10⁻¹⁶. L4 and L5 are the exact equilateral vertices, placed in the Moon's *instantaneous*
+three-body problem, found by bracketed bisection to machine precision (residual gradient
+~10⁻¹⁶). L4 and L5 are the exact equilateral vertices, placed in the Moon's *instantaneous*
 orbit plane from its position and velocity rather than a fixed ecliptic, since the nodes
 regress over 18.6 years.
 
@@ -3998,7 +3998,7 @@ At mean separation:
 Two things the numbers settle:
 
 - The familiar `R(μ/3)^⅓` Hill-radius shortcut puts L1 and L2 at 61 275 km from the Moon. The
-  true roots are 58 019 and 64 515 km — **wrong by about 3 250 km in opposite directions**. A
+  true roots are 58 019 and 64 515 km, so it is **wrong by about 3 250 km in opposite directions**. A
   decent mnemonic, a poor answer, so it is not used.
 - This table once gave L1 and L2 at 58 024 and 64 521 km from the Moon, the roots of the μ from
   kilogrammes below, and so did the Moon page's text: the code had moved to μ from GM, and the
@@ -4012,24 +4012,24 @@ Two things the numbers settle:
 
 Nobody measures the mass of the Earth. Spacecraft tracking measures the *product* GM, and DE440
 carries GM_earth and GM_moon to about one part in 10¹¹. Converting to kilogrammes means dividing
-by G — the worst-known constant in physics at ~2.2×10⁻⁵ relative — so a mass in kg throws away
+by G (the worst-known constant in physics, at ~2.2×10⁻⁵ relative), so a mass in kg throws away
 six orders of magnitude before you start. The CR3BP only ever wants the ratio, so the division
 is pure loss.
 
-Not merely tidy: μ from kg came out **0.0253 % high**, which moved L2 by 5.7 km and the
-barycentre by 1.2 km — visible at the resolution this page quotes.
+It matters: μ from kg came out **0.0253 % high**, which moved L2 by 5.7 km and the
+barycentre by 1.2 km, visible at the resolution this page quotes.
 
 ##### Three defects found while verifying the scene
 
 - **The default camera sat in the orbit plane.** Elevation was measured from the *equator*, but
   the Moon's orbit is inclined 18.3°–28.6° to the equator depending on where the nodes have
   regressed to, so the camera could land within a degree of the orbit plane. The orbit collapsed
-  to a sliver and L4/L5 appeared collinear with L1/L2/L3 — the one thing the view exists to
+  to a sliver and L4/L5 appeared collinear with L1/L2/L3, the one thing the view exists to
   disprove. Raised to 58°, which clears the plane by 37°–83° at every azimuth.
 - **A label widened the document.** `place()` allows anchors up to 6 % outside the frustum, and
   nothing clipped them, so the "to Sun" tag pushed `scrollWidth` to 443 px at a 390 px viewport.
   Labels are now clamped and the viewport clips.
-- **The barycentre tag landed on the Earth's**, rendering as "Earthcentre" — inevitable at true
+- **The barycentre tag landed on the Earth's**, rendering as "Earthcentre", which is inevitable at true
   scale, since the two are 4 671 km apart. It gets its own line.
 
 ##### Facts that needed correcting
@@ -4040,7 +4040,7 @@ Written from sources rather than memory, and three claims did not survive:
   200 × 16 000 km with a 24-hour period as CNSA announced it, **retrograde at ~118°** to the lunar
   equator per the mission's VLBI team (independent amateur tracking found 119.25°). The 62.4°
   quoted before launch was a prograde plan it did not fly. Only **Queqiao-1** holds a halo about
-  EML2, which it has done since 2018 —
+  EML2, which it has done since 2018, and it is
   the only long-duration operational libration-point spacecraft in the Earth–Moon system.
   CAPSTONE flew an NRHO *about* EML2, which is an orbit around the point rather than the point,
   and its mission ended in June 2026.
@@ -4067,34 +4067,34 @@ Written from sources rather than memory, and three claims did not survive:
 Both computed rather than repeated:
 
 - **The Moon's orbit is not a visibly squashed ellipse.** At e = 0.0549 the semi-minor axis is
-  0.99849 of the semi-major — 0.15 % off round, 580 km on 384 400, which no eye will catch. What
+  0.99849 of the semi-major: 0.15 % off round, 580 km on 384 400, which no eye will catch. What
   is visible is that the Earth sits **21 104 km** from the ellipse's centre, 3.3 Earth radii. The
   shape reads as a circle; the off-centre focus is the part that shows.
 - **The Moon's path around the Sun is always concave toward the Sun.** Integrating the
-  heliocentric path over a year, the minimum of (path acceleration · Sun direction) is **+0.889**
-  — positive everywhere, so it never loops backwards. The reason is the 2.20 : 1 pull ratio above.
+  heliocentric path over a year, the minimum of (path acceleration · Sun direction) is **+0.889**,
+  positive everywhere, so it never loops backwards. The reason is the 2.20 : 1 pull ratio above.
 
 ##### Verified
 
 Zero page errors in light and dark after exercising every control; no horizontal scroll at 390,
 414, 768 and 1400 px; time controls advance the readouts; the scene renders with all nine labels
-placed. The scale toggle defaults to **true scale** and always states which mode is showing —
+placed. The scale toggle defaults to **true scale** and always states which mode is showing, since
 enlarging the bodies makes them visible but misrepresents a geometry where the Moon is 60 Earth
 radii away.
 
 #### The lunar track console
 
-`public/moon-track.html` — the same console pointed at the Moon. Same layout, same transport, same
+`public/moon-track.html` is the same console pointed at the Moon. Same layout, same transport, same
 palette; different central body, which is the point of the split above. "Same" means the old
 Earth page's: the Earth console has since been rebuilt (`CHANGES-FROM-LEGACY.md`) and this page
 has not.
 
-Five objects, and the page's job is to say **how well each one is actually known**:
+Five objects, and the page's job is to say **how well each one is known**:
 
 | Grade | Objects | What it means |
 |---|---|---|
-| **tracked** | LRO, Chandrayaan-2, Danuri | 740 daily osculating element sets baked from JPL Horizons trajectories, which are fit to the operating agencies' own tracking up to a date each record states and **predicted** after it — the page marks every anchor past that date |
-| **published** | Queqiao-2 | no ephemeris exists publicly; the orbit is rebuilt from published mission parameters. Size, shape and inclination are right — the **phase** is not knowable |
+| **tracked** | LRO, Chandrayaan-2, Danuri | 740 daily osculating element sets baked from JPL Horizons trajectories, which are fit to the operating agencies' own tracking up to a date each record states and **predicted** after it; the page marks every anchor past that date |
+| **published** | Queqiao-2 | no ephemeris exists publicly; the orbit is rebuilt from published mission parameters. Size, shape and inclination are right; the **phase** is not knowable |
 | **schematic** | Queqiao-1 | a halo orbit is not a conic and cannot be drawn from orbital elements at all. Listed, not propagated |
 
 That distinction exists because of a real gap. **JPL Horizons carries no Chinese lunar
@@ -4128,7 +4128,7 @@ of periapsis moves about **3.1°/day** and its period grows about **1.7 s every 
 Period error integrates into along-track error, so one element set puts the spacecraft on the
 wrong side of the Moon within weeks.
 
-Adding J2 does not rescue it — J2 captures nodal regression and misses the mascon-driven evolution
+Adding J2 does not rescue it: J2 captures nodal regression and misses the mascon-driven evolution
 of ω and e, which is the part that hurts. A fresh anchor does. Checked against Horizons at the
 same UTC instants, 289 samples at 30-minute spacing over 14–20 September 2026 (`npm run
 moon:chain`, on the element sets the page ships):
@@ -4152,13 +4152,13 @@ panel shows the anchor epoch, the hours since it, and the error that implies, ra
 a position as if it were exact.
 
 **This table once read 1.0 km near an anchor while the page was 113 km out.** Horizons gives
-osculating elements in TDB only — asking for `TIME_TYPE='UT'` is refused — and the bake turned
+osculating elements in TDB only (asking for `TIME_TYPE='UT'` is refused), and the bake turned
 those Julian dates into Unix milliseconds as if they were UTC. The page's clock is UTC, so every
 anchor sat 69.184 s late (37 leap seconds, plus TT − TAI = 32.184 s), and LRO covers 3.5° of orbit
 in that time. The checks missed it because they fetched their reference in TT and compared it with
-TDB epochs: consistent with each other to 2 ms, and blind to the one conversion the page actually
-makes. The bake now converts — TAI − UTC is 37 s through June 2027 by IERS Bulletin C 72, and it
-warns past that — and writes `public/moon/moondata.js` itself, so there is no hand-copied step
+TDB epochs: consistent with each other to 2 ms, and blind to the one conversion the page
+makes. The bake now converts (TAI − UTC is 37 s through June 2027 by IERS Bulletin C 72, and it
+warns past that) and writes `public/moon/moondata.js` itself, so there is no hand-copied step
 between Horizons and the page. Both checks run in UTC, and the chain check fails above 3 km near an
 anchor: on the old data it reads 107 km.
 
@@ -4187,7 +4187,7 @@ is, and labels the ± "error vs Horizons" rather than calling it the error.
 Earth's GMST is a smooth polynomial. The Moon's orientation is a polynomial **plus a 13-term
 libration series**, applied to the pole's right ascension and declination *and* to the prime
 meridian. Leave it out and the sub-spacecraft point is wrong by **44 km**. With it, **0.17 km**
-against Horizons over 289 epochs in UTC (max 0.45 km) — a factor of about 260.
+against Horizons over 289 epochs in UTC (max 0.45 km), a factor of about 260.
 
 Three traps, each found by measurement rather than by reading:
 
@@ -4195,11 +4195,11 @@ Three traps, each found by measurement rather than by reading:
   per day. The check that settles it: E₁ is the lunar node, and −1935.5364525 / 36525 =
   −0.052992 °/day, exactly the 18.6-year nodal regression. Read as a daily rate it advances the
   arguments 36,525× too fast and puts the pole 1.9° out. What identified it was the error's
-  *shape* — latitude depends only on the pole, longitude on W, so a latitude-only error pointed
+  *shape*: latitude depends only on the pole, longitude on W, so a latitude-only error pointed
   straight at the pole.
 - **Horizons' `VECTORS` defaults to the ecliptic plane** while the IAU rotation wants ICRF
   equatorial. `REF_PLANE='FRAME'` is required; without it everything tilts by the obliquity.
-- **`VECTORS` and `ELEMENTS` epochs are TDB, `OBSERVER` epochs are UT** — 69 s apart, and LRO
+- **`VECTORS` and `ELEMENTS` epochs are TDB, `OBSERVER` epochs are UT**, 69 s apart, and LRO
   covers 3.5° of orbit in 69 s, enough to swamp the error being measured. The rotation check first
   lined the two up in TT, which hid the same trap in the bake (above). It now asks for both tables
   with `TIME_TYPE='UT'`, which `VECTORS` accepts and `ELEMENTS` does not.
@@ -4214,15 +4214,15 @@ entirely plausible.
 A 3D view, in `public/moon/moon3d.js`, with the flat map kept as a toggle.
 
 It differs from `src/scene/orbit3d.ts` in one deliberate way: the Earth globe draws the
-**inertial** frame and spins the planet under a fixed orbit, while this one is **body-fixed** —
+**inertial** frame and spins the planet under a fixed orbit, while this one is **body-fixed**:
 the Moon holds still and the orbit sweeps around it. That is the right choice for a tidally
 locked body. The near side permanently faces the Earth, so holding it still is how anyone
-actually pictures the Moon, and it keeps the near/far boundary — the thing that decides whether
-a lander can call home — fixed on screen instead of rotating away. The cost is that the orbit
+pictures the Moon, and it keeps the near/far boundary (the thing that decides whether
+a lander can call home) fixed on screen instead of rotating away. The cost is that the orbit
 plane visibly turns over a month, which is true and worth seeing.
 
 The surface is the real **LRO Wide Angle Camera global mosaic**, pulled from NASA Moon Trek's
-WMTS tiles. Level 1 is a 4×2 grid of 256 px tiles — 1024×512 for about 400 KB — and it is the
+WMTS tiles. Level 1 is a 4×2 grid of 256 px tiles (1024×512 for about 400 KB), and it is the
 one imagery source that sends `Access-Control-Allow-Origin: *`, which is the only reason a page
 with no backend can use it at all.
 
@@ -4231,16 +4231,16 @@ hash, so a changed file is refused rather than run. A refusal leaves `THREE` und
 page already treats as "no WebGL" and answers with the flat map.
 
 Tiles are painted to a **second** canvas rather than the live one. Drawing a cross-origin image
-taints a canvas, and a tainted canvas throws at texture-upload time rather than at draw time —
-which would take out the whole scene rather than just the imagery. Painting elsewhere and testing
+taints a canvas, and a tainted canvas throws at texture-upload time rather than at draw time,
+which would take out the whole scene rather than the imagery alone. Painting elsewhere and testing
 readability first means a blocked tile costs nothing: the procedurally painted fallback, where
-the maria are drawn from the feature list, simply stays.
+the maria are drawn from the feature list, stays in place.
 
 ##### Working it like the Earth console
 
 Same affordances, because it is the same instrument:
 
-- **Every object is drawn at once**, not just the selected one — there has to be something to
+- **Every object is drawn at once**, not the selected one alone: there has to be something to
   click. Hovering names it; clicking switches to it.
 - A **layers panel** built from the scene's own layer list, so adding a layer to
   `public/moon/moon3d.js` puts a checkbox on the page without touching the page.
@@ -4251,24 +4251,24 @@ Two details that are not obvious until they bite:
 
 **The click follows the hover label, not a fresh raycast.** Those look equivalent and are not.
 LRO and Chandrayaan-2 both fly ~100 km polar orbits, so their hit spheres overlap on screen and
-the two picks can resolve to different objects one frame apart — observed exactly that, with the
+the two picks can resolve to different objects one frame apart. A test saw it happen, with the
 label reading Chandrayaan-2 while the click selected LRO. Using the hovered index makes the rule
 simple and true: you get what the label says.
 
 **The click target is a separate, invisible sphere**, larger than the marker. At normal zoom the
-visible dot is about nine pixels across — findable by eye, a coin-toss to hit with a mouse, and
+visible dot is about nine pixels across: findable by eye, a coin-toss to hit with a mouse, and
 hopeless on a phone. The hit sphere is about twenty-six. Keeping them apart lets the marker stay
-small without punishing anyone. It has to stay `visible: true`, incidentally: three.js raycasts
-invisible objects quite happily, so hiding it would leave a ghost target behind — a bug already
+small without punishing anyone. It has to stay `visible: true`, since three.js raycasts
+invisible objects without complaint, so hiding it would leave a ghost target behind, a bug already
 paid for once on the Earth console's catalogue cloud.
 
-Site labels are **de-cluttered** by a fixed priority — the selected spacecraft, the sub-Earth
-point, then sites in catalogue order — and a label that would overlap one already placed is
+Site labels are **de-cluttered** by a fixed priority (the selected spacecraft, the sub-Earth
+point, then sites in catalogue order), and a label that would overlap one already placed is
 dropped for that frame; its pin stays and the surface table names it. On a 390 px phone the near
 side otherwise printed fourteen overlapping pairs, "Chang'e-6Chang'e-3" among them.
 
 And the drag guard measures **displacement from pointerdown**, not the sum of the moves. Summing
-every delta lets ordinary hand jitter exceed any sane threshold and silently kills the click —
+every delta lets ordinary hand jitter exceed any sane threshold and kills the click without a sign, a bug
 also already paid for once.
 
 ##### Engineering readouts
@@ -4279,8 +4279,8 @@ anchor, period, apsis altitudes, specific orbital energy, specific angular momen
 and one-way light time, Earth elevation from the spacecraft, the sub-Earth point, solar elevation
 and shadow state.
 
-The elements are referred to the **lunar equator of date** — Z along the IAU pole, X at its
-ascending node on the ICRF equator — and so is the fleet table. The baked sets are in ICRF, the
+The elements are referred to the **lunar equator of date** (Z along the IAU pole, X at its
+ascending node on the ICRF equator), and so is the fleet table. The baked sets are in ICRF, the
 Earth's mean equator, because that is what the rotation model takes, and the two poles are 22–25°
 apart. Quoted in ICRF on 25 September, LRO reads 104.4° where it is 83.9° to the lunar equator,
 Danuri 103.1° for 90.2°, Chandrayaan-2 96.5° for 91.2°: a polar lunar orbit looks retrograde there.
@@ -4290,44 +4290,44 @@ equator. Those elements are now stored as lunar-equatorial, and the propagated s
 out to ICRF at each instant.
 
 And for every landing site, **whether the Earth is above its horizon at all**. From a far-side
-site the Earth never rises — the elevation is permanently negative, not merely low. Chang'e-4 and
+site the Earth never rises: the elevation is negative at every instant. Chang'e-4 and
 Chang'e-6 both landed there and neither could have returned a single bit directly, which is the
 entire reason Queqiao exists. The table computes it rather than asserting it.
 
 ##### Frames, and why they agree
 
 Landing-site coordinates are published in the **mean Earth / polar axis** (ME) frame, the
-cartographic standard. The IAU/WGCCRE series implemented here approximates that same frame —
+cartographic standard. The IAU/WGCCRE series implemented here approximates that same frame:
 `pck00011.tpc` calls it "a trigonometric polynomial approximation yielding the orientation of the
-lunar Mean Earth/Polar Axis (ME) reference frame" — valid to about **150 m** (Archinal et al.
+lunar Mean Earth/Polar Axis (ME) reference frame", valid to about **150 m** (Archinal et al.
 2011). Sites and rotation therefore share a frame, which fits the 0.17 km agreement with Horizons
 above. The **principal axis** (PA) frame, the one lunar ephemerides integrate in, differs from ME
 by about 0.029°, roughly **875 m** (NAIF lunar frame kernels), and this page does not use it. An
 earlier version of this section had that backwards and called the 860 m an accepted error.
 
 One more difference from Earth worth knowing: the Moon's surface rotates beneath an orbiter at
-only about **4.6 m/s** against roughly **1.56 km/s** of orbital ground speed — 0.3 %, where a LEO
+only about **4.6 m/s** against about **1.56 km/s** of orbital ground speed (0.3 %), where a LEO
 satellite sees about 6 %. So lunar ground tracks are nearly great circles, LRO's equator crossings
 shift west by only **1.07°** (~32 km) per revolution, and global coverage takes a month rather
 than a day.
 
 #### Data provenance
 
-The embedded catalogue — `data/catalogue.txt`, a file of the page's own that it fetches when it
-opens, with `data/catalogue.meta.json` beside it recording when it was fetched and from what — is
+The embedded catalogue (`data/catalogue.txt`, a file of the page's own that it fetches when it
+opens, with `data/catalogue.meta.json` beside it recording when it was fetched and from what) is
 **2,158 satellites, 319 KB**, built from:
 
-1. **SatNOGS DB** — `https://db.satnogs.org/api/tle/?format=json`, which serves anonymously
+1. **SatNOGS DB** at `https://db.satnogs.org/api/tle/?format=json`, which serves anonymously
    (no API key). 1,437 satellites kept. KNACKSAT-2 comes from here; SatNOGS records its own
    `tle_source` for that object as **Space-Track.org**. SatNOGS DB publishes its data under
    CC BY-SA 4.0, and these element sets carry that licence; the footer credits them (see *The
    frequency is the one thing that cannot be derived*).
-2. **CelesTrak** groups (geo, resource, weather, science, military, stations) — 721 satellites,
+2. **CelesTrak** groups (geo, resource, weather, science, military, stations): 721 satellites,
    via a GitHub Actions mirror, because celestrak.org was timing out from the build machine on
-   both :80 and :443 at the time (it answers now — the block appears to have been transient or
+   both :80 and :443 at the time (it answers now; the block appears to have been transient or
    rate-limit related). The Starlink and OneWeb groups were deliberately not pulled: thousands of
    near-identical objects would swamp the picker. Seven of their spacecraft are in the catalogue
-   anyway — six STARLINK and ONEWEB-0639 — because they came in with the SatNOGS list, where each
+   anyway (six STARLINK and ONEWEB-0639), because they came in with the SatNOGS list, where each
    has a published downlink, and nothing filtered that list by constellation. Dropping them belongs
    to the next rebuild: done by hand it would change the catalogue count the regression gate
    compares. One, STARLINK-2342, is among the objects the page refuses: SGP4 reads its set, but its
@@ -4386,8 +4386,8 @@ elements, in `localStorage` under `gt.custom` (see *Your own orbits*).
 #### Taking the answer away
 
 Two formats, because they answer different questions. The **CSV** is the whole pass table at full
-precision — AOS and LOS as RFC 3339, duration, elevations, azimuths, range, range rate, Doppler,
-and the naked-eye verdict with the magnitude estimate behind it — for anything that wants to
+precision (AOS and LOS as RFC 3339, duration, elevations, azimuths, range, range rate, Doppler,
+and the naked-eye verdict with the magnitude estimate behind it), for anything that wants to
 compute with it. The **calendar** is for turning up: one `VEVENT` per pass with a 10-minute alarm,
 titled with the spacecraft, its peak elevation and where to look, so a phone says
 "KNACKSAT-2 — 68° NE" rather than nothing at all (its 18:12Z pass on 14 September, in the
@@ -4424,39 +4424,39 @@ export's chunk and a small one of its own, fetched at the first press.
 A pass cut by the window edge is flagged in both, because its AOS or LOS is where the analysis
 stopped and the files otherwise present it as a horizon crossing. The CSV's `aos_clipped` and
 `los_clipped` are `true` or `false`, appended after every column that was already there, so each
-one a reader finds by name — or by position — stays where it was; `est_magnitude` went on after
+one a reader finds by name or by position stays where it was; `est_magnitude` went on after
 them for the same reason. The calendar event carries `X-GT-CLIPPED`, is marked window-clipped in
 its summary, says in its description which end is the window's, and its alarm no longer announces
-an AOS that is really the window opening.
+the window's opening as an AOS.
 
 The CSV also says what it was computed from, which it did not. The element set is replaced as soon
 as a newer one is published and the window opens at the reader's clock, so two exports an hour apart
 differ, and neither could be reproduced or cited: the filename carried the date and nothing else.
-Eight columns now close every row — `tle_epoch_utc`, `tle_line1`, `tle_line2`, `tle_source`,
-`window_start_utc`, `window_span_h`, `mask_deg` and `site_alt_km` — with the same values on each,
+Eight columns now close every row (`tle_epoch_utc`, `tle_line1`, `tle_line2`, `tle_source`,
+`window_start_utc`, `window_span_h`, `mask_deg` and `site_alt_km`), with the same values on each,
 since a header block would break CSV readers and a value on every row survives sorting and
 filtering. `tle_source` is `embedded`, for the snapshot built into the page, with the source that
 last confirmed it current if one has, or the source a newer set was fetched from and when. When the
-last check found no current set at CelesTrak, or a newer one SGP4 cannot propagate — in practice an
-object that has come down — that is appended with its time, as the page says it under the element
+last check found no current set at CelesTrak, or a newer one SGP4 cannot propagate (in practice an
+object that has come down), that is appended with its time, as the page says it under the element
 set. The site is already in `site`, `site_lat_deg` and `site_lon_deg`.
 `verification/suites/verify-export.js` moves the observer away, applies the site from those columns and
 `site_alt_km`, hands the two lines and the window from the file back to the propagator, and gets
 the same passes: AOS, LOS and peak elevation.
 
-`spacecraft` is the spacecraft's illumination at mid-pass — `sun`, `penumbra` or `umbra` — the value
+`spacecraft` is the spacecraft's illumination at mid-pass (`sun`, `penumbra` or `umbra`), the value
 the calendar description prints as "spacecraft sun". It keeps its short name because columns are
 found by name.
 
 Parsing them back, rather than looking at them, found two bugs that look identical to correct
 output on screen:
 
-- **`iso()` formats for a reader** — a space instead of a `T`, and a `Z` already on the end.
+- **`iso()` formats for a reader**: a space instead of a `T`, and a `Z` already on the end.
   Appending another gave `...33ZZ`, which `Date.parse` answers with `NaN`. Every timestamp in both
   files was unparseable.
 - **RFC 5545 folds at 75 *octets*, not characters.** The summary carries an em dash: one JavaScript
   character, three UTF-8 bytes. Folding on `.length` let a 74-character line out of the door at 76
-  octets — and Google Calendar and Outlook reject an over-long line outright rather than wrapping
+  octets, and Google Calendar and Outlook reject an over-long line outright rather than wrapping
   it. The fold iterates by code point now, which also keeps surrogate pairs whole.
 
 `verification/suites/verify-export.js` drives the real buttons, intercepts the download, and re-parses the
@@ -4464,7 +4464,7 @@ result: a strict quoted-field CSV parser checking the column count on every row,
 checking every line's octet length, the event count, the UTC stamps and the ordering.
 
 Nothing in the catalogue contains a comma, so CSV quoting was never reached by accident. The site
-name is typed by a user though, and `Bangkok, "KMUTNB" site` is the obvious thing to type — so the
+name is typed by a user though, and `Bangkok, "KMUTNB" site` is the obvious thing to type, so the
 check sets exactly that and confirms the field round-trips with doubled quotes rather than shifting
 every column after it.
 
@@ -4535,14 +4535,14 @@ console or the planner may import). The entry the console starts with grows by 2
 #### The observer is a value now
 
 Bangkok was a constant. `lookAngles(site, rFixed)` had always taken the site as an argument, the
-propagation adapters had always passed it, and `orbit3d` had always read `GT.OBS` — so the seam
+propagation adapters had always passed it, and `orbit3d` had always read `GT.OBS`, so the seam
 existed; only the value was frozen. It is editable now, with a UTC offset, and it persists.
 
-Two things make that safe rather than merely possible:
+Two things make that safe:
 
 - **`OBS` is never held, only read.** The old page handed `earth/orbit3d.js` the object once at
   init and mutated it in place: the scene read it every frame, and assigning a new object would
-  have left the globe pinned to the old site while every number on the page moved — the worst
+  have left the globe pinned to the old site while every number on the page moved, the worst
   kind of failure, because it looks fine. The rebuilt console goes the other way and removes the
   failure by a different route. Moving the observer builds a new site object and a new engine
   around it (`setObserver`, `src/state/engine.ts`), and the globe is given a getter, so it asks
@@ -4555,7 +4555,7 @@ Two things make that safe rather than merely possible:
 
 Four ways in, because the observer used to be five numbers you had to already know:
 
-- **Search a place name.** One request to Open-Meteo's geocoder — no key, CORS open — returns the
+- **Search a place name.** One request to Open-Meteo's geocoder (no key, CORS open) returns the
   position, the *ground elevation*, and a real IANA timezone. Results carry their coordinates
   because two places share a name more often than not; searching "Chiang Mai" offers the city, the
   airport, and a village of the same name in Chiang Rai.
@@ -4596,7 +4596,7 @@ Four ways in, because the observer used to be five numbers you had to already kn
   size in the result is in whole metres under 100 m, so a square a few metres from a pole is not
   called nought wide.
 - **Use my location.** The browser's own coordinates and accuracy, with the zone the device is set
-  to — which for the device in your hand is the right answer and needs no request.
+  to, which for the device in your hand is the right answer and needs no request.
 - **Coordinates.** Folded away behind a disclosure, and kept: an arbitrary point on the Earth
   still has to be reachable, and it is the only path that works with no network at all. Its
   offset field now follows the longitude as you type (below).
@@ -4604,22 +4604,22 @@ Four ways in, because the observer used to be five numbers you had to already kn
 The last few sites come back as chips, so returning to one is a click.
 
 The timezone follows the site, and it is **not one number**. A site with a zone is asked for its
-offset *at the instant being displayed*, so summer time is right on both sides of a transition —
+offset *at the instant being displayed*, so summer time is right on both sides of a transition;
 a 7-day window of passes can straddle one. Each pass time is converted at the offset in force at
 that pass, and the label beside it now says the same: it used to follow the clock, so after the
 change London printed 03:14:51Z as "03:14:51 UTC+1". A site typed in as bare coordinates has no discoverable
-zone, so the offset field follows the longitude being typed — the nearest hour of solar time —
+zone, so the offset field follows the longitude being typed (the nearest hour of solar time)
 until someone types in the field itself, and an offset typed there is taken as typed. It used to
 keep the previous site's offset, and Apply passed that on: London entered by hand came out in
 UTC+7, Bangkok's, under a note calling it solar time, and every local time was seven hours out.
-The note now says which of the three is on screen — a zone, a solar-time estimate, or an offset as
+The note now says which of the three is on screen: a zone, a solar-time estimate, or an offset as
 entered. The estimate is worth replacing: China keeps one zone across sixty degrees of longitude,
 so Kashgar came out three hours adrift, and India and Nepal are on half and quarter hours.
 
 The window-start field is in the observer's time too, with its offset printed beside it. It was
 in the browser's own zone, said only in its aria-label, while every other local time on the page
 is the observer's: with the browser in London and the site in Bangkok it read 08:00 for a window
-opening at 07:00Z, and typing 14:00 opened the window at 13:00Z — 14:00 nowhere the page shows.
+opening at 07:00Z, and typing 14:00 opened the window at 13:00Z, which is 14:00 nowhere the page shows.
 
 A note under the form also says which regime the page is in: the assignment's site, where the
 README's figures need the assignment snapshot to reproduce, or moved, in which case they no
@@ -4635,8 +4635,8 @@ KNACKSAT-2's 51.6° orbit never reaches that latitude, so a site there cannot se
 Every pass figure in this README is **radio** visibility: geometry above a 5° mask, day or night.
 The page used to say so in a disclaimer. It computes the difference now.
 
-Seeing a pass needs two more conditions that pull against each other — the spacecraft lit while the
-observer is not — and a third that the first version left out: it has to be bright enough. The
+Seeing a pass needs two more conditions that pull against each other (the spacecraft lit while the
+observer is not) and a third that the first version left out: it has to be bright enough. The
 first two are why satellites are watched in the hour after dusk and before dawn, and why most radio
 passes are not watchable at all. KNACKSAT-2's two highest passes in the regression baseline's
 72-hour window from 2026-09-13 00:00 UTC are both radio-only, for opposite reasons: the 68.1° pass
@@ -4649,7 +4649,7 @@ The first version stopped at geometry, and said "naked eye: yes" whenever part o
 against a dark sky. At LEO that is most of the answer. Further out it is none of it: an object
 fades by 5·log₁₀(range) magnitudes, ten between 1,000 km and 100,000 km, and the page was calling
 CLUSTER II-FM8 at 124,000 km, INTELSAT 36 at 37,000 km and MERIDIAN 10 at 12,000 km visible to the
-eye — and writing "— visible" into their calendar events.
+eye, and writing "— visible" into their calendar events.
 
 The verdict now rests on an estimated magnitude, in the usual convention. A **standard magnitude**
 is an object's brightness at 1,000 km with half its face lit (the Sun 90° away, as seen from it).
@@ -4666,7 +4666,7 @@ in the body-fixed frame, where the site is a constant vector and the Sun rotates
 else. **Yes** means fully sunlit, the Sun below −6° at the site, and magnitude +6 or brighter.
 
 **The standard magnitude is the weak term.** A TLE carries no size and the catalogue carries
-nothing else, so an object gets **5.0** — an intact satellite a few metres across — unless its
+nothing else, so an object gets **5.0** (an intact satellite a few metres across) unless its
 figure is published. Heavens-Above quotes an "intrinsic brightness" in exactly this convention, and
 the page uses it for the ISS (**−1.8**), HST (**2.2**) and the Chinese station (**0.0**). Before
 those went in, 5.0 called the ISS too faint on a low pass at 1,800 km, where it is around
@@ -4679,7 +4679,7 @@ A station is more than one catalogue entry. Each module and each visiting vehicl
 NORAD number, and while attached is published on the station's own element set: in this catalogue
 ISS (NAUKA), POISK, CREW DRAGON 12, CYGNUS NG-24 and PROGRESS-MS 34 are on the ISS's, and CSS
 (WENTIAN), CSS (MENGTIAN), SHENZHOU-23 and TIANZHOU-10 on Tianhe's. Looked up by number, all but the
-other two CSS modules got 5.0 — and ISS (NAUKA), which is what typing "ISS" and pressing Enter
+other two CSS modules got 5.0, and ISS (NAUKA), which is what typing "ISS" and pressing Enter
 loads, read **too faint** at magnitude 6.2 on the 2026-09-29 12:30Z pass that ISS (ZARYA) called
 **yes** at −0.5. The figure now goes by element set. An entry with the same epoch and the same six
 elements as a station's, each to within one unit in its last printed digit, is that station: the
@@ -4689,13 +4689,13 @@ copies are close but not byte-identical (POISK and the three vehicles carry the 
 The comparison is made on the sets as they stand and again on the embedded snapshot, where every
 set was fetched together. The second is what survives a live refresh, which replaces the set of the
 spacecraft on screen and no other: a docked Dragon refreshed to this week's set no longer matches
-the station's snapshot copy, because the two are of different days, not because it has left. The
+the station's snapshot copy, because the two are of different days, though it has not left. The
 cost is the opposite case. A vehicle that has undocked since the snapshot keeps the station's
 figure, since telling a departure from a refresh would need a current copy of the station's set as
 well, and the page fetches only the spacecraft on screen.
 
 The assumption can be wrong by several magnitudes either way, which is why it is printed beside
-every estimate — "std mag 5.0 assumed", "std mag −1.8, Heavens-Above", or for a docked entry
+every estimate: "std mag 5.0 assumed", "std mag −1.8, Heavens-Above", or for a docked entry
 "std mag −1.8, Heavens-Above · docked to ISS (ZARYA)". KNACKSAT-2 is itself a CubeSat, several
 magnitudes fainter than 5.0 and a binocular object at best, so its "yes" passes are optimistic, and
 the label is the only thing on screen that says so.
@@ -4713,18 +4713,18 @@ the cases above. Over the week from 2026-09-15, as `verification/suites/verify-o
 
 The GEO verdict does not hang on the assumption: to reach +6 from 37,000 km INTELSAT 36 would need a
 standard magnitude of −0.6, brighter than the Chinese station. MERIDIAN 10 and CLUSTER II-FM8 are
-closer calls — they would need 2.4 and 4.0. NOAA 15 is the case a range term exists for: the same
+closer calls: they would need 2.4 and 4.0. NOAA 15 is the case a range term exists for: the same
 spacecraft, yes on some passes and too faint on others.
 
 Penumbra is reported on its own. A satellite in it is dimmed by an amount this does not model, so a
 penumbral sample never counts towards yes, and its undimmed estimate is only a ceiling. That makes
-four verdicts — **yes**, **penumbra only** (bright enough only while partly shadowed), **too faint**
-and **radio only** — the same words on screen, in the CSV's `naked_eye` column and in the calendar
+four verdicts: **yes**, **penumbra only** (bright enough only while partly shadowed), **too faint**
+and **radio only**, the same words on screen, in the CSV's `naked_eye` column and in the calendar
 description. The estimate travels with them: a Brightness row on screen, an `est_magnitude` column,
 and a calendar summary that ends "— naked eye (est. mag 3.1)" on yes passes and on no others.
 
-+6 is the eye's limit under a genuinely dark sky. From a city, or in the civil twilight that the −6°
-cut admits, the practical limit is two or three magnitudes brighter — so yes is the best case, and
++6 is the eye's limit under a dark rural sky. From a city, or in the civil twilight that the −6°
+cut admits, the practical limit is two or three magnitudes brighter, so yes is the best case, and
 the number is printed for a reader to hold against their own sky.
 
 The row below the estimate gives the Sun's elevation and the spacecraft's illumination at mid-pass,
@@ -4738,12 +4738,12 @@ so Earth's shadow tapers and is wrapped in a penumbra that widens with distance.
 usual shortcut, and it is wrong in the direction that matters: it reports full shadow where there is
 only partial shading.
 
-Measured rather than asserted — walking down the anti-sun axis, the umbra closes at **1.3916×10⁶ km**,
+Measured rather than asserted: walking down the anti-sun axis, the umbra closes at **1.3916×10⁶ km**,
 matching `Re·d/(Rs−Re)` to within 0.000 %. A cylinder never closes at all. At 40,000 km behind the
 Earth the umbra radius is 6194.8 km and the penumbra 6564.9 km, bracketing Earth's own 6378.1 km.
 
 Umbra and penumbra are reported separately rather than collapsed. At LEO the penumbra crossing lasts
-seconds — **0.25 %** of KNACKSAT-2's orbit — but it is a real state, and a satellite in it is dimmed
+seconds (**0.25 %** of KNACKSAT-2's orbit), but it is a real state, and a satellite in it is dimmed
 rather than dark.
 
 The same code has to produce both extremes, which is the check worth having: a 51.6° LEO orbit is
@@ -4754,8 +4754,8 @@ sunlit **60.5 %** of the day, a sun-synchronous METOP-B **71.4 %**.
 Solar elevation comes from `asin` of the cosine of the zenith angle. With the site *at* the
 sub-solar point that expression is sin² + cos², which rounds to 1.0000000000000002 and takes `asin`
 straight to **NaN**. Not a corner case: the sub-solar point crosses Bangkok's latitude twice a year.
-It is clamped, and the check that caught it — the Sun must be exactly overhead at its own sub-point
-— is kept.
+It is clamped, and the check that caught it (the Sun must be exactly overhead at its own sub-point)
+is kept.
 
 What survives is 8.54×10⁻⁷ degrees, and that is the formulation, not the code: `asin` has a diverging
 derivative at ±1, which is precisely where that test sits, so a double's 2×10⁻¹⁶ becomes √(4×10⁻¹⁶)
@@ -4835,12 +4835,12 @@ the closing speed is a projection onto the line of sight and nothing more.
 
 The trap is that the spacecraft's velocity in that frame is *not* the propagated velocity with its
 axes turned. Turning the axes leaves the frame's own rotation unaccounted for, and the transport
-term −ω × r is what actually carries the observer — **0.452 km/s at Bangkok**, which is 0.65 kHz
+term −ω × r is what carries the observer: **0.452 km/s at Bangkok**, which is 0.65 kHz
 at 435 MHz. Small beside a spacecraft's 7.7 km/s, and far too large to drop from a figure quoted in
 kHz. `omega` and `siteFixed` live on the body, so this stays a property of the central body rather
 than another Earth assumption.
 
-Checked against a numerical derivative of the range, which shares only the propagator — no frames,
+Checked against a numerical derivative of the range, which shares only the propagator: no frames,
 no ω, no transport term. Worst disagreement **3.1 cm/s** over 401 samples; dropping the transport
 term breaks it by **0.439 km/s**, 14,000× larger, so the check demonstrably has teeth.
 
@@ -4848,7 +4848,7 @@ term breaks it by **0.439 km/s**, 14,000× larger, so the check demonstrably has
 
 The agreement cannot be improved by shrinking the step, and finding out why was the useful part.
 The first threshold failed at 2.2e-4 km/s, which looked like a formula error. It was not: moving to
-a 4th-order stencil made the agreement *worse*, and shrinking `h` made it worse still — 6e-4 km/s at
+a 4th-order stencil made the agreement *worse*, and shrinking `h` made it worse still: 6e-4 km/s at
 h = 0.0625 s, flipping sign as it went. That is quantisation, not truncation.
 
 `satellite.js` carries time as a **Julian date**, about 2.46×10⁶ for these epochs, where a double's
@@ -4867,14 +4867,14 @@ than leaving a tolerance that looks arbitrary.
 ##### The frequency is the one thing that cannot be derived
 
 `data/transmitters.json` (on the old page, `earth/transmitters.js`) is baked from **SatNOGS DB**'s
-transmitter endpoint — the same anonymous source that supplies most of the embedded catalogue, so
+transmitter endpoint, the same anonymous source that supplies most of the embedded catalogue, so
 this adds a field to a source already trusted rather than a new dependency. One request, not
 2,158: the whole table is 3.9 MB unpaginated in about seven seconds, and asking per object would
 be 2,158 requests for the same bytes. The table is a chunk of its own, asked for as soon as the
 first answer has been computed, so the entry the page cannot start without does not carry it.
 
 Kept: **active** transmitters only, with a published downlink, deduplicated on frequency and mode,
-at most four per object, and only for objects actually in the catalogue.
+at most four per object, and only for objects in the catalogue.
 
 SatNOGS DB is a Libre Space Foundation project, and its data is published under the Creative
 Commons Attribution-ShareAlike 4.0 licence ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
@@ -4897,7 +4897,7 @@ it, not the project's own code, which is MIT (see *Licences*, near the top).
 
 The other 43.8 % have **no published downlink**, which is the normal case for the government and
 commercial half of the catalogue. The panel says so instead of offering a plausible default to tune
-to, and the box stays editable either way — a station knows its own bird better than a database does.
+to, and the box stays editable either way, since a station knows its own bird better than a database does.
 
 KNACKSAT-2 comes back with 145.825 MHz FSK 9k6 (IARU coordinated, digipeater) and 400.630 MHz for
 telemetry. Over its 68.1° pass at 18:12Z on 14 September, in the regression baseline's 72-hour
@@ -4954,8 +4954,8 @@ node verification/tools/fetch-aliases.js --from <file>      # re-bake from a kep
 
 The rows above give the shift at three instants. Under the downlink box a line of its own
 (`#doplive`) gives it at one instant, as the frequency to tune to: the downlink chosen in the box
-as a receiver on the ground hears it, to the hertz, and how far that is from the published figure
-— *Receive 145.827 627 MHz +2.627 kHz*. Type the frequency a spacecraft listens on into the
+as a receiver on the ground hears it, to the hertz, and how far that is from the published figure:
+*Receive 145.827 627 MHz +2.627 kHz*. Type the frequency a spacecraft listens on into the
 **Uplink** box beside it and a second figure says what to send on: *Transmit 145.897 372 MHz
 −2.628 kHz*.
 
@@ -4974,8 +4974,8 @@ out too.
 "Now" has to mean now. The line says **Tune now**, and is worked out for the wall clock, only
 while the page's clock is running at real time within 5 s of it: the countdown's test, with
 running added, because a paused clock stays within 5 s for five more seconds and a paused page is
-not repainted. At any other instant — scrubbed, paused, sped up, or left behind while the tab was
-hidden and the browser stopped the frame loop — it is worked out for the clock's instant and says
+not repainted. At any other instant (scrubbed, paused, sped up, or left behind while the tab was
+hidden and the browser stopped the frame loop) it is worked out for the clock's instant and says
 which, *Tune at sim time 10-14 19:57:53Z*, beside a **Go live** button that runs the clock at
 real time from now, as the AR view does (a window that does not hold now is opened at it). The
 button goes once the line is live; a press that had the focus leaves it on the caption, which now
@@ -5008,15 +5008,15 @@ A TLE is a snapshot, and the embedded catalogue is a snapshot of snapshots. At 3
 week-old set is quoting fiction. So the page does not rely on what is baked into it.
 
 **On load, on every change of spacecraft, and every three hours the page stays open, it fetches
-the current element set for that one object** — not the whole catalogue. A few hundred bytes, for
-the object actually being analysed:
+the current element set for that one object**, not the whole catalogue. A few hundred bytes, for
+the object being analysed:
 
 1. The page's own cache API, `/api/tle/<id>`, if one answers as itself (below). It asks
    Space-Track for the object's OMM first when it has an account, then the sources below.
-2. `celestrak.org/NORAD/elements/gp.php?CATNR=<id>&FORMAT=json` — the same set as an OMM
+2. `celestrak.org/NORAD/elements/gp.php?CATNR=<id>&FORMAT=json`: the same set as an OMM
    (see **OMM first, and Space-Track**).
-3. `celestrak.org/NORAD/elements/gp.php?CATNR=<id>&FORMAT=tle` — the two lines, ~170 bytes.
-4. `tle.ivanstanojevic.me/api/tle/<id>` — fallback, JSON.
+3. `celestrak.org/NORAD/elements/gp.php?CATNR=<id>&FORMAT=tle`: the two lines, ~170 bytes.
+4. `tle.ivanstanojevic.me/api/tle/<id>`: fallback, JSON.
 5. The embedded snapshot, if none of them answers.
 
 Both live sources send `Access-Control-Allow-Origin: *`, which is the only reason a static page with
@@ -5024,9 +5024,9 @@ no backend can do this at all, and the way every visit goes where there is no ca
 emits the header only when the request carries an `Origin`, so a bare `curl` appears to show no CORS
 support; a browser sees it.)
 
-The first of those is new with the rebuild, and optional. `server/` is a small Elysia app —
-`GET /api/health`, `/api/tle/:norad` and `/api/history/:norad`, with the types the two ends share
-in `shared/` — that does what the page would otherwise do for itself: ask CelesTrak, then the
+The first of those is new with the rebuild, and optional. `server/` is a small Elysia app
+(`GET /api/health`, `/api/tle/:norad` and `/api/history/:norad`, with the types the two ends share
+in `shared/`) that does what the page would otherwise do for itself: ask CelesTrak, then the
 mirror, and judge what comes back with the same functions the page uses (`shared/tle.ts`). It
 keeps the answer, so that N visitors cost CelesTrak one request, not N, and it computes nothing:
 every number on the page is still made in the browser. An element set is served from memory for
@@ -5068,30 +5068,30 @@ for an orbit you designed.
 Five details that matter more than the fetch itself:
 
 - **It only ever moves forward.** A mirror can legitimately serve an element set *older* than the
-  embedded one. Epochs are compared and an older set is refused — replacing a newer TLE with an
-  older one in the name of freshness would be exactly backwards.
+  embedded one. Epochs are compared and an older set is refused, since replacing a newer TLE with an
+  older one in the name of freshness would be backwards.
 - **It validates before believing.** A source that is up but has no such object answers **200**
   with an HTML error page. Line lengths and the NORAD ID on line 1 are checked against the
   requested object before anything is swapped in.
 - **It says which set is on screen.** "Updated live from CelesTrak", "Confirmed current against…",
-  or "No live source reachable — showing the embedded snapshot." Failing silently and letting the
+  or "No live source reachable, so the page shows the embedded snapshot." Failing without a word and letting the
   page imply the numbers are fresh is the one outcome worth engineering against.
 - **The clock stays where you put it.** The window and span are unchanged, so a swap re-runs the
   analysis underneath the scrubber without throwing away the time you were looking at. Results are
   cached per NORAD ID in `localStorage` for three hours, so switching back and forth costs nothing.
 - **It keeps checking.** This used to be one check per object per *session*, which is right for a
-  visit and wrong for a console left running — the set on screen would age quietly past the point
+  visit and wrong for a console left running: the set on screen would age unnoticed past the point
   where its pass times were worth quoting. The check now re-arms on the same three-hour beat as the
   cache, so the retry lands exactly when the cached copy goes stale rather than being answered from
   the copy it is trying to refresh. It rides the 30 s timer the age readout already uses, so all but
   one call in 360 is a comparison rather than a request. Background tabs have their timers throttled
-  hard — Chrome drops them to roughly once a minute and may suspend them outright — so returning to
+  hard (Chrome drops them to about once a minute and may suspend them outright), so returning to
   the tab also triggers a check. And the provenance line now says *when*: "confirmed current against
   CelesTrak · checked 2.4 h ago" reads differently from the same sentence with no time on it, which
   is the point.
 
 The embedded catalogue remains the offline fallback and what the first answer is computed from, and
-the other 2,157 objects in the 3D catalogue cloud are still drawn from it — they are context, not
+the other 2,157 objects in the 3D catalogue cloud are still drawn from it; they are context, not
 analysis. To refresh that baseline, rebuild the catalogue and replace `data/catalogue.txt` (and
 `data/catalogue.meta.json`) with it, together with `verification/fixtures/catalog.txt`, its independent
 copy, which a unit test holds equal to it.
@@ -5156,7 +5156,7 @@ any other object, and any number looked up that the catalogue does not hold, joi
 *Added this visit*, above the catalogue, and the count says "+ N added". Either way it is on screen
 at once, and the live check (above) treats it as it treats any set: a pasted set is checked
 against the sources in three hours, and the provenance line says until then "Pasted here as a
-TLE — not from any source". A link to a number the catalogue does not hold (`?sat=148493`) looks
+TLE, not from any source". A link to a number the catalogue does not hold (`?sat=148493`) looks
 it up the same way when the page opens. Nothing pasted is saved: a reload is the catalogue again.
 A paste is read in the browser (`src/lib/catalogue/addset.ts`), and is refused, with the reason,
 when it is not one of the three; the exports say "pasted by the reader" of a set that came this
@@ -5169,14 +5169,14 @@ object in one of two ways, and the page used to handle neither.
 
 - **SGP4 refuses it.** Once the drag terms put the orbit inside the Earth, SGP4 returns error 6
   ("decayed") for every instant and there is nothing to analyse. By late September 2026 that is
-  fourteen catalogue entries — COSMOS 2558, ODIN and DUCHIFAT 1 among them, all three recorded as
-  re-entered in the CelesTrak SATCAT — plus STARLINK-2342, whose set SGP4 reads cleanly but refuses
+  fourteen catalogue entries (COSMOS 2558, ODIN and DUCHIFAT 1 among them, all three recorded as
+  re-entered in the CelesTrak SATCAT), plus STARLINK-2342, whose set SGP4 reads cleanly but refuses
   with error 1 from 11 August, two days after its epoch, once its drag terms have taken the mean
   eccentricity below SGP4's floor. Picking one threw after the picker had already moved: the
   masthead, passes and globe stayed on the previous spacecraft under a picker naming the new one,
   and every later change of span or window threw again. The new analysis is now computed before
   anything on screen is touched. If it cannot be, the picker, window and span go back to what is
-  still on screen, and a note under the picker gives SGP4's reason — "ODIN not loaded: SGP4 cannot
+  still on screen, and a note under the picker gives SGP4's reason: "ODIN not loaded: SGP4 cannot
   propagate it anywhere in this window (error 6: decayed)". A window SGP4 cannot fill is refused the
   same way, playback that runs into one stops at its edge, and a default spacecraft that has itself
   come down falls back to the next in the preference list rather than opening a blank page. To make
@@ -5184,7 +5184,7 @@ object in one of two ways, and the page used to handle neither.
   used to flatten it to `null`; the success path, and the `r` and `v` it hands through, are
   untouched.
 - **SGP4 propagates it anyway.** Short of that point it goes on producing positions at 40 km,
-  then at 20, and the page quoted passes, naked-eye verdicts and Doppler for them — ICEYE-X34,
+  then at 20, and the page quoted passes, naked-eye verdicts and Doppler for them. ICEYE-X34,
   re-entered 14 September, showed a mean altitude of 42.7 km. The analysis now records how low the
   propagation goes, over the window's own samples and the densely-sampled first revolution from
   its start, and whether SGP4 raised error 6 on the way. Below the ~120 km entry interface, or at
@@ -5245,27 +5245,27 @@ run apart from the page, then again with the clock put at KNACKSAT-2's epoch; `a
 The live refresh has three answers of its own that are not a fresher set:
 
 - **A newer set SGP4 cannot propagate is refused.** A source can serve a later set for an object
-  that has since come down — the TLE API does for ICEYE-X34. Adopting it threw out of the reload
+  that has since come down, as the TLE API does for ICEYE-X34. Adopting it threw out of the reload
   with the entry already rewritten. The page now tries it, keeps the set that works if it fails,
   and says what the newer one showed.
 - **CelesTrak's "No GP data found" is a withdrawal, not an outage.** CelesTrak answers for an
   object it no longer carries with a 404 and that text, and for something in this catalogue that
   nearly always means re-entry. It was treated as a failure and the mirror asked next, which,
   still serving the last set it had seen, turned CLUSTER II-FM8 (re-entered 1 September) into
-  "Confirmed current". The page now says "CelesTrak has no current elements for this object — it
+  "Confirmed current". The page now says "CelesTrak has no current elements for this object; it
   may have re-entered", and does not ask the mirror.
 - **The provenance line belongs to the spacecraft on screen.** It was one page-wide value that a
   change of spacecraft never reset, so it described whichever object had been checked last:
   GOES 18's embedded set read "Updated live from CelesTrak" because KNACKSAT-2's had been, and
   KNACKSAT-2's live set, revisited, read "No live source reachable" because GOES 18's check had
   failed. The result of each object's last check is now kept under its own NORAD number, and the
-  line is read for the object actually displayed.
+  line is read for the object on screen.
 
 These objects stay in the embedded catalogue for now. Dropping them belongs to the next rebuild;
 doing it by hand would change the catalogue count the regression gate compares.
 `verification/suites/verify-catalogue.js` drives both SGP4 cases through the picker, the window and span
-buttons, the transport and the export buttons, in a fixed window — which objects are decayed
-depends on when you ask — and phases 6 to 8 of `verify-refresh.js` cover the three refresh answers.
+buttons, the transport and the export buttons, in a fixed window (which objects are decayed
+depends on when you ask), and phases 6 to 8 of `verify-refresh.js` cover the three refresh answers.
 On the rebuilt page it also types `iss zarya`, `ao91`, `007530` and `landsat 9` into the picker and
 reads what it lists, and presses Enter on `oscar 7530`, which picks OSCAR 7 rather than opening the
 planner. It types the other names, on a page of its own: the table not asked for at boot or when
@@ -5443,7 +5443,7 @@ npm run visitor      # the page with no test flag, as a visitor gets it: how the
 npm run axe          # axe-core at five viewports in both colour schemes, in the states that change
                      # what is on screen; --strict fails on anything not listed with its reason
 npm run golden       # the report's words against the old page's, word for word (white space is
-                     # collapsed; the intentional differences are listed in golden-diffs.json): the
+                     # collapsed; intended differences are in golden-diffs.json and golden-rewrites.json): the
                      # 38 spacecraft of the baseline, two spans, three observers (minutes;
                      # golden-lite, in test:fast, is five spacecraft from one observer)
 npm run ab3d         # the 3D scene against the old page's in 16 states: the scene graph and the

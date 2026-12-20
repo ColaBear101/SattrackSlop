@@ -78,7 +78,7 @@ export function drawLife(cv: HTMLCanvasElement, st: LifeChartState | null, c: Li
     g.save(); g.strokeStyle = obs; g.setLineDash([4, 3]); g.lineWidth = 1.4;
     g.beginPath(); g.moveTo(L, Y(120)); g.lineTo(Wc - R, Y(120)); g.stroke(); g.restore();
     g.fillStyle = obs; g.textAlign = 'left'; g.textBaseline = 'bottom';
-    g.fillText('120 km — re-entry', L + 5, Y(120) - 3);
+    g.fillText('120 km: re-entry', L + 5, Y(120) - 3);
   }
   /* The band between the two models. It is how far they disagree, and it is labelled so: it was "estimator spread", which
      reads as an uncertainty band, and at a 180-day range the backtest put the truth about two months past the headline -

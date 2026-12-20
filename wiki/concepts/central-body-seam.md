@@ -4,7 +4,7 @@ title: "Central-body seam (body vs. propagator)"
 tags: [architecture, orbital-mechanics, moon]
 sources: [readme-ar-and-architecture]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-19
 ---
 
 # Central-body seam (body vs. propagator)
@@ -26,7 +26,7 @@ The Earth console runs the Earth halves as `src/lib/core/body.ts` and `src/lib/c
 
 The README calls the split "forced by a hard fact rather than chosen for tidiness": SGP4 is defined only for Earth satellites described by TLEs, and there is no lunar analogue (README.md#L1948-L1949). The evidence it gives is [[celestrak]]'s own catalogue record for LRO (README.md#L1949-L1954): its period, inclination, apogee and perigee fields are blank; its `DATA_STATUS_CODE` is `NEA` (*No Elements Available*); its `ORBIT_CENTER` is `MO`, the Moon; and a request for its elements returns `No GP data found` (README.md#L1956-L1958). The README quotes CelesTrak's documentation that the SGP4 assumptions are completely invalid for other celestial bodies, and notes that the theory hard-wires Earth's μ, Earth's J2/J3/J4 and an Earth-fixed frame, while a [[tle-two-line-element-set]] has no field to say what it orbits (README.md#L1958-L1960).
 
-Hence the propagation half "was never going to port", and the interface had to sit above it (README.md#L1962-L1963).
+Hence the propagation half "could not port", and the interface had to sit above it (README.md#L1962-L1963).
 
 ## By-products of the refactor
 

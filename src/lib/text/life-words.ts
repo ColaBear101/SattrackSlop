@@ -30,22 +30,22 @@ export function makeLifeWords({ Lifetime, iso, ymd }) {
     'August','September','October','November','December'];
   function lifeAccuracy(days, date){
     const caveat = ' Every object in that check re-entered within the same fortnight, ' +
-      'so they all met the same solar weather — the spread understates how wrong ' +
+      'so they all met the same solar weather, and the spread understates how wrong ' +
       'this can be in a different phase of the cycle.';
     const moved = d => { const m = new Date(date.getTime() + d*86400000);
       return LIFE_MONTHS[m.getUTCMonth()] + ' ' + m.getUTCFullYear(); };
     if(days <= 130)
-      return 'Backtested against objects that really re-entered, a forecast at this range ' +
+      return 'Backtested against objects that re-entered, a forecast at this range ' +
         'ran <b>within about three weeks</b> of the truth (median −20 to +12 d).' + caveat;
     if(days <= 220)
-      return 'Backtested against objects that really re-entered, a forecast at this range ran ' +
+      return 'Backtested against objects that re-entered, a forecast at this range ran ' +
         '<b>about two months early</b> (median −63 d at a 180-day horizon). The real date is ' +
         'more likely after this one than before it: moved by that median, the one measured at the ' +
         'nearest horizon the backtest has, it falls in <b>' + moved(63) + '</b>.' + caveat;
     if(days <= 330)
       return 'Backtested at this range the method ran <b>about five months early</b> ' +
         '(median −144 d at a 270-day horizon), so read this as a lower bound rather than ' +
-        'a date — moved by that median, measured at the nearest horizon the backtest has, <b>' +
+        'a date. Moved by that median, measured at the nearest horizon the backtest has, it falls in <b>' +
         moved(144) + '</b>.' + caveat;
     return 'Beyond a year this is <b>not a forecast</b>. The backtest at a 365-day horizon ' +
       'scattered by half a year either way, because it depends on solar activity that ' +
@@ -91,8 +91,8 @@ export function makeLifeWords({ Lifetime, iso, ymd }) {
         ', and none has a mean altitude between ' + Lifetime.SMA_MIN + ' km and ' +
         Lifetime.SMA_MAX.toLocaleString('en-US') + ' km, the range this estimate reads. The history ' +
         'arrived; there is nothing in it to fit.', false];
-    return ['Not received', 'CelesTrak could not be reached for ' + id + ' — offline, blocked, or ' +
-      'refusing the request. Nothing arrived to extrapolate from.', true];
+    return ['Not received', 'CelesTrak could not be reached for ' + id + ' (offline, blocked, or ' +
+      'refusing the request). Nothing arrived to extrapolate from.', true];
   }
 
   function paintLife(r, P, now){
@@ -138,7 +138,7 @@ export function makeLifeWords({ Lifetime, iso, ymd }) {
       const pg = r.hp < 0 ? 'perigee below the surface' : 'perigee ' + km(r.hp) + ' km';
       const far = r.ha >= Lifetime.HA_DRAG;
       const moon = 'the Moon and the Sun pull on an orbit that reaches this far, and walk its ' +
-        'perigee up or down by more the farther out it goes — on the highest orbits by hundreds of ' +
+        'perigee up or down by more the farther out it goes, on the highest orbits by hundreds of ' +
         'kilometres in months, which is how a dead one usually comes down.';
       if(r.hp <= Lifetime.FLOOR){
         lifeSet('Re-entering', pg + ' · e ' + e,
@@ -190,7 +190,7 @@ export function makeLifeWords({ Lifetime, iso, ymd }) {
       lifeSet('Beyond a century', '',
         'Decaying at <b>' + Math.abs(r.rate).toFixed(3) + ' km/day</b>, but from ' +
         r.hNow.toFixed(0) + ' km that is centuries of falling. The forecast is not meaningful ' +
-        'that far out — solar activity over such a span is unknowable.', span);
+        'that far out: solar activity over such a span is unknowable.', span);
       drawLife(); return;
     }
 
@@ -230,9 +230,9 @@ export function makeLifeWords({ Lifetime, iso, ymd }) {
         : '') +
       (r.trend !== null
         ? 'The trend is <b>' + (r.g*100).toFixed(2) +
-          '%/day</b> — the atmosphere is ' + (r.g < 0 ? 'thinning' : 'thickening') +
+          '%/day</b> (the atmosphere is ' + (r.g < 0 ? 'thinning' : 'thickening') +
           (r.g < 0 ? ', halving' : ', doubling') + ' every ' + (Math.log(2)/Math.abs(r.g)).toFixed(0) +
-          ' days at that rate — ' +
+          ' days at that rate) ' +
           'and matches the observed curve to <b>' + r.rms.toFixed(1) + ' km</b> rms. '
         : r.g !== null
           ? 'A density trend was fitted to the record, but its projection does not come down ' +

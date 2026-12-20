@@ -50,7 +50,7 @@ import type { LifeChartState, LifeFields, LifeView } from './life-offer';
         its way. A memo hit needs only this module.
      7. Publish: `const { view, fields, chart } = lifeCustomPaint(L, el); this.view = view; this.fields = fields;
         this.chart = chart`. `fields` always carries all three figures, and `chart` is null for every answer that is not a
-        forecast, so draw-life.ts draws its dash. The 'none' answers still put 'none — planned orbit' in the History
+        forecast, so draw-life.ts draws its dash. The 'none' answers still put 'none (planned orbit)' in the History
         figure, as the old page did; only the two failures (steps 3 and 5) leave it '—'. */
 
 /** A point of one of the three runs: days after the epoch, and the height (the perigee's, for an eccentric orbit). */
@@ -98,14 +98,14 @@ export function lifeCustomPaint(L: AdvisorLife | null | undefined, el: CustomEle
     return lifeSet('Not forecast', '', 'This entry carries no elements to forecast from.', '');
   }
   const hp = typeof L.h0 === 'number' && isFinite(L.h0) ? Math.round(L.h0).toLocaleString('en-US') : '—';
-  const spanTxt = 'planned orbit — nothing was requested';
-  fields.hist = 'none — planned orbit';
+  const spanTxt = 'planned orbit: nothing was requested';
+  fields.hist = 'none (planned orbit)';
   if(L.model === 'none'){
     const sub = 'perigee ' + hp + ' km';
     if(L.why === 'deep')
       return lifeSet('Not forecast', sub, 'A period of 225 minutes or more. What shortens the life of an orbit this high is the Moon and the Sun pulling on its perigee, not drag, and this page models neither, so no estimate is offered.', spanTxt);
     else if(L.why === 'high-perigee')
-      return lifeSet('No drag estimate', sub, 'Perigee is <b>' + hp + ' km</b>, above the 1,000 km where the atmosphere this page knows ends, so no estimate is offered. For a compact satellite the air does not decide how long this orbit lasts; for a very light sail or balloon it still might.', spanTxt);
+      return lifeSet('No drag estimate', sub, 'Perigee is <b>' + hp + ' km</b>, above the 1,000 km where the atmosphere this page knows ends, so no estimate is offered. For a compact satellite the air does not decide how long this orbit lasts; for a sail or a balloon it still might.', spanTxt);
     else if(L.why === 'high-apogee' || L.why === 'ecc-high')
       return lifeSet('Not forecast', sub, 'This orbit reaches beyond 5,000 km or is more eccentric than 0.3: the Moon and the Sun, not drag, decide where its perigee goes, and this page models neither.', spanTxt);
     else if(L.why === 'reentry')

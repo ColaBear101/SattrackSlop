@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { compareKey, compareTipAt, drawCompare, type CmpColors, type CmpSeries } from '../../src/components/report/draw-compare';
 import { DAY_MS } from '../../src/lib/decay/compare';
+import { CMP_REENTRY } from '../../src/lib/text/life-compare';
 
 /* The comparison chart's call stream as it was before L67 touched it (CHANGES-FROM-LEGACY.md, L66; recorded from 4621100). Its
    default view (Auto, mean altitude) must keep drawing exactly this: every call made on the 2D context but measureText, in order,
@@ -25,7 +26,11 @@ function canvas(W: number) {
     font: '', lineJoin: 'miter', miterLimit: 10
   };
   const stack: St[] = [];
-  const rec = (op: string, args: unknown[]) => stream.push([[op, ...args],
+  /* CHANGES-FROM-LEGACY.md, L103 took the dash out of the 120 km line's label. The snapshot keeps the words it was recorded with,
+     so that one label is put back before it is hashed and nothing else is excused: the label is not measured, so no position moves. */
+  const was = (op: string, args: unknown[]) =>
+    (op === 'fillText' || op === 'strokeText') && args[0] === CMP_REENTRY ? ['120 km — re-entry', ...args.slice(1)] : args;
+  const rec = (op: string, args: unknown[]) => stream.push([[op, ...was(op, args)],
     [st.strokeStyle, st.fillStyle, st.globalAlpha, st.lineWidth, st.dash.slice(), st.textAlign, st.textBaseline, st.font, st.lineJoin, st.miterLimit]]);
   const ctx = new Proxy({}, {
     get(_, k: string) {

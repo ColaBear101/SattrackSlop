@@ -11,4 +11,4 @@ export const passShared = (n: number): string => 'Pass ' + n + ' shared as a cal
 export const NO_PASS = 'No pass in this window to export.';
 /** The full export's refusal, for one pass: once it is an alarm on someone's phone, the re-entry warning is no longer beside it. */
 export const passReentry = (name: string, km: number): string =>
-  'Not exported — SGP4 takes ' + name + ' below the ' + km + ' km entry interface, so this pass will not happen.';
+  'Not exported: SGP4 takes ' + name + ' below the ' + km + ' km entry interface, so this pass will not happen.';

@@ -9,11 +9,11 @@ updated: 2026-12-07
 
 # Drag as area over mass
 
-The [[orbit-planner]] asks for drag as **area over mass** (A/m, in m²/kg) rather than as SGP4's B*, on the reasoning that a student knows an area and a mass but not a B*; the drag coefficient Cd is fixed at 2.2, shown but never typed (README.md#L2461-L2462). The planner then derives the B* to write into the [[tle-two-line-element-set]] by matching SGP4's decay rate to the page's own atmosphere. The same A/m drives the planned-orbit lifetime band in [[orbital-decay-forecast]].
+The [[orbit-planner]] asks for drag as **area over mass** (A/m, in m²/kg) rather than as SGP4's B*, on the reasoning that a student knows an area and a mass but not a B*; the drag coefficient Cd is fixed at 2.2, shown but never typed (README.md#L2471-L2472). The planner then derives the B* to write into the [[tle-two-line-element-set]] by matching SGP4's decay rate to the page's own atmosphere. The same A/m drives the planned-orbit lifetime band in [[orbital-decay-forecast]].
 
 ## Presets
 
-The *What it is* field fills A/m (README.md#L2462-L2465):
+The *What it is* field fills A/m (README.md#L2472-L2475):
 
 | Preset | A/m (m²/kg) |
 |---|---|
@@ -24,19 +24,19 @@ The *What it is* field fills A/m (README.md#L2462-L2465):
 | Large satellite or station | 0.0012 (the ISS's fitted B*, worked back) |
 | Custom | typed |
 
-The default comes from the embedded catalogue: its B* values, worked back through the planner's conversion, give a median Cd·A/m of 0.0095 for near-circular satellites with perigee 500–700 km. The README notes this is a middle, not a constant (0.0078 at 300–500 km, 0.0150 at 700–1,000 km), and that all these are fitted, not measured, figures (README.md#L2465-L2469).
+The default comes from the embedded catalogue: its B* values, worked back through the planner's conversion, give a median Cd·A/m of 0.0095 for near-circular satellites with perigee 500–700 km. The README notes this is a middle, not a constant (0.0078 at 300–500 km, 0.0150 at 700–1,000 km), and that all these are fitted, not measured, figures (README.md#L2475-L2479).
 
 ## Choosing B*
 
-B* is chosen so that SGP4's decay rate at the epoch height equals the rate from the page's atmosphere table (the one the Decay section uses), orbit-averaged when e > 0 (README.md#L2471-L2473). The README stresses that **no height-independent constant** does this: B* per unit Cd·A/m is 0.0506 at 360 km, 0.0368 at 420, 0.0225 at 500 and 0.0055 at 700. The textbook constant B* = ½·Cd·(A/m)·0.15696615 (0.0785 per unit) is 1.6 times too much at 360 km, 2.1 at 420, 3.5 at 500 and 14 at 700 (README.md#L2473-L2476).
+B* is chosen so that SGP4's decay rate at the epoch height equals the rate from the page's atmosphere table (the one the Decay section uses), orbit-averaged when e > 0 (README.md#L2481-L2483). The README stresses that **no height-independent constant** does this: B* per unit Cd·A/m is 0.0506 at 360 km, 0.0368 at 420, 0.0225 at 500 and 0.0055 at 700. The textbook constant B* = ½·Cd·(A/m)·0.15696615 (0.0785 per unit) is 1.6 times too much at 360 km, 2.1 at 420, 3.5 at 500 and 14 at 700 (README.md#L2483-L2486).
 
-Against SGP4 itself (circular, 51.6°), the matched decay rate is within 0.2 % from 500 to 990 km, 0.4 % at 400 and 4.7 % at 300, with ratios of 1.21 at 250 km and 1.17 at 200 km, where SGP4 treats low perigees differently (README.md#L2476-L2479). B* is not monotone in perigee (4.18·10⁻⁴ at 150 km, 5.84·10⁻⁴ at 200 km) because SGP4 switches a height parameter at 156 km (README.md#L2479-L2480).
+Against SGP4 itself (circular, 51.6°), the matched decay rate is within 0.2 % from 500 to 990 km, 0.4 % at 400 and 4.7 % at 300, with ratios of 1.21 at 250 km and 1.17 at 200 km, where SGP4 treats low perigees differently (README.md#L2486-L2489). B* is not monotone in perigee (4.18·10⁻⁴ at 150 km, 5.84·10⁻⁴ at 200 km) because SGP4 switches a height parameter at 156 km (README.md#L2489-L2490).
 
-**Limits.** Below a 120 km perigee B* is held at its 120 km value; that orbit is flagged as a *Below the re-entry line* Problem but Add stays enabled. Above 120 km a B* over 0.1 is refused (*Too much drag for SGP4 at this height*), and the error offers the largest A/m that passes: 0.61 m²/kg at 120 km, 0.74 at 200, 1.1 at 400, 2.0 at 500, 4.1 at 600, 8.2 at 700 (README.md#L2480-L2484).
+**Limits.** Below a 120 km perigee B* is held at its 120 km value; that orbit is flagged as a *Below the re-entry line* Problem but Add stays enabled. Above 120 km a B* over 0.1 is refused (*Too much drag for SGP4 at this height*), and the error offers the largest A/m that passes: 0.61 m²/kg at 120 km, 0.74 at 200, 1.1 at 400, 2.0 at 500, 4.1 at 600, 8.2 at 700 (README.md#L2490-L2494).
 
 ## SGP4 against the physical model
 
-The Professor and the Decay section use one lifetime model (the page's atmosphere); the globe uses SGP4 with the matched B*. They agree on the rate at the epoch and then diverge (README.md#L2486-L2488). Circular orbits, A/m 0.010, 51.6°, days to 120 km (README.md#L2488-L2498):
+The Professor and the Decay section use one lifetime model (the page's atmosphere); the globe uses SGP4 with the matched B*. They agree on the rate at the epoch and then diverge (README.md#L2496-L2498). Circular orbits, A/m 0.010, 51.6°, days to 120 km (README.md#L2498-L2508):
 
 | Height | Model ×3 / ×1 / ×⅓ | SGP4 reaches 120 km | SGP4 ÷ model ×1 |
 |---|---|---|---|
@@ -47,9 +47,9 @@ The Professor and the Decay section use one lifetime model (the page's atmospher
 | 650 km | 3,089 / 9,268 / 27,805 | day 25,010 | 2.70 |
 | 700 km | 6,385 / 19,156 / past the cap | after day 40,000 | above 2.08 |
 
-SGP4 comes down 1.6 to 2.7 times later than the model's middle case but inside its range, though close to the top at 600 and 650 km (0.88 and 0.90 of the ×⅓ figure) (README.md#L2500-L2502). The README notes this end-to-end comparison would catch the textbook B* but not a B* twice too big; the epoch-rate comparison is the sharp test (README.md#L2502-L2505).
+SGP4 comes down 1.6 to 2.7 times later than the model's middle case but inside its range, though close to the top at 600 and 650 km (0.88 and 0.90 of the ×⅓ figure) (README.md#L2510-L2512). The README notes this end-to-end comparison would catch the textbook B* but not a B* twice too big; the epoch-rate comparison is the sharp test (README.md#L2512-L2515).
 
-For **eccentric** orbits (A/m 0.020, 51.6°, argument of perigee 0) the ratio is not one-sided: it ranges from 2.76 at 700 × 750 km to 0.27 at 300 × 5,000 km, the latter outside the band (README.md#L2507-L2520). `verify-planner.js` asserts the last six rows of that table lie between 0.25 and 3; the first row is in no suite (README.md#L2521-L2522). For such orbits the Decay section calls the comparison a rough cross-check only (README.md#L2522-L2523).
+For **eccentric** orbits (A/m 0.020, 51.6°, argument of perigee 0) the ratio is not one-sided: it ranges from 2.76 at 700 × 750 km to 0.27 at 300 × 5,000 km, the latter outside the band (README.md#L2517-L2530). `verify-planner.js` asserts the last six rows of that table lie between 0.25 and 3; the first row is in no suite (README.md#L2531-L2532). For such orbits the Decay section calls the comparison a rough cross-check only (README.md#L2532-L2533).
 
 ## Related
 

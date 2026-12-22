@@ -112,9 +112,15 @@ const chk = (name, ok, detail) => {
     };
 
     const out = { name: D.entry.name, samples: [], passes: [] };
-    const t0 = D.start.getTime(), span = D.hours*3600000;
+    /* The day after the element set's epoch, not the window on screen, which opens at today. SGP4's velocity is not the exact
+       derivative of its position: the two part as the set ages (KNACKSAT-2's by 3e-5 km/s at 2 days, 1.2e-4 at 86, 1.6e-4 at 102
+       and 3.9e-4 at 142, the same at h = 4 and at h = 8, so neither the stencil's error nor the quantisation's). Over today's
+       window the check measured the age of the embedded set and failed by the calendar from 2026-12-07; here it measures the
+       formula. Read from the set's own line 1 (columns 19-32), so that it runs on either page. */
+    const l1 = D.entry.l1, yy = +l1.slice(18, 20);
+    const t0 = Date.UTC(yy < 57 ? 2000 + yy : 1900 + yy, 0, 1) + (parseFloat(l1.slice(20, 32)) - 1)*86400000, span = 24*3600000;
 
-    // across the whole window, not only during passes
+    // across the whole day, not only during passes
     let worst = 0, worstAt = null, n = 0, sumAbs = 0, maxRR = 0;
     for (let k = 0; k <= 400; k++) {
       const ms = t0 + Math.round(span*k/400);
@@ -166,7 +172,7 @@ const chk = (name, ok, detail) => {
   });
 
   console.log('\nspacecraft: ' + res.name + '\n');
-  console.log('  analytic vs numerical derivative, ' + res.sweep.n + ' samples over the window');
+  console.log('  analytic vs numerical derivative, ' + res.sweep.n + ' samples over the day after the element set\'s epoch');
   console.log('    worst |difference| : ' + res.sweep.worst.toExponential(3) + ' km/s   at ' + res.sweep.worstAt);
   console.log('    mean  |difference| : ' + res.sweep.mean.toExponential(3) + ' km/s');
   console.log('    peak  |range rate| : ' + res.sweep.maxRR.toFixed(4) + ' km/s\n');
@@ -176,7 +182,8 @@ const chk = (name, ok, detail) => {
      stencil weighs its samples 1, 8, 8, 1 over 12h, so its worst case is
      18/12 * eps / h = 1.5 * 3.08e-4 / 4 = 1.16e-4 km/s. The limit was 1e-4, under
      that bound, and a window that happened to hit it (1.00e-4 and 1.05e-4 on
-     2026-11-24) failed by the clock, not the code. */
+     2026-11-24) failed by the clock, not the code. The set was 73 days old by
+     then, which was most of it: the sweep is over the day after the epoch now. */
   chk('the analytic range rate matches a numerical derivative of the range',
       res.sweep.worst < 1.2e-4, 'worst = ' + res.sweep.worst.toExponential(2) + ' km/s');
   /* The two methods share only the propagator, so agreement at this level says
@@ -796,8 +803,8 @@ const chk = (name, ok, detail) => {
     const bar = () => p3.evaluate(() => ({ name: window.__gt.D.entry.name, opts: [...document.querySelectorAll('#dopsel option')].map(o => o.textContent.replace(/\s+/g, ' ').trim()),
       freq: document.getElementById('dopfreq').value, none: (document.querySelector('#dopbar .none') || {}).textContent || null }));
     const lostTx = await bar(), refusedTx = txAsked;
-    chk('a downlink table that does not come at boot: no list, the box says "no published downlink — enter one", the frequency box empty, no page error',
-        refusedTx >= 1 && lostTx.name === 'KNACKSAT-2' && lostTx.opts.length === 0 && lostTx.none === 'no published downlink — enter one' && lostTx.freq === '' && errs3.length === 0,
+    chk('a downlink table that does not come at boot: no list, the box says "no published downlink: enter one", the frequency box empty, no page error',
+        refusedTx >= 1 && lostTx.name === 'KNACKSAT-2' && lostTx.opts.length === 0 && lostTx.none === 'no published downlink: enter one' && lostTx.freq === '' && errs3.length === 0,
         JSON.stringify(lostTx) + '; refused ' + refusedTx + ' time(s); errors: ' + (errs3.join(' | ') || 'none'));
     txDown = false;
     await H.pickExact(p3, 'SAUDISAT 1C');

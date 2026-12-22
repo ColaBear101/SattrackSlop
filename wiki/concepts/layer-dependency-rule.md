@@ -23,7 +23,7 @@ The server side is separate: `server/` and `shared/` hold the Elysia cache API, 
 
 ## What purity buys
 
-Because `src/lib` has no DOM or globals, the same computation runs in the page, in Node-based tools and in Vitest unit tests (CLAUDE.md#L11). That is what lets the [[regression-gate]] check the bundled library on its own, and lets unit tests pin library behaviour that browser suites would otherwise have to reach through the [[test-facade]]. The ledger shows the pattern in individual features: the realistic sky's exposure is "worked out each frame by `src/lib/models/exposure.ts` (pure)" (CHANGES-FROM-LEGACY.md#L134), and the advisor's substantive invariants are stated as no DOM, no clock and no storage (CHANGES-FROM-LEGACY.md#L32).
+Because `src/lib` has no DOM or globals, the same computation runs in the page, in Node-based tools and in Vitest unit tests (CLAUDE.md#L11). That is what lets the [[regression-gate]] check the bundled library on its own, and lets unit tests pin library behaviour that browser suites would otherwise have to reach through the [[test-facade]]. The ledger shows the pattern in individual features: the realistic sky's exposure is "worked out each frame by `src/lib/models/exposure.ts` (pure)" (CHANGES-FROM-LEGACY.md#L138), and the advisor's substantive invariants are stated as no DOM, no clock and no storage (CHANGES-FROM-LEGACY.md#L32).
 
 One caveat on portability: the gate's library check runs the bundle in a blank Chromium page rather than Node, because the same bundle in Node 23.5 differed in 364 values by up to 1e-14 (CHANGES-FROM-LEGACY.md#L30). Purity makes the code runnable anywhere; it does not make results bit-identical across JavaScript engines.
 

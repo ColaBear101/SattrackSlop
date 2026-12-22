@@ -4883,8 +4883,8 @@ kHz. `omega` and `siteFixed` live on the body, so this stays a property of the c
 than another Earth assumption.
 
 Checked against a numerical derivative of the range, which shares only the propagator: no frames,
-no ω, no transport term. Worst disagreement **3.1 cm/s** over 401 samples; dropping the transport
-term breaks it by **0.439 km/s**, 14,000× larger, so the check demonstrably has teeth.
+no ω, no transport term. Worst disagreement **3.1 cm/s** over 401 samples of the day after the element set's epoch; dropping the transport
+term breaks it by **0.439 km/s**, 14,000× larger, so the check demonstrably has teeth. The day matters: SGP4's velocity is not the exact derivative of its position, and the two part as a set ages (KNACKSAT-2's by 16 cm/s at 102 days).
 
 ##### The floor that check runs into
 

@@ -4061,7 +4061,7 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
 - the orbit wanted offered about the Sun, judged on the Earth's GM, low inside the air of Venus and Titan, brought down where there is
   no air or stopping above it, and one about Mars taken from a link in a sky with no Mars.
 
-Each of the 210 is caught by a named test or suite check (the first 199 in one run of 27.4 minutes, the rest as they came). The two
+Each of the 210 is caught by a named test or suite check (all 212 put in again on 2026-12-23, in 12.5 minutes as four runs side by side). The two
 marked equivalent go through, as they must: one inverts a first guess that the check after it corrects, the other takes out a guard
 against flights round the Moon the wrong way, which the search never meets.
 

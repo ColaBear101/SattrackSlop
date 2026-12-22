@@ -31,7 +31,7 @@ export type LinkPreset = PresetId | 'known' | 'custom';
 /** the craft's mass and engine: kg, kg, s and N, and the preset they came from */
 export interface LinkCraft { preset: LinkPreset; dry: number; fuel: number; isp: number; thrust: number }
 /** the orbit wanted as wanted.ts keeps it (km above the body, radians to its own equator), and which of its transfers is chosen */
-export interface LinkWanted { body: 'earth' | 'moon'; hp: number; ha: number; i: number; raan: number; argp: number; chosen: number }
+export interface LinkWanted { body: string; hp: number; ha: number; i: number; raan: number; argp: number; chosen: number }
 
 export interface LinkPlan {
   /** the plan's start, UTC ms */
@@ -252,14 +252,15 @@ function readBodies(q: URLSearchParams): { sun: boolean; off: string[]; small: s
 }
 
 /** the orbit wanted; null when the link has none, undefined when the one it has cannot be read */
-function readWanted(s: string | null): LinkWanted | null | undefined {
+function readWanted(s: string | null, sun: boolean): LinkWanted | null | undefined {
   if (s === null) return null;
   const f = s.split(','), body = f[0], x = f.length === 7 ? readNums(f.slice(1).join(','), 6) : null;
-  if ((body !== 'earth' && body !== 'moon') || !x) return undefined;
+  /* about the Earth or the Moon; among the planets, about any body there but the Sun */
+  if (!x || (body !== 'earth' && body !== 'moon' && !(sun && ID.test(body!) && body !== 'sun'))) return undefined;
   const [hp, ha, i, raan, argp, chosen] = x as [number, number, number, number, number, number];
   /* the orbit the craft is on, shown as the orbit wanted, can dip under the surface: only its apsides' order is the page's rule */
   if (ha < hp || !Number.isInteger(chosen) || chosen < 0 || chosen > 99) return undefined;
-  return { body, hp, ha, i, raan, argp, chosen };
+  return { body: body!, hp, ha, i, raan, argp, chosen };
 }
 
 const bad = (part: LinkPart): LinkRead => ({ ok: false, why: 'bad', part });
@@ -284,7 +285,7 @@ export function readLink(hash: string, o: { horizons: readonly number[] }): Link
   if (!nodes) return bad('nodes');
   const bodies = readBodies(q);
   if (!bodies) return bad('bodies');
-  const wanted = readWanted(q.get('want'));
+  const wanted = readWanted(q.get('want'), bodies.sun);
   if (wanted === undefined) return bad('wanted');
   const focus = q.get('focus'), pair = q.get('pair');
   return {

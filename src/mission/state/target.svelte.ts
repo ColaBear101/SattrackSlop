@@ -3,13 +3,14 @@
    (src/lib/mission/transfer.ts), the flight of the chosen one about as much again. The orbit wanted is kept as the reader set it
    (heights above its body, angles to that body's own equator, src/lib/mission/wanted.ts). */
 import type { Vec3 } from '../../lib/types';
-import { BODIES, R_EARTH } from '../../lib/mission/bodies';
+import { R_EARTH } from '../../lib/mission/bodies';
 import { afterLastNode } from '../../lib/mission/nodes';
 import { missOf, type Candidate } from '../../lib/mission/transfer';
-import { dragTo, flyToward, preset as presetOf, toward, wantedOf, type Flown, type PresetId, type TargetHandle, type Toward, type Wanted } from '../../lib/mission/wanted';
+import { dragTo, flyToward, lowest, offered, preset as presetOf, toward, wantedOf, type Around, type Flown, type PresetId, type TargetHandle, type Toward, type Wanted } from '../../lib/mission/wanted';
 import type { Segment } from '../../lib/mission/patched';
 import { plan } from './plan.svelte';
 import { craft } from './craft.svelte';
+import { view } from './view.svelte';
 
 const DEG = Math.PI / 180;
 
@@ -24,6 +25,8 @@ class TargetStore {
   /** counted up when the orbit wanted is put somewhere new as a whole (shown, a preset): the view then frames it */
   framed = $state(0);
 
+  /** the bodies of the sky the plan is flown in */
+  sky = $derived.by((): Around | null => (plan.trajectory?.sky as unknown as Around | undefined) ?? null);
   /** the arc the transfers leave from: the first after the plan's last node */
   departure = $derived.by((): Segment | null => {
     const tr = plan.trajectory;
@@ -32,7 +35,8 @@ class TargetStore {
 
   result = $derived.by((): Toward | null => {
     const tr = plan.trajectory, w = this.wanted;
-    return this.on && tr && w ? toward(tr, w) : null;
+    /* a body the sky does not hold (its check mark cleared, or a link naming one there is not) has no orbit in it */
+    return this.on && tr && w && this.sky?.bodies[w.body] ? toward(tr, w) : null;
   });
   /** the transfers whose burns all fall inside the arc they leave from, cheapest first, one of each way there (the solver can reach
    *  one twice: at either crossing of the two planes, or as a closed form and as Lambert's answer; of equal ones, the one that
@@ -54,9 +58,9 @@ class TargetStore {
 
   /** the craft is on the orbit wanted already, after the plan's last node (as the solver holds its candidates) */
   arrived = $derived.by((): boolean => {
-    const g = this.departure, r = this.result;
-    if (!g || !r) return false;
-    const m = missOf(g.s0, BODIES[g.body].mu, r.target);
+    const g = this.departure, r = this.result, B = g ? this.sky?.bodies[g.body] : null;
+    if (!g || !r || !B) return false;
+    const m = missOf(g.s0, B.mu, r.target);
     return m.rp < 1 && m.ra < 1 && m.plane < 1.75e-4 && m.apse < 1.75e-4;
   });
 
@@ -66,18 +70,20 @@ class TargetStore {
     return st && r && c && w ? flyToward(st, plan.nodes, c, r, w.body, plan.options) : null;
   });
 
-  /** the body the arc after the plan's last node goes round, when the orbit wanted cannot be about it: wanted.ts's frames and presets
-   *  are the Earth's and the Moon's, and among the planets that arc can be about the Sun or another planet */
+  /** the body the arc after the plan's last node goes round, when the orbit wanted cannot be about it: the Sun, or an asteroid, whose
+   *  equator the planner does not know (wanted.ts, offered) */
   elsewhere = $derived.by((): string | null => {
-    const g = this.departure;
-    return g && !(g.body in BODIES) ? g.body : null;
+    const g = this.departure, B = g ? this.sky?.bodies[g.body] : null;
+    return g && (!B || !offered(B)) ? g.body : null;
   });
 
   /** the orbit the craft is on after the plan's last node, as a wanted orbit (where the ghost starts) */
   here(): Wanted | null {
-    const g = this.departure;
-    return g && !this.elsewhere ? wantedOf(g.s0, g.body, g.t0) : null;
+    const g = this.departure, sky = this.sky;
+    return g && sky && !this.elsewhere ? wantedOf(g.s0, g.body, g.t0, sky) : null;
   }
+  /** the view on the body the orbit wanted is put about, when that is out among the planets: from the Earth it is a dot */
+  #look(body: string): void { if (body !== 'earth' && body !== 'moon') view.focus = body; }
   /** show the orbit wanted, starting as the orbit the craft is on after the plan's last node */
   start(): void {
     const w = this.here();
@@ -85,25 +91,26 @@ class TargetStore {
     this.wanted = w;
     this.chosen = 0;
     this.on = true;
+    this.#look(w.body);
     this.framed++;
   }
   stop(): void { this.on = false; this.dragging = false; }
   set(patch: Partial<Omit<Wanted, 'body'>>): void {
     if (!this.wanted) return;
-    const w = { ...this.wanted, ...patch };
-    this.wanted = { ...w, hp: Math.max(0, w.hp), ha: Math.max(w.hp, w.ha) };
+    const w = { ...this.wanted, ...patch }, B = this.sky?.bodies[w.body];
+    this.wanted = { ...w, hp: Math.max(B ? lowest(B) : 0, w.hp), ha: Math.max(w.hp, w.ha) };
     this.chosen = 0;
   }
   drag(h: TargetHandle, q: Vec3, snap: boolean): void {
-    const w = this.wanted, g = this.departure;
-    if (!w || !g) return;
-    this.wanted = dragTo(w, h, q, g.t0, snap);
+    const w = this.wanted, g = this.departure, sky = this.sky;
+    if (!w || !g || !sky?.bodies[w.body]) return;
+    this.wanted = dragTo(w, h, q, g.t0, snap, sky);
     this.chosen = 0;
   }
   /** a preset, from the orbit the craft is on; false when it has none about that body (or no sun-synchronous orbit is so high) */
   async preset(id: PresetId): Promise<boolean> {
-    const from = this.here();
-    if (!from) return false;
+    const from = this.here(), sky = this.sky;
+    if (!from || !sky) return false;
     let sso: { h: number; i: number } | null = null;
     if (id === 'sso') {
       /* the console's planner finds the inclination with SGP4's own node rate; it is loaded only for this */
@@ -112,11 +119,12 @@ class TargetStore {
       if (iDeg === null) return false;
       sso = { h, i: iDeg * DEG };
     }
-    const w = presetOf(id, from, sso);
+    const w = presetOf(id, from, sso, sky);
     if (!w) return false;
     this.wanted = w;
     this.chosen = 0;
     this.on = true;
+    this.#look(w.body);
     this.framed++;
     return true;
   }

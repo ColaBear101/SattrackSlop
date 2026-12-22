@@ -126,6 +126,12 @@ describe('the plan in a link', () => {
     /* the orbit the craft is on, shown as the orbit wanted, under the surface */
     const sub = read(PLAIN_LINK + '&want=earth,-120.5,400,0.5,1,2,0');
     expect(sub && sub.ok && sub.plan.wanted).toEqual({ body: 'earth', hp: -120.5, ha: 400, i: 0.5, raan: 1, argp: 2, chosen: 0 });
+    /* among the planets, about a body there; the Earth's sky holds the Moon alone beside it */
+    const mars = { body: 'mars', hp: 225, ha: 225, i: 1.5, raan: 2, argp: 0, chosen: 1 };
+    const m = read(PLAIN_LINK + '&sun=1&want=mars,225,225,1.5,2,0,1');
+    expect(m && m.ok && m.plan.wanted).toEqual(mars);
+    if (!m || !m.ok) throw new Error('not read');
+    expect(read(writeLink(m.plan))).toEqual(m);
   });
 
   it('flies the same: a plan read back from its link makes the trajectory the plan made', () => {
@@ -195,7 +201,8 @@ describe('the plan in a link', () => {
       [PLAIN_LINK + '&off=Moon', 'bodies'], [PLAIN_LINK + '&small=433', 'bodies'], [PLAIN_LINK + '&sun=1&small=433%20Eros', 'bodies'],
       [PLAIN_LINK + '&want=earth,500,400,0,0,0,0', 'wanted'], [PLAIN_LINK + '&want=mars,500,500,0,0,0,0', 'wanted'],
       [PLAIN_LINK + '&want=earth,500,500,0,0,0,1.5', 'wanted'], [PLAIN_LINK + '&want=earth,500,500,0,0,0,-1', 'wanted'],
-      [PLAIN_LINK + '&want=earth,500,500,0,0,0', 'wanted']
+      [PLAIN_LINK + '&want=earth,500,500,0,0,0', 'wanted'], [PLAIN_LINK + '&sun=1&want=sun,500,500,0,0,0,0', 'wanted'],
+      [PLAIN_LINK + '&sun=1&want=Mars,500,500,0,0,0,0', 'wanted']
     ];
     for (const [s, part] of cases) expect([s, read(s)]).toEqual([s, { ok: false, why: 'bad', part }]);
     expect(read(PLAIN_LINK.replace('plan=1', 'plan=2'))).toEqual({ ok: false, why: 'newer' });

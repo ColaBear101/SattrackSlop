@@ -19,7 +19,6 @@
   import { simple } from '../state/simple.svelte';
   import { steps } from '../state/steps.svelte';
   import { dvMag } from '../../lib/mission/node';
-  import { BODIES } from '../../lib/mission/bodies';
   import { geometry, transferPath } from '../../lib/mission/wanted';
   import { smallName } from '../../lib/mission/small';
   import * as W from '../../lib/text/mission/words';
@@ -92,21 +91,15 @@
   });
   /* the orbit wanted, about its body as the plan's last arc is at its start, and the chosen transfer's own path to it */
   $effect(() => {
-    const w = target.wanted, g = target.departure;
-    if (view.simple || !target.on || !w || !g || turning) { scene?.setTarget(null); return; }
+    const w = target.wanted, g = target.departure, sky = target.sky;
+    if (view.simple || !target.on || !w || !g || !sky?.bodies[w.body] || turning) { scene?.setTarget(null); return; }
     const c = target.pick;
     scene?.setTarget({
       body: w.body,
-      geometry: geometry(w, g.t0),
+      geometry: geometry(w, g.t0, 256, sky),
       labels: { pe: W.TARGET_LABELS.pe(w.hp), ap: W.TARGET_LABELS.ap(w.ha), an: W.TARGET_LABELS.an(w.raan * 180 / Math.PI), tilt: W.TARGET_LABELS.tilt(w.i * 180 / Math.PI) },
-      path: c && g.body === w.body ? transferPath(g.s0, g.t0, BODIES[g.body].mu, c) : null
+      path: c && g.body === w.body ? transferPath(g.s0, g.t0, sky.bodies[g.body]!.mu, c) : null
     });
-  });
-  /* a preset, or the ghost shown afresh: the view pulls back until the whole of it is in sight */
-  $effect(() => {
-    if (!target.framed || untrack(() => view.simple)) return;
-    const w = untrack(() => target.wanted);
-    if (w) scene?.frame(w.body, BODIES[w.body].R + w.ha);
   });
   $effect(() => { void clock.now; scene?.request(); });
   $effect(() => { const f = view.focus; scene?.setFocus(f); });
@@ -115,6 +108,14 @@
   const outside = $derived(view.sky === 'solar' && (clock.start < FIRST || clock.start >= LAST));
   $effect(() => { if (view.sky === 'solar' && !outside) solar.need(clock.start, clock.start + plan.horizonDays * DAY); });
   $effect(() => { const sky = view.sky === 'solar' ? solar.sky : null; scene?.setSky(sky); });
+  /* a preset, or the ghost shown afresh: the view pulls back until the whole of it is in sight. After the focus and the sky above, since
+     an orbit about another planet turns the view to it; and again once the sky that holds its body is here (a link's) */
+  const placed = $derived(!!target.wanted && !!target.sky?.bodies[target.wanted.body]);
+  $effect(() => {
+    if (!target.framed || !placed || untrack(() => view.simple)) return;
+    const w = untrack(() => target.wanted), B = w ? untrack(() => target.sky?.bodies[w.body]) : null;
+    if (w && B) scene?.frame(w.body, B.R + w.ha);
+  });
 
   /* the check marks changed: the sky about the Sun built again without what they leave out; the Moon shown or not */
   $effect(() => { void view.off; untrack(() => solar.refresh()); });

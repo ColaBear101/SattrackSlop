@@ -117,6 +117,10 @@ const TIMES = {};   // where the run's time goes, printed with --verbose
 const timed = async (k, fn) => { const t = Date.now(); try { return await fn(); } finally { TIMES[k] = (TIMES[k] || 0) + Date.now() - t; } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const raf2 = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+/* The globe's queue of frames drawn out. A change of spacecraft swings the camera for two or three seconds, and the software renderer falls
+   behind it with the page's own thread idle, so the next press waits behind frames already asked for (2 to 8 s of them), and a step with a
+   limit of its own (the scheme's 4 s, full screen's 3 s) could end first. Caught up is ten pairs of frames running, each within 100 ms. */
+const caughtUp = async page => { for (let n = 0, end = Date.now() + 20000; n < 10 && Date.now() < end;) { const t = Date.now(); await raf2(page); n = Date.now() - t < 100 ? n + 1 : 0; } };
 const waitFor = (page, fn, arg, ms) => page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: ms || 15000 });
 let shots = 0;
 const shotAt = new Map();      // one picture per size, state and scroll position: the second kind of failure there points at the first one's
@@ -240,6 +244,7 @@ function statesFor(page, size, assertPlanner) {
     await page.fill('#satsearch', n); await page.press('#satsearch', 'Enter');
     await waitFor(page, nm => (document.getElementById('satname') || {}).textContent === nm, name, 15000);
     await page.waitForTimeout(300);
+    await caughtUp(page);
   };
   S.push({ id: 'rail-xpdr', overlay: ov,
     enter: async () => {
@@ -410,6 +415,7 @@ async function walkSize(browser, srv, size, o) {
   };
   await sweep(page, o.sweeps ? statesFor(page, size, o.structure) : []);
   if (o.structure) {
+    await caughtUp(page);
     const step = async (what, fn) => { try { await fn(); } catch (e) { crashes.push(size.id + ': ' + what + ': ' + String(e.message).split('\n')[0]); } };
     await step('structure', () => timed('structure', () => structureChecks(page, size)));
     if (!o.sweeps) await step('the planner', () => timed('planner check', () => plannerChecks(page, size)));

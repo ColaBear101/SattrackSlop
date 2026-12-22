@@ -133,8 +133,10 @@ export function freeReturn(start: Start, nodes: readonly PlanNode[], opts: Patch
   /* ---- the time of flight ---- */
   const solve = (alt: number): Shot | null => {
     const lead = alt + 7000;
-    const lap = cheapest(from, from + WINDOW, 3, lead);
-    const lo = Math.max(from, lap - P / 2), hi = Math.min(from + WINDOW + P / 2, lo + P);
+    /* the lap that is cheapest, then the cheapest instant of it for each time of flight, never past the two days: a lap is looked for
+       short of their end by half of it (or by half a day, on a long orbit), so that instant can move with the time of flight */
+    const lap = cheapest(from, from + WINDOW - Math.min(P / 2, WINDOW / 4), 3, lead);
+    const lo = Math.max(from, lap - P / 2), hi = Math.min(from + WINDOW, lo + P);
     const f = (tof: number) => passing(cheapest(lo, hi, tof, lead), tof, alt);
     let a: Shot | null = null, b: Shot | null = null;
     for (let tof = TOF0; tof <= TOF1 && !b; tof += TOF_STEP) {

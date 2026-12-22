@@ -33,7 +33,7 @@ describe('a free return round the Moon', () => {
       expect(Math.abs(v.t - r.pass)).toBeLessThan(1000);
       expect(Math.abs(tr.segments[3]!.t1 - r.back)).toBeLessThan(1000);
       expect(r.node.t).toBeGreaterThanOrEqual(st.t);
-      expect(r.node.t - st.t).toBeLessThan(2 * DAY + tr.segments[0]!.el.period * 1000);
+      expect(r.node.t - st.t).toBeLessThanOrEqual(2 * DAY);
     }
   });
 
@@ -53,6 +53,10 @@ describe('a free return round the Moon', () => {
     /* Apollo's: near three days out and three back */
     expect((r.pass - r.node.t) / DAY).toBeCloseTo(2.76, 1);
     expect((r.back - r.node.t) / DAY).toBeCloseTo(5.65, 1);
+    /* high up, a faster flight comes home to the same perigee the other way round: 2.27 days out from here, against 4.20 */
+    const page = fromOwn(OWN, Date.UTC(2026, 10, 8))!, far = got(freeReturn(page, [], OPTS, { alt: 10000, moon: moonAt })), long = buildTrajectory(page, [far.node], LONG);
+    expect(dot(long.segments[1]!.el.h, long.segments[3]!.el.h)).toBeGreaterThan(0);
+    expect((far.pass - far.node.t) / DAY).toBeCloseTo(4.2, 1);
   });
 
   it('kept in the plane, its burn has no normal part and it still meets both', () => {
@@ -84,6 +88,17 @@ describe('a free return round the Moon', () => {
     expect(r.node.t).toBeGreaterThan(q.node.t);
     const tr = buildTrajectory(st, [...plan, r.node], LONG), last = tr.segments.findIndex(g => g.body === 'moon') + 1;
     expect(Math.abs(tr.segments[last]!.el.rp - R_EARTH - 200)).toBeLessThan(1.01);
+  });
+
+  it('burns within the two days, from an orbit days long too, and a second after a burn it follows at once', () => {
+    /* 200,000 km out and 3.9 days round, past its periapsis, whose next pass would be the cheap place; and 100,000 km out, where now is */
+    const at = (o: Partial<OwnOrbit>) => fromOwn(alignOwn({ ...OWN, ...o }, mapPlane(START, null, moonAt).n), START)!;
+    const none: PlanNode[] = [{ t: START, dv: { p: 0, n: 0, r: 0 } }];
+    const late = got(freeReturn(at({ ha: 200000, argp: 60, nu: 40 }), none, OPTS, { alt: 1500, moon: moonAt }));
+    expect(late.node.t).toBeLessThanOrEqual(START + 1000 + 2 * DAY);
+    const now = got(freeReturn(at({ ha: 100000, nu: 60 }), none, OPTS, { alt: 5000, moon: moonAt }));
+    expect(now.node.t).toBeGreaterThanOrEqual(START + 1000);
+    expect(now.node.t).toBeLessThan(START + 1100);
   });
 
   it('refuses a height too great for one and names the nearest that has one, which has', () => {

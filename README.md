@@ -3563,8 +3563,8 @@ two days, and the burn found is a node like any other.
 
 About 1,450 to 1,660 m/s of each is a turn of the plane, since that circle lies out of the Moon's. A flight takes 0.2 to 0.4 s to find.
 
-**A height with none** is refused with the nearest that has one. At 45,000 km the page names 23,700 km, which takes it about 4 s to
-find: higher up, the Moon turns the craft too little to send it home. A free return is refused too from an orbit about another body
+**A height with none** is refused with the nearest that has one. At 45,000 km the page names 23,700 km, which takes it a few seconds
+to find: higher up, the Moon turns the craft too little to send it home. A free return is refused too from an orbit about another body
 and from one that leaves the Earth.
 
 **What patched conics leave out** (`verify-mission.js`, section 7: five heights at two dates, from a circle in the Moon's plane, flown
@@ -3699,7 +3699,7 @@ flight says where it stopped.
 
 ##### What is checked
 
-`tests/mission/` (233 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (234 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -3767,10 +3767,11 @@ flight says where it stopped.
   before the plan starts not; how far short the tank falls; and the end and its instant from the trajectory's last arc.
 - **A free return** (`tests/mission/freereturn.test.ts`):
   - one burn and one pass, at the height asked, against the Moon's motion and behind it, then down through the Earth's air, going
-    round the Earth the way it left;
+    round the Earth the way it left, at 10,000 km too, where a faster flight comes home the other way round;
   - kept in the plane, with no normal part; from an orbit tilted to the Moon's, and from a long ellipse, at the cheapest departure of
     the two days against a scan of them;
-  - after the plan's last burn, and to the perigee asked;
+  - within the two days from an orbit 3.9 days round (the first draft burned at its next periapsis, after them), a second after the
+    plan's last burn where that is the cheapest, and to the perigee asked;
   - a height with none refused, and the one named flown; no height, an orbit about the Moon and one leaving the Earth refused.
 - **Simple mode** (`tests/mission/simple.test.ts`):
   - the flat map's plane: the Moon's (normal to its r and v at four dates, 18 to 29 degrees from the equator), the start's with the

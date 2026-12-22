@@ -2975,6 +2975,8 @@ Target, Trip and Lagrange keep their state, not drawn on the flat map.
   - turn into the Moon's plane, offered only to an orbit tilted from the map: the one step out of the plane, said so;
   - the Moon: go there, passing above it at a height. That is the trip's porkchop and aiming in its worker, with the departure's
     normal part let go and the aiming done in the plane (`aimAt`'s `vars`, `['p', 'r']`);
+  - go round the Moon and home (a free return, below), at a height of its own, 1,500 km as it stands: one burn in the plane, home to a
+    perigee of 50 km;
   - stay there, in a round orbit at that height (the trip's insertion);
   - come home (`homeFrom`): one prograde burn that leaves the Moon against its motion. Beyond the Moon's pull the craft keeps
     v∞ = |V| − v_a along −V turned into the orbit's plane, V the Moon's velocity at the burn. The burn is θ∞ = acos(−1/e) before
@@ -3532,9 +3534,48 @@ In the page, from its 300 km, 28.5° circle in the Earth and Moon's sky, the tri
 the 3.1 km/s from a circle in the Moon's plane: that circle is out of it, and the porkchop reckons from the craft's own orbit. Aimed
 at 100 km in 33 flights, it inserts at 0.80 km/s.
 
-Not yet built:
-- a free return;
-- the orbit wanted about the Sun or a planet.
+##### Round the Moon and home: a free return
+
+One burn takes the craft behind the Moon and back to the Earth with no other, as Apollo's first flights went. *Round the Moon and
+home*, under the Trip panel's Moon, asks for the height above the Moon (the trip's own field) and the perigee to come home to, 50 km
+as it stands, in the Earth's air. Simple mode has it as a step (above). It leaves from the orbit after the plan's last burn, within
+two days, and the burn found is a node like any other.
+
+**How it is found** (`src/lib/mission/freereturn.ts`, in the trip worker).
+- The craft passes ahead of the Moon and goes round it against the Moon's own motion, which takes speed from it.
+- At one height above the Moon there is one time of flight that comes home. A slower flight is turned too little and passes the
+  Earth wide on one side; a faster one is turned too much and passes wide on the other.
+- The search is in that time, from 2 to 5 days. For each, it takes the cheapest Lambert departure of the two days to a point ahead
+  of the Moon, and moves that point until the plan, flown as any plan is, passes at the height asked.
+- What it brings to zero is signed: the square root of the return's perigee radius, + for a craft that comes back round the Earth
+  the way it left, − for the other way. The perigee itself has a fold at zero, where the way back points at the Earth's centre, and
+  the first trial of this search, which solved for it, stopped there.
+- The aiming (`refine`) then meets both heights at once, the Moon's within half a kilometre and the perigee within one. In Simple
+  mode the burn is kept in the map's plane.
+
+**What it costs.** From the page's 300 km, 28.5° circle on 2026-11-01:
+
+| Height above the Moon | Burn | To the Moon | Home |
+|---|---|---|---|
+| 100 km | 3,504 m/s | 2.82 days | 5.77 days |
+| 1,500 km | 3,515 m/s | 3.10 days | 6.37 days |
+| 10,000 km | 3,538 m/s | 3.90 days | 8.08 days |
+
+About 1,450 to 1,660 m/s of each is a turn of the plane, since that circle lies out of the Moon's. A flight takes 0.2 to 0.4 s to find.
+
+**A height with none** is refused with the nearest that has one. At 45,000 km the page names 23,700 km, which takes it about 4 s to
+find: higher up, the Moon turns the craft too little to send it home. A free return is refused too from an orbit about another body
+and from one that leaves the Earth.
+
+**What patched conics leave out** (`verify-mission.js`, section 7: five heights at two dates, from a circle in the Moon's plane, flown
+again with the Earth and the Moon pulling together).
+- Planned at 1,000 to 10,000 km, the craft passes the Moon 668 to 1,063 km lower. Those planned at 1,000 and 3,000 km do
+  not come home in the week flown.
+- Planned at 100 or 500 km, it hits the Moon.
+- The page says so under each free return it puts in ("about 600 to 1,100 km lower"), and points to *Every body's pull*, which flies
+  the plan that way. A real flight corrects its course on the way, as Apollo's did.
+
+Not yet built: the orbit wanted about the Sun or a planet.
 
 ##### Probes from JPL Horizons
 
@@ -3658,7 +3699,7 @@ flight says where it stopped.
 
 ##### What is checked
 
-`tests/mission/` (225 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (233 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -3724,6 +3765,13 @@ flight says where it stopped.
   three degrees of anomaly and two of the frame's turn apart, a closed orbit followed through every turn, and its budget kept.
 - **The plan at a glance** (`tests/mission/summary.test.ts`): the burns the plan reaches counted at the tank's own figures, a node
   before the plan starts not; how far short the tank falls; and the end and its instant from the trajectory's last arc.
+- **A free return** (`tests/mission/freereturn.test.ts`):
+  - one burn and one pass, at the height asked, against the Moon's motion and behind it, then down through the Earth's air, going
+    round the Earth the way it left;
+  - kept in the plane, with no normal part; from an orbit tilted to the Moon's, and from a long ellipse, at the cheapest departure of
+    the two days against a scan of them;
+  - after the plan's last burn, and to the perigee asked;
+  - a height with none refused, and the one named flown; no height, an orbit about the Moon and one leaving the Earth refused.
 - **Simple mode** (`tests/mission/simple.test.ts`):
   - the flat map's plane: the Moon's (normal to its r and v at four dates, 18 to 29 degrees from the equator), the start's with the
     Moon cleared, the equator's for a fall straight down; its up the pole seen in it; an orbit going round with the Moon
@@ -3861,13 +3909,17 @@ flight says where it stopped.
       not offered, each saying why, and the ISS tilted to the Moon's plane and turned into it out of the plane;
     - to the Moon, round it and home from 2026-11-01: each burn in the plane, and the plan flown again here passing 100 km above the
       Moon, round at 100 km, and back to a 50 km perigee in the air; the tank's shortfall as the summary says it; Undo;
+  - a free return:
+    - under Trip, one burn that flown again here passes 2,000 km above the Moon and comes home to the 60 km perigee asked, with what
+      it says of it; asked for again at 800 km, in the first one's place; at 45,000 km refused, with the nearest height;
+    - Simple mode's step, in the plane, at 1,500 km as it stands and home to 50 km; Undo; and a height with none refused there too;
   - nothing fetched from anyone else.
 
   `verify-mission-layout.js` (`npm run mission-layout`, run.js's stage `mission-layout`, alone) asks the console's layout suite's
   questions of the planner (lib/layout-probe.js's sweeps) at ten sizes
-  from 1440 x 900 to 320 x 568, in light and dark, in sixteen states (a node, a tab's "How it works", the Target tab's orbit
+  from 1440 x 900 to 320 x 568, in light and dark, in eighteen states (a node, a tab's "How it works", the Target tab's orbit
   wanted, the Lagrange tab turning, the Trip tab's porkchop, the Craft tab's catalogue searched, the note on a link, the list of
-  bodies, the planets, the search box's list, and Simple mode's steps, a step said, the way to the Moon, its Burns and its Craft): nothing scrolls sideways, every control is reached and none overlaps another, no
+  bodies, the planets, the search box's list, and Simple mode's steps, a step said, the way to the Moon, its Burns and its Craft, and a free return in each mode): nothing scrolls sideways, every control is reached and none overlaps another, no
   text is under 12 px or cut off, every control on a touch screen is 44 px or 24 px with 8 px clear, the header is one row and the
   view no sliver, the plan at a glance over a tab row that fits, from 900 px the view and the panel share a screen and the tab row
   stays at the panel's top, and on a screen 700 px tall the view stays at its top as the page scrolls. It found, and the page was
@@ -3876,7 +3928,7 @@ flight says where it stopped.
   finger's size, a body's name not turned back at the view's edge, the Lagrange points framed by their distance from the centre,
   which left L2 at a phone view's edge (each now framed inside the view's middle four fifths, by its own depth), and the clock in
   two rows running over the panel on a short phone (the view now as tall as the map and the clock together). `axe-mission.js` (`npm run mission-axe`, the stage `mission-axe`, strict) runs axe-core's rules at five
-  viewports in both schemes in the same states (160): none fails. It found
+  viewports in both schemes in the same states (180): none fails. It found
   the panel's headings starting at h3 under the page's h1, and the map view marked an image with its controls inside it, which
   hid them from a screen reader; and, once Simple mode put a burn the tank cannot give in the selected row, its red on that row's
   inverted ground at 2.7:1 and 2.4:1 (now the other theme's red, 6.4:1 and 5.6:1).

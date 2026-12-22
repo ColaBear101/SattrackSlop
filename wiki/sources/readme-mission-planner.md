@@ -2,7 +2,7 @@
 type: source
 title: "README — The mission planner"
 authors: ["SattrackSlop project"]
-raw: "README.md#L2879-L4041"
+raw: "README.md#L2879-L4044"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-12-07
 created: 2026-12-07
@@ -151,7 +151,7 @@ One section of the project `README.md` (part of [[sattrackslop-readme]]), *The m
 - **Layout and accessibility.** `verify-mission-layout.js` (`npm run mission-layout`) at ten sizes, light and dark, eighteen states; listed fixes (README.md#L3919-L3931). `axe-mission.js` (`npm run mission-axe`, strict) at five viewports, both schemes, 180 runs, none failing; listed fixes (README.md#L3931-L3935).
 - **Moon map** held to its record and credit (README.md#L3936-L3938).
 - **The planner's own gate.** `npm run gate:mission` (`verification/gate/mission-golden.js`) flies fixed plans in blank Chromium and compares with `verification/gate/mission-golden.json` (278 KB) as text, printing BIT-IDENTICAL or the first moved value (README.md#L3940-L3955). Cases in `mission-golden-cases.js` (README.md#L3947-L3954). A search constant nudged by 10⁻⁷ moved 11 of the 27 cases (README.md#L3956-L3957). Recorded at 330773f before the body-tree refactor; `--write` only from committed maths, re-recording needs `--because` (README.md#L3958-L3961). See [[regression-gate]].
-- **Faults put in.** `npm run mutate:mission` checks the unmutated copy passes, then 206 faults (`verification/fixtures/mutants-mission.json`) (README.md#L3963-L4024). Each of the 204 is caught (the first 199 in one run of 27.4 minutes); two marked equivalent go through (README.md#L4026-L4027). Failures without a named test, and time-limit stops, count as missed; a time-limit stop exposed an endless halving in the Moon search, now fixed, and a removed step-bound term cut search steps about 15 % (README.md#L4029-L4040).
+- **Faults put in.** `npm run mutate:mission` checks the unmutated copy passes, then 206 faults (`verification/fixtures/mutants-mission.json`) (README.md#L3963-L4026). Each of the 204 is caught (the first 199 in one run of 27.4 minutes); two marked equivalent go through (README.md#L4028-L4030). Failures without a named test, and time-limit stops, count as missed; a time-limit stop exposed an endless halving in the Moon search, now fixed, and a removed step-bound term cut search steps about 15 % (README.md#L4032-L4043).
 
 ## Where this fits
 

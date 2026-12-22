@@ -22,9 +22,9 @@ Everything the page keeps is in `localStorage` — nothing in session storage, c
 
 Cached copies are used for three or twelve hours and kept until fetched again or forgotten, so the caches double as a list of the objects looked at (README.md#L1325-L1328). The *Data and privacy* summary states that nothing the page keeps leaves the browser, and that a reader's model is never uploaded (README.md#L118).
 
-An [[embed]] (L102) stores nothing: `src/embed/memory.ts` gives it a `localStorage` in memory before any store starts, so it neither reads what the reader saved on the console nor writes over it (README.md#L4606-L4611).
+An [[embed]] (L102) stores nothing: `src/embed/memory.ts` gives it a `localStorage` in memory before any store starts, so it neither reads what the reader saved on the console nor writes over it (README.md#L4609-L4614).
 
-Some state is deliberately not stored: the uplink frequency typed into the tuning line is held in memory for one spacecraft and forgotten on reload (README.md#L5217-L5218).
+Some state is deliberately not stored: the uplink frequency typed into the tuning line is held in memory for one spacecraft and forgotten on reload (README.md#L5220-L5221).
 
 ## How the button works
 
@@ -40,7 +40,7 @@ The README names two (README.md#L1343-L1346): a live visit stores the element se
 
 ## Checks
 
-`tests/lib/forget.test.ts` scans the source for every key passed to `getItem`, `setItem` and `removeItem`, and fails on a key `src/lib/forget.ts` does not cover or on a listed key the code no longer uses (README.md#L1347-L1349). `verify-visitor.js` (group 10) shows that a double-click and a held Enter only arm the button, and forgets a store holding one key of every kind plus one belonging to someone else (README.md#L1349-L1350). The `models` and `catcolour` suites also exercise Forget (README.md#L5770-L5774).
+`tests/lib/forget.test.ts` scans the source for every key passed to `getItem`, `setItem` and `removeItem`, and fails on a key `src/lib/forget.ts` does not cover or on a listed key the code no longer uses (README.md#L1347-L1349). `verify-visitor.js` (group 10) shows that a double-click and a held Enter only arm the button, and forgets a store holding one key of every kind plus one belonging to someone else (README.md#L1349-L1350). The `models` and `catcolour` suites also exercise Forget (README.md#L5773-L5777).
 
 ## Related
 

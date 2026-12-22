@@ -1400,9 +1400,9 @@ function flyby(start, horizonMs) {
     });
     const step = async (id, wait = 300) => { await page.click('#mvstep-' + id); await page.waitForTimeout(wait); };
     const steps0 = await page.evaluate(() => [...document.querySelectorAll('#mvsteps .step .t')].map(e => e.textContent.trim()).join(' | '));
-    chk('Simple opens on its Steps: five steps about the orbit and the Moon\'s three, in plain words, no turn into the Moon\'s plane offered to an orbit flat on the map, no note of a tilt',
+    chk('Simple opens on its Steps: five steps about the orbit and the Moon\'s four, in plain words, no turn into the Moon\'s plane offered to an orbit flat on the map, no note of a tilt',
       (await tabNames()) === 'Steps* Burns Craft' && steps0 === 'Change the high point (apoapsis) to | Change the low point (periapsis) to | Make the orbit round | Move to a round orbit at | Come down through the air | ' +
-      'Go to the Moon, passing above it at | Stay at the Moon | Come home' &&
+      'Go to the Moon, passing above it at | Stay at the Moon | Come home | Go round the Moon and home, passing above it at' &&
       (await page.locator('#mvtilt').count()) === 0, `${await tabNames()}; ${steps0}`);
     /* vis-viva, worked out here: from the 300 km circle, the burn that puts the far side at 35,786 km, and the one that rounds it there */
     const RA = RE + 35786, vp = Math.sqrt(MU * (2 / R0 - 2 / (R0 + RA))), va = Math.sqrt(MU * (2 / RA - 2 / (R0 + RA)));

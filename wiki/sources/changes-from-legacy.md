@@ -27,7 +27,7 @@ Two numbering schemes collide in this file. **Row ids** (`1`–`11`, `A`–`X`, 
 | L1–L6 | Title and preamble: the one rule and the status words | — | — |
 | L8–L22 | **Behaviour and data** | numbered rows 1–11 | Change, Why, Status |
 | L24–L50 | **Verification** | lettered rows A–K, M–X (there is no row L in this table) | Change, Why (status only occasionally, in the Change or Why text) |
-| L52–L160 | **Look and interface** | L1–L105 | Change, Why, Status |
+| L52–L161 | **Look and interface** | L1–L106 | Change, Why, Status |
 
 The status vocabulary is **applied** (in the code now) and **planned** (decided, not yet made) (CHANGES-FROM-LEGACY.md#L6). In this snapshot no row is marked planned; besides "applied" the ledger uses "declined" (row 2, CHANGES-FROM-LEGACY.md#L13) and "superseded" (row 11, CHANGES-FROM-LEGACY.md#L22), and many later rows qualify "applied" with "(new in the rebuild, not a regression; the README's …)" plus a pointer to the README section that documents the feature (CHANGES-FROM-LEGACY.md#L100-L132).
 
@@ -59,7 +59,7 @@ These rows record how the old test suites were ported to the rebuilt page and wh
 - **S** (CHANGES-FROM-LEGACY.md#L45): two layout regressions found at 360 px and fixed.
 - **T–X, new suites for new features** (CHANGES-FROM-LEGACY.md#L46-L50): `verify-ar-snap` (79 checks), `verify-realism`, `verify-closeup`, `verify-models`, `verify-catcolour` (which holds all 6,474 colour values to the old page's with `===` by default).
 
-## Look and interface (rows L1–L105, CHANGES-FROM-LEGACY.md#L52-L160)
+## Look and interface (rows L1–L106, CHANGES-FROM-LEGACY.md#L52-L161)
 
 The largest table. The row leads were read for this page; the bodies of the longest rows were sampled rather than read in full. Grouped by theme (rows are not in theme order in the file):
 
@@ -97,6 +97,7 @@ The largest table. The row leads were read for this page; the bodies of the long
 | The README and the page's sentences without em dashes or softeners (stop-slop, at the owner's request); the old page's words rewritten sentence by sentence before the prose comparison | L103 | L158 |
 | Up to eight other catalogue spacecraft drawn with the one on screen, on the globe and the map, chosen in a dialog from the search, carried by `also=` in the link and by the embed ([[spacecraft-shown-together]]) | L104 | L159 |
 | The embed's reader zooms the globe from + and − buttons (`ui=zoom`, the globe's own wheel turned); the builder starts with full screen and zoom ([[embed]]) | L105 | L160 |
+| The [[mission-planner]]'s free return: one burn behind the Moon and home, under Trip and as a step of Simple mode | L106 | L161 |
 
 Rows L45–L63 and L66–L77 are marked as new features rather than regressions and point to the README section that documents each (CHANGES-FROM-LEGACY.md#L100-L132); L78–L85 are marked "new in the rebuild" without a README pointer (CHANGES-FROM-LEGACY.md#L133-L140).
 

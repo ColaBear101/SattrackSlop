@@ -15,9 +15,9 @@ Keep summaries to one line. When this file passes ~300 lines or the wiki passes 
 - [[readme-globe-and-views]] — README L759–1366: cameras/POV, the onboard camera, globe legibility, catalogue colouring, realistic globe, close-up, attitude, models, layout.
 - [[readme-ar-and-architecture]] — README L1367–2066: AR sky view, declination, radar, snap; central-body seam; the gate.
 - [[readme-decay-and-planner]] — README L2067–2878: decay history, model, backtest, refusals, comparison, planner, Professor, checks.
-- [[readme-mission-planner]] — README L2879–3988: the mission planner, its build, panels, maths, trips, probes, link, checks.
-- [[readme-moon-data-and-radio]] — README L3989–5823: Moon pages (the Earth–Moon page as a record), provenance, exports, embedding a view, observer, optics, Doppler, refresh, decayed objects, running it.
-- [[changes-from-legacy]] — The ledger: three tables, row ids vs file lines, themed map of rows 1–11, A–X, L1–L105.
+- [[readme-mission-planner]] — README L2879–4041: the mission planner, its build, panels, maths, trips, probes, link, checks.
+- [[readme-moon-data-and-radio]] — README L4042–5876: Moon pages (the Earth–Moon page as a record), provenance, exports, embedding a view, observer, optics, Doppler, refresh, decayed objects, running it.
+- [[changes-from-legacy]] — The ledger: three tables, row ids vs file lines, themed map of rows 1–11, A–X, L1–L106.
 - [[claude-md-project-instructions]] — CLAUDE.md: the one rule, layout, commands, working rules, each linked to concept pages.
 - [[llm-wiki-idea-file]] — The LLM Wiki pattern this wiki follows, and how it is adapted here.
 
@@ -101,7 +101,7 @@ Recorded on [[mission-planner]], unresolved:
 - The console "byte-identical with and without" the planner vs L70's 56 of 57 files matching once hashes are removed.
 - Ledger row L69 omits the `mworkers` layer that CLAUDE.md, the README and `check-deps` have.
 - Horizons answers asked hourly (README) vs kept six hours (L69, CLAUDE.md).
-- `verify-mission-layout.js`'s "sixteen states" with fifteen listed.
+- `verify-mission-layout.js`'s "eighteen states" with seventeen listed (the page as it opens is the other).
 - Two ports of one `lunar.js` (`moon.ts`, `lunar.ts`) → [[verbatim-ports]].
 
 ## Synthesis
@@ -115,5 +115,5 @@ Possible inconsistencies the writers found in the sources. They are recorded on 
 - Ledger row Q says the 90 KB entry budget is "not asserted"; rows L55/L72 and CLAUDE.md say it binds at 92 KB → [[lazy-chunks-and-entry-budget]].
 - Baseline write flag: `--write-baseline` (ledger row B) vs `--write` (CLAUDE.md) → [[regression-gate]].
 - "Stable to 10 milliarcseconds" for a time total (README.md#L736) → [[readme-overview-and-assignment]].
-- PA–ME frame offset ~875 m vs "the 860 m" (README.md#L4346-L4348) → [[lunar-track-console]].
+- PA–ME frame offset ~875 m vs "the 860 m" (README.md#L4399-L4401) → [[lunar-track-console]].
 - README says the technical README is "about 3,600 lines"; it runs ~5,200 since the mission planner's section (README.md#L158) → [[readme-overview-and-assignment]].

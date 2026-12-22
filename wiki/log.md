@@ -200,3 +200,8 @@ Operations:
 - The suite found two faults, corrected with it: the lighter-surface note over every embed on a slow device, and controls out of a small frame (README.md#L4567-L4572, CHANGES-FROM-LEGACY.md#L157).
 - Updated: embed (a section, *In a small frame*; how it is checked; the open question "No browser suite drives `embed.html` yet" answered), verification-harness (the stage).
 - README citations re-based through the inserted lines. log.md was not re-based.
+
+## [2026-12-23] update | a free return round the Moon and home (L106)
+- Sources: changes-from-legacy (row L106, CHANGES-FROM-LEGACY.md#L161), readme-mission-planner (the new section "Round the Moon and home: a free return", README.md#L3537-L3576; the step in Simple mode, README.md#L2978-L2979; its tests, README.md#L3768), claude-md-project-instructions (CLAUDE.md#L3, #L19).
+- Updated: mission-planner (the bullet, the checks' counts, the layout states' open question answered: the state the README does not name is the page as it opens), readme-mission-planner, changes-from-legacy, change-ledger, claude-md-project-instructions, index.
+- README and ledger citations re-based through the inserted lines. log.md was not re-based.

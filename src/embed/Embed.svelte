@@ -231,8 +231,8 @@
   /* KNACKSAT-2's makers' logos (components/stage/Globe.svelte), shown unless the author took `logos` out */
   .nologos :global(#o3sponsor) { display: none; }
 
-  /* the reader's zoom: at the globe's right edge, halfway down, at every width: clear of the controls at the top (at the foot under 720 px,
-     two rows high with the view), the key, the hint and the logos at the foot; the dark glass of the console's buttons over the globe */
+  /* the reader's zoom: at the globe's right edge, halfway down, clear of the controls at the top, the key, the hint and the logos at the
+     foot (a small frame's place is at the end); the dark glass of the console's buttons over the globe */
   .zoom {
     position: absolute; right: var(--space-3); top: 50%; transform: translateY(-50%); z-index: 2; display: flex; flex-direction: column;
     border: 1px solid rgba(180, 200, 212, .28); border-radius: var(--r-2); overflow: hidden; backdrop-filter: blur(6px);
@@ -280,4 +280,37 @@
   .gtc:hover { text-decoration: underline; }
   @media (pointer: coarse) { .gtc { min-height: var(--tap); } }
   @media (max-width: 360px) { .id { display: none; } }
+
+  /* A small frame. Under 720 px the console's controls are a strip along the foot, and with them the pair lies down in the strip's last
+     row, at its left, across from Full screen and Layers: halfway down it met the camera row in any frame under 300 px tall. */
+  @media (max-width: 719px) {
+    .embed:not(.noctl) .pic :global(.viewport .zoom) { flex-direction: row; top: auto; right: auto; left: var(--space-2); bottom: var(--space-2); transform: none; }
+    .embed:not(.noctl) .zoom button + button { border-top: 0; border-left: 1px solid rgba(180, 200, 212, .28); }
+  }
+  /* the logos: just above the strip where the camera row is left out; without any control the key has the foot, and they go under the clock.
+     The hint clears a finger's strip, which is taller */
+  @media (max-width: 719px) { .noviews .pic :global(.viewport .sponsor) { bottom: 56px; } .noctl .pic :global(.viewport .sponsor) { top: 60px; bottom: auto; } }
+  @media (pointer: coarse) and (max-width: 719px) { .pic :global(.viewport .hint-drag) { bottom: 112px; } }
+  @media (pointer: coarse) and (max-width: 719px) and (max-height: 299px) { .pic :global(.viewport .hint-drag) { display: none; } }
+  /* wide and short (a banner): it lies down in the foot's right corner, under the controls, the logos above it */
+  @media (min-width: 720px) and (max-height: 239px) {
+    .embed:not(.noctl) .pic :global(.viewport .zoom) { flex-direction: row; top: auto; bottom: var(--space-1); transform: none; }
+    .embed:not(.noctl) .zoom button + button { border-top: 0; border-left: 1px solid rgba(180, 200, 212, .28); }
+    .pic :global(.sponsor) { bottom: 44px; }
+  }
+  /* What does not fit goes, the picture and the reader's way to more of it (Full screen, zoom, Layers, the tabs, the console) last: the
+     readouts first, then the camera row, whose six names need 320 px; the map's key, then its clock. Full screen has room for all. */
+  @media (max-width: 719px) and (max-height: 319px), (max-height: 239px) { .readouts { display: none; } }
+  @media (max-width: 319px), (max-width: 719px) and (max-height: 179px), (min-width: 720px) and (max-height: 199px) { .embed :global(.camseg) { display: none; } }
+  @media (pointer: coarse) and (max-height: 239px) { .embed :global(.camseg) { display: none; } }   /* a finger's rows are taller */
+  /* ...and there a banner's pair is beside Full screen and Layers, not under them */
+  @media (pointer: coarse) and (min-width: 720px) and (max-height: 239px) { .embed:not(.noctl) .pic :global(.viewport .zoom) { top: var(--space-3); bottom: auto; right: 192px; } }
+  @media (pointer: coarse) and (max-width: 319px) { .pic .zoom button { width: 36px; } }
+  @media (max-height: 239px) { .mkey, .pic :global(.viewport .o3-key), .pic :global(.viewport .hint-drag) { display: none; } }
+  @media (max-width: 719px) and (max-height: 239px) { .pic :global(.viewport .sponsor) { display: none; } }
+  @media (pointer: coarse) and (max-width: 719px) and (max-height: 299px) { .noctl .pic :global(.viewport .sponsor) { display: none; } }
+  @media (max-width: 719px) and (max-height: 199px) { .embed:not(.noctl) .pic :global(.hud .t2) { display: none; } }
+  @media (pointer: coarse) and (max-width: 719px) and (max-height: 199px) { .embed:not(.noctl) .pic :global(.hud) { display: none; } }
+  @media (max-height: 199px) { .mclock { display: none; } }
+  @media (max-width: 319px) { .pic :global(.hud .t1) { font-size: var(--fs-1); } .pic :global(.hud) { left: var(--space-2); } }
 </style>

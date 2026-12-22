@@ -3,7 +3,7 @@ type: source
 title: "SattrackSlop README (Ground Track Console)"
 authors: ["SattrackSlop project"]
 url: "https://sattrackslop.vercel.app"
-raw: "README.md#L1-L5800"
+raw: "README.md#L1-L5823"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24

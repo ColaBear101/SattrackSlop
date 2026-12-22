@@ -52,7 +52,7 @@ Two claims the page makes are computed rather than repeated (README.md#L4107-L41
 
 The README reports zero page errors in light and dark themes after exercising every control, no horizontal scroll at 390, 414, 768 and 1400 px, working time controls, and all nine labels placed (README.md#L4121-L4123). The scale toggle defaults to true scale and always says which mode is showing, because enlarged bodies misrepresent a geometry in which the Moon is 60 Earth radii away (README.md#L4123-L4125).
 
-While it stood, the page loaded three.js r128 from cdnjs pinned by a subresource-integrity hash; since L70 the stub fetches nothing, and only the [[lunar-track-console]] still depends on cdnjs, which is one reason the README suggests a scheduled check run (README.md#L5788-L5793). `tests/moon/moon-assets.test.ts` now holds the stub, and the moved ephemeris to its hash (CHANGES-FROM-LEGACY.md#L125).
+While it stood, the page loaded three.js r128 from cdnjs pinned by a subresource-integrity hash; since L70 the stub fetches nothing, and only the [[lunar-track-console]] still depends on cdnjs, which is one reason the README suggests a scheduled check run (README.md#L5811-L5816). `tests/moon/moon-assets.test.ts` now holds the stub, and the moved ephemeris to its hash (CHANGES-FROM-LEGACY.md#L125).
 
 ## Related
 

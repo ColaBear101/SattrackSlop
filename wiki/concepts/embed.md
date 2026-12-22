@@ -4,7 +4,7 @@ title: "The embed: one spacecraft in another page"
 tags: [earth-console, globe, architecture, data]
 sources: [readme-moon-data-and-radio, sattrackslop-readme, changes-from-legacy, claude-md-project-instructions]
 created: 2026-12-18
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # The embed: one spacecraft in another page
@@ -58,13 +58,17 @@ Without `views` the wheel over the globe scrolls the host page, as it would over
 
 ## Zoom from buttons
 
-`zoom` (L105) puts a pair of buttons, + and −, at the globe's right edge, halfway down at every width: clear of the controls (at the top, or along the foot under 720 px, two rows high with `views`) and of the key, the hint and the logos at the foot. A press does not zoom anything of the embed's own: it dispatches two wheel notches (`WheelEvent`, `deltaY` ±100) on the scene's canvas `#globe`, which a flag lets past the embed's capture handler that otherwise keeps the wheel for the host page, so each camera zooms exactly as for the wheel (the range in Free, Satellite and the observer's camera, the distance in Close-up, the lens in POV) and `orbit3d.ts`, a verbatim port, is unchanged (see [[verbatim-ports]]). Onboard's lens is fixed, so with it the pair is hidden. The pair is moved into the globe's own box (`.viewport`) when it is made, so it is there when the console's full-screen button shows that box alone. The map has no zoom on the console either, so the choice is *globe only* in the builder, greyed while the map alone is embedded. On a phone the close-up's card, when open, covers the pair as it covers the globe; *Hide* uncovers both. The + and − are drawn in the embed's own file in the console's icon style, since `Icon.svelte` is the entry's (CHANGES-FROM-LEGACY.md#L160; README.md#L4561).
+`zoom` (L105) puts a pair of buttons, + and −, at the globe's right edge, halfway down: clear of the controls at the top and of the key, the hint and the logos at the foot. A press does not zoom anything of the embed's own: it dispatches two wheel notches (`WheelEvent`, `deltaY` ±100) on the scene's canvas `#globe`, which a flag lets past the embed's capture handler that otherwise keeps the wheel for the host page, so each camera zooms exactly as for the wheel (the range in Free, Satellite and the observer's camera, the distance in Close-up, the lens in POV) and `orbit3d.ts`, a verbatim port, is unchanged (see [[verbatim-ports]]). Onboard's lens is fixed, so with it the pair is hidden. The pair is moved into the globe's own box (`.viewport`) when it is made, so it is there when the console's full-screen button shows that box alone. The map has no zoom on the console either, so the choice is *globe only* in the builder, greyed while the map alone is embedded. On a phone the close-up's card, when open, covers the pair as it covers the globe; *Hide* uncovers both. The + and − are drawn in the embed's own file in the console's icon style, since `Icon.svelte` is the entry's (CHANGES-FROM-LEGACY.md#L160; README.md#L4561).
 
 Full screen was there from the start as `full`, the console's own button; L105 only ticks it, with `zoom`, when the builder opens (`EMBED_UI_START`), so an embed made now offers both and an address already in use is read as before (`EMBED_UI_OPEN`) (CHANGES-FROM-LEGACY.md#L160).
 
+## In a small frame
+
+Under 720 px wide, with any control, + and − lie side by side at the left of the foot, across from *Full screen* and *Layers*. What does not fit goes in an order: the readouts, the camera row, the logos, the drag hint and the map's key, the clock. The picture, full screen, zoom, *Layers*, the tabs and the console's link stay down to 200 × 150 (README.md#L4567-L4572). The console's note that suggests a lighter surface (L98) is never shown: the embed's storage starts with it answered (`src/embed/memory.ts`), since an answer kept nowhere brought the note back at every visit. The browser suite found both (CHANGES-FROM-LEGACY.md#L157).
+
 ## Deployment and layers
 
-`vercel.json` gives `/embed.html` a report-only policy of its own whose `frame-ancestors` is `*` (the console's and the planner's are `'self'`), naming its inline script by hash, and `/embed/assets/` the console's immutable cache; `npm run check:csp` holds each page's policy to its script and its framing (README.md#L4567-L4569). `check-deps` has the page as a layer of its own, `eapp`, which nothing of the console or the planner may import (CLAUDE.md#L17; see [[layer-dependency-rule]]).
+`vercel.json` gives `/embed.html` a report-only policy of its own whose `frame-ancestors` is `*` (the console's and the planner's are `'self'`), naming its inline script by hash, and `/embed/assets/` the console's immutable cache; `npm run check:csp` holds each page's policy to its script and its framing (README.md#L4574-L4576). `check-deps` has the page as a layer of its own, `eapp`, which nothing of the console or the planner may import (CLAUDE.md#L17; see [[layer-dependency-rule]]).
 
 ## How the model flies
 
@@ -74,10 +78,11 @@ The builder takes the close-up's pointings, faces, rate limit, three models and 
 
 ## How it is checked
 
-`tests/lib/embed-place.test.ts` holds the builder's place search to the console's (the address asked for and each field kept), reads typed coordinates and writes a place picked as `readUrl` reads it; `tests/lib/embed-link.test.ts` holds the builder's lists equal to the console link's, reads every address it writes back through `readUrl`, `readView` and `readEmbed`, and checks the escaping and the console link; `tests/build/bundle.test.ts` holds the button's words in the entry and the builder's in one `EmbedBuilder` chunk and out of it, and the embed's files to scripts only, every shared asset present, no transmitter table and nothing of the [[test-facade]] (README.md#L4571-L4575). With L105 the link tests hold the sixth reader's choice, `zoom`, and the builder's start; the buttons were driven by hand in the browser (CHANGES-FROM-LEGACY.md#L160). The button cost the entry 285 bytes gzipped, 91.63 to 91.91 KB of the 92 KB budget; the gate stays BIT-IDENTICAL (CHANGES-FROM-LEGACY.md#L157; see [[regression-gate]]).
+`tests/lib/embed-place.test.ts` holds the builder's place search to the console's (the address asked for and each field kept), reads typed coordinates and writes a place picked as `readUrl` reads it; `tests/lib/embed-link.test.ts` holds the builder's lists equal to the console link's, reads every address it writes back through `readUrl`, `readView` and `readEmbed`, and checks the escaping and the console link; `tests/build/bundle.test.ts` holds the button's words in the entry and the builder's in one `EmbedBuilder` chunk and out of it, and the embed's files to scripts only, every shared asset present, no transmitter table and nothing of the [[test-facade]] (README.md#L4578-L4596). With L105 the link tests hold the sixth reader's choice, `zoom`, and the builder's start; the buttons were driven by hand in the browser (CHANGES-FROM-LEGACY.md#L160). The button cost the entry 285 bytes gzipped, 91.63 to 91.91 KB of the 92 KB budget; the gate stays BIT-IDENTICAL (CHANGES-FROM-LEGACY.md#L157; see [[regression-gate]]).
+
+In a browser, `verify-embed.js` (stage `embed`, 88 checks) meets the page as another site's reader does: the code copied from the console's own builder, pasted into a page on another origin (`localhost` against `127.0.0.1`), with nothing in the frame reached by a test surface. It checks that the globe and the map draw, each word of the address, whose the wheel is and the zoom buttons, that the frame's real storage stays empty and the console's own is neither read nor written, and nine frame sizes from 200 × 150 in five looks, one of them under a finger (README.md#L4584-L4593). See [[verification-harness]].
 
 ## Open questions
 
-- No browser suite drives `embed.html` yet: the checks above are unit and bundle tests, and the page's look at narrow sizes was checked by hand when the row was written.
 - A host page cannot talk to the embed (no `postMessage` interface); what it shows is fixed by its address.
 - With the card left in, its line reads "As you set it: …" for the author's flight, though the embed's reader did not set it: the words are the close-up's own (`lib/text/closeup-card.ts`).

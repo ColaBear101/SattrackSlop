@@ -3,7 +3,7 @@
    An embed is somebody else's page showing what its author chose: it must open on that, not on what this reader saved on the console, and
    pressing something in it must not change what the console opens on next time (an embed on the console's own origin, the builder's
    preview among them, shares its storage). So, before any store is evaluated, the page's `localStorage` is a store of its own in memory,
-   empty at every load and gone with the page. This module is imported first by src/embed/main.ts, and imports nothing, so it runs first. */
+   as new at every load and gone with the page. This module is imported first by src/embed/main.ts, and imports nothing, so it runs first. */
 
 class MemoryStore implements Storage {
   private m = new Map<string, string>();
@@ -16,6 +16,9 @@ class MemoryStore implements Storage {
 }
 
 export const memory = new MemoryStore();
+/* The note that suggests a lighter surface (L98) counts as answered: the embed's author chose the surface, and an answer kept nowhere would
+   have the note over the picture at every visit. */
+memory.setItem('gt.realnote', '1');
 
 try {
   Object.defineProperty(window, 'localStorage', { configurable: true, enumerable: true, get: () => memory });

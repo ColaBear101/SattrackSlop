@@ -10,7 +10,7 @@ updated: 2026-12-07
 
 # Lunar track console
 
-The **lunar track console** (`public/moon-track.html`) is the ground-track console pointed at the Moon: same layout, transport and palette, with a different central body (README.md#L4129-L4131). "Same" refers to the *old* Earth page ([[legacy-earth-console]]); the Earth console has since been rebuilt and this page has not (README.md#L4131-L4132). It is a plain script page under `public/` that opens from disk (README.md#L5559-L5568). Its stated job is to say how well each of its five objects is actually known (README.md#L4134).
+The **lunar track console** (`public/moon-track.html`) is the ground-track console pointed at the Moon: same layout, transport and palette, with a different central body (README.md#L4129-L4131). "Same" refers to the *old* Earth page ([[legacy-earth-console]]); the Earth console has since been rebuilt and this page has not (README.md#L4131-L4132). It is a plain script page under `public/` that opens from disk (README.md#L5580-L5589). Its stated job is to say how well each of its five objects is actually known (README.md#L4134).
 
 ## Grades of knowledge
 
@@ -52,7 +52,7 @@ Site coordinates and the rotation model share the mean Earth/polar axis (ME) fra
 
 ## Checks
 
-`npm run moon`, `moon:chain` and `moon:bake` are kept out of `test:all` because they fetch from JPL Horizons; responses are cached in a temporary directory, and `moon:chain` reads tables `npm run moon` fetches (README.md#L5776-L5798). See [[verification-harness]].
+`npm run moon`, `moon:chain` and `moon:bake` are kept out of `test:all` because they fetch from JPL Horizons; responses are cached in a temporary directory, and `moon:chain` reads tables `npm run moon` fetches (README.md#L5799-L5821). See [[verification-harness]].
 
 ## Related
 

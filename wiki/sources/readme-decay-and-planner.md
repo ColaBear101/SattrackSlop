@@ -16,7 +16,7 @@ concepts: [orbital-decay-forecast, decay-comparison, elements-to-tle-conversion,
 
 Two adjacent sections of the project `README.md` (part of [[sattrackslop-readme]]). The first, *Orbital decay and remaining life*, explains how the Earth console forecasts when a catalogue spacecraft runs out of altitude, how well that forecast does against real re-entries, what it refuses to answer, and the multi-spacecraft comparison panel. The second, *Your own orbits: the planner and the Professor*, describes the [[orbit-planner]], which turns typed orbital elements into a two-line element set the rest of the console runs on, and [[the-professor]], a panel of worked advice about an orbit; it closes with an inventory of what is and is not checked.
 
-## Orbital decay and remaining life (L2024–L2307)
+## Orbital decay and remaining life (L2067–L2349)
 
 - **Motivation.** [[knacksat-2]] is losing altitude: [[celestrak]]'s record shows mean altitude falling from 418.6 km to 362.9 km between 5 Feb and 13 Sep 2026, 55.7 km in 220 days and accelerating (README.md#L2069-L2072).
 - **Where the history comes from.** CelesTrak's `graph-orbit-data.php` page embeds every mean element set it has held in a `plotData` string (534 rows for KNACKSAT-2); its "SMA" column is actually mean altitude (README.md#L2076-L2079). The page asks its own cache API (`/api/history/<id>`) first and CelesTrak directly otherwise, parsed by one shared function, `shared/plot.ts` (README.md#L2084-L2087). Rows are accepted between 80 km and 400,000 km mean altitude; an earlier 60,000 km ceiling wrongly discarded high eccentric orbits such as XMM-NEWTON (README.md#L2094-L2097). Failures are reported as one of six causes, four of which offer a retry (README.md#L2097-L2100). Fetches are slow and unpredictable (2 s to over 90 s observed), so they run only on a button press, with a 75 s give-up and a 12-hour cache (README.md#L2102-L2108).
@@ -26,7 +26,7 @@ Two adjacent sections of the project `README.md` (part of [[sattrackslop-readme]
 - **Comparing with other spacecraft.** A lazily loaded panel charting several spacecraft's altitude histories and forecasts on one axis, with strict request limits (README.md#L2236-L2331). See [[decay-comparison]].
 - **KNACKSAT-2.** A worked result table: mean altitude 362.9 km, decay rate −0.289 km/day, fitted density trend −0.24 %/day, fixed-atmosphere estimate 2027-02-11, trend estimate 2027-04-16 (README.md#L2335-L2342). An SGP4 B*-based propagation to 120 km gives 2027-06-09 as an independent check, and the backtest's 63-day median bias moves the page's stated month to June 2027 (README.md#L2344-L2349). Detail belongs on [[knacksat-2]].
 
-## Your own orbits: the planner and the Professor (L2308–L2835)
+## Your own orbits: the planner and the Professor (L2351–L2877)
 
 - **Overview.** A typed orbit is treated like a catalogue spacecraft by the globe, ground track, passes, visibility verdict, Doppler card, exports and Decay section; it is exactly what SGP4 makes of the elements, with no thrust, station-keeping or radiation pressure (README.md#L2353-L2362).
 - **Opening it.** Six lazy chunks, loaded when idle after the first answer; entry points in the header, picker and answer rail; responsive drawer/panel/dialog layout; form fields and mean-altitude semantics; the console changes only on explicit buttons (README.md#L2364-L2399). See [[orbit-planner]].

@@ -3856,7 +3856,7 @@ flight says where it stopped.
     the apoapsis asked; a flyby's excess speed in and out one, its turn 2·arcsin(1/e), and the arc it leaves on; a miss measured
     by the closest approach.
 
-  In a browser, `verify-mission-ui.js` (178 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
+  In a browser, `verify-mission-ui.js` (186 checks) works the nodes, the orbit wanted, the Moon on arrival, GCAT's figures, the
   view among the planets, a trip to another body (from a start of its own, 2026-10-30 00:00 UTC: from 06:00 UTC that day on, the
   way to Mars passed through the Moon's sphere and its aiming ran out of flights), the Lagrange points, the plan in the link, the
   panel's tabs and Simple mode as a reader would, opening each tab before its controls:
@@ -3994,7 +3994,7 @@ exactly.
   - `--write` records only from committed maths: each file's git blob is held to the named commit's.
   - Recording it again needs `--because` and a stated reason, which the record keeps.
 
-**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 206 faults into
+**Faults put in.** `npm run mutate:mission` checks that an unmutated copy of the maths passes, then puts 212 faults into
 copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Among them:
 - wrong constants and powers, and a Stumpff function without its factor;
 - signs in Lambert and in the frames, radial out pointing in, g0 rounded, a frame change skipped, and the Moon's prime
@@ -4057,9 +4057,11 @@ copies of it, one at a time (`verification/fixtures/mutants-mission.json`). Amon
   plan's first orbit, down to 150 km, the way home turned the wrong way, v∞ with the Moon's speed added, home to 150 km, no refusal
   for a plane square to the Moon's motion, and the aiming in the plane moving the normal part too;
 - the free return's perigee without its sign, a flight round the Moon the wrong way, a burn at the instant of the one before it, one
-  out of Simple mode's plane, a dear departure, and the height asked named as the nearest that works.
+  out of Simple mode's plane, a dear departure, and the height asked named as the nearest that works;
+- the orbit wanted offered about the Sun, judged on the Earth's GM, low inside the air of Venus and Titan, brought down where there is
+  no air or stopping above it, and one about Mars taken from a link in a sky with no Mars.
 
-Each of the 204 is caught by a named test or suite check (the first 199 in one run of 27.4 minutes, the rest as they came). The two
+Each of the 210 is caught by a named test or suite check (the first 199 in one run of 27.4 minutes, the rest as they came). The two
 marked equivalent go through, as they must: one inverts a first guess that the check after it corrects, the other takes out a guard
 against flights round the Moon the wrong way, which the search never meets.
 

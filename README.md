@@ -3100,7 +3100,7 @@ node, and the plane square to the node line for the tilt. Shift snaps heights to
   - *Bring it down*: the periapsis lowered to 50 km, under the re-entry line;
   - the graveyard, 300 km above geostationary.
 
-  About the Moon, 100 km circles, polar and equatorial.
+  About the Moon, 100 km circles, polar and equatorial. About a planet or another moon, the ones below.
 - **Framing.** When the ghost is shown or a preset is chosen, the view pulls back along its line of sight until the whole orbit is
   in sight. It never moves in, and does this only when the view is on that orbit's body.
 
@@ -3124,8 +3124,34 @@ of a drag, and the figure under the pointer is the answer. The page shows:
 
 *Use these burns* puts the chosen transfer into the plan as manoeuvre nodes. They are then nodes like any other, to fly as they
 are or to tune with their handles, and the page then says the craft is on the orbit wanted. A transfer is about one body. An
-orbit wanted about the other body than the craft's after the plan's last node would be a trip between the Earth and the Moon,
-which is not an orbit transfer, and the page says so.
+orbit wanted about another body than the craft's after the plan's last node would be a trip between the two, which is not an orbit
+transfer, and the page says so.
+
+**About the planets and their moons.** Among the planets, the orbit wanted is about whichever body the craft goes round after the
+plan's last node: the Earth, the Moon, or any of the eight planets and fifteen moons the planner flies a craft about (Phobos, Deimos,
+Enceladus and Miranda have no sphere to orbit in). It is not offered about the Sun, nor about an asteroid or a comet, whose equator
+the planner does not know, and the panel says so.
+- Its angles are to that body's equator, from its IAU pole, the node counted from where that equator crosses the Earth's of J2000.
+  Heights are above the surface, or above the level where the air is at 1 bar about a giant.
+- Its presets are a low circle over the poles and one over the equator, going round the way the body turns, and *Bring it down*
+  where there is air:
+
+  | Body | Low circle | Bring it down |
+  |---|---|---|
+  | Mercury, Pluto, and the moons but Titan | 100 km | not offered: no air |
+  | Venus | 300 km | 130 km |
+  | Mars | 225 km | 55 km |
+  | Titan | 1,370 km | 1,200 km |
+  | Jupiter, Saturn, Uranus, Neptune | 3,600, 3,000, 1,300 and 1,200 km | 70 km under the 1 bar level |
+
+  A low circle is 100 km above the ground or the top of the air, and about a giant a twentieth of its radius. Coming down lowers the
+  periapsis 70 km under the top of the air, as 50 km does under the Earth's 120. There is no stationary orbit: the planner holds no
+  other body's turning.
+- Its ceiling is reckoned as the Earth's and the Moon's are: 516,105 km about Mars, 340,697 km about Jupiter, short of Io, and
+  9,956 km about Pluto, short of Charon.
+- Shown, or a preset chosen, the view turns to that body. A link carries the orbit wanted with its body.
+
+From a 300 km circle at 45° about Mars, the 225 km equatorial circle is 1,857 m/s in two burns, and coming down is 59 m/s in one.
 
 Checked in the page from the 300 km circle at 28.5° (`verify-mission-ui.js`):
 - **Geostationary:** 4,231 m/s in two burns over 5.28 h. That is the plane change shared between Hohmann's two burns, to the m/s
@@ -3408,15 +3434,15 @@ then says how it is flown.
 
 **What is drawn small.** A body under 7 px across is a ring that keeps its size, as the Moon on arrival is, and a body within 12 px
 of the one it goes round is drawn as that one's dot: seen from the Sun, the Moon puts no ring or name over the Earth's. The planets
-are shaded spheres in their own colours, lit from the Sun, which lights itself. The orbit wanted is about the Earth or the Moon for
-now, and after a node on a cruise about the Sun the panel says so.
+are shaded spheres in their own colours, lit from the Sun, which lights itself. The orbit wanted is about any
+planet or moon the craft goes round, and after a node on a cruise about the Sun the panel says it is not offered there.
 
 **Found while checking it**, in the preview and the browser suite:
 - the Earth's name, at its centre, was hidden by its own sphere, as a label behind it is;
 - the page hands the scene a plan flown in the new sky a moment before the sky itself, and switching back to the Earth and Moon
   threw: the scene now draws a plan only once it is flown in the sky the view is in;
 - the craft's marker and the planets' orbits off where they are (above);
-- the orbit wanted, asked for about the Sun, would have thrown: its frames are the Earth's and the Moon's;
+- the orbit wanted, asked for about the Sun, would have thrown: its frames were the Earth's and the Moon's;
 - a start moved to another decade asked the sky for places it does not have before that decade came: the planets now wait at the
   span's edge.
 
@@ -3575,8 +3601,6 @@ again with the Earth and the Moon pulling together).
 - The page says so under each free return it puts in ("about 600 to 1,100 km lower"), and points to *Every body's pull*, which flies
   the plan that way. A real flight corrects its course on the way, as Apollo's did.
 
-Not yet built: the orbit wanted about the Sun or a planet.
-
 ##### Probes from JPL Horizons
 
 The craft panel's *Probe* starts the plan from a real spacecraft: one of eight, its state about the
@@ -3699,7 +3723,7 @@ flight says where it stopped.
 
 ##### What is checked
 
-`tests/mission/` (234 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
+`tests/mission/` (240 tests) and `tests/lib/lunar-equivalence.test.ts` (11):
 - **Universal variables** against the two-body track's Kepler solver on 10,000 orbits, energy and angular momentum kept on
   hyperbolic and near-parabolic arcs, and two steps landing where one does.
 - **Conics** there and back through elements, the singular cases included.
@@ -3743,6 +3767,13 @@ flight says where it stopped.
     once read off the arc of no length before the burn, the 300 km circle, so the page said those burns did not end there;
   - the drawn legs meeting the burns, a transfer whose burns fall past the plan's end never the one flown, and the transfer
     about the Moon.
+- **The orbit wanted among the planets** (`tests/mission/wanted-elsewhere.test.ts`):
+  - offered about the eight planets and fifteen moons, never about the Sun; its frame's pole each body's own, and the orbit a craft is
+    on read back through it;
+  - its presets' heights, above the ground, the air and under the ceiling; coming down only where there is air;
+  - every preset about every one of them, reached: the plan flown to it, and the burns given again two-body in the test, end in the
+    apsides and the inclination asked for;
+  - its handles dragged about Mars to the ground and the ceiling, and about Jupiter under its 1 bar level.
 - **The view among the planets** (`tests/mission/drawn.test.ts`): the path unbroken at every crossing and burn about four roots,
   the root's own arcs turned into ICRF, the leg after the Earth's sphere chained at −E(t₁), a lunar orbit about the Moon as the
   craft arrives until the clock is there, and a planet met on the way where it will be. About the Sun an inclination is to the
@@ -3870,6 +3901,9 @@ flight says where it stopped.
     - to Mars: the porkchop over a synodic period and a fifth, its windows listed by the burn from the craft's own orbit; the
       departure put in, the plan reaching Mars's sphere, and "Mars on arrival" drawn there; aimed at a 300 km periapsis; the
       flyby's readout (its excess speed in and out one, its turn, the orbit about the Sun after); inserted into a 300 km circle;
+    - from that circle, the orbit wanted about Mars: its three presets, the view turned to Mars with the four handles in sight, a
+      transfer flown to 225 km over the poles, Ap dragged out, the link opened in a page of its own with the same orbit and the same
+      transfer, its burns used, and coming down to 55 km;
     - each flown with every body's pull: the Moon's visit as planned and as flown; to Mars, the speed kept beyond the Earth's pull
       under patched conics' and Mars passed outside its sphere; and the check marked as flown for the plan before, once it
       changes;

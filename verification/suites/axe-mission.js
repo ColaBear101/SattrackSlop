@@ -84,7 +84,8 @@ const VIEWS = [
         ['wanted', async () => { await page.click('.nodes details summary'); await tab('Target'); await page.click('#mvwanted'); await shown('#mvw-ha'); }],
         ['lagrange', async () => { await page.click('#mvwanted'); await tab('Lagrange'); await page.check('#mvlp-show'); await page.check('#mvlp-turn'); await shown('#mvturning'); }],
         ['porkchop', async () => { await page.uncheck('#mvlp-turn'); await page.uncheck('#mvlp-show'); await tab('Trip'); await page.click('#mvtrip-find'); await shown('#mvtrip-chop', 90000); }],
-        ['satellite', async () => { await tab('Craft'); await kind('Satellite', 'catalogue'); await page.fill('#mvsearch', 'starlink'); await shown('section.craft .list'); }],
+        ['free-return', async () => { await page.click('#mvtrip-free'); await shown('#mvtrip-free-off', 60000); }],
+        ['satellite', async () => { await page.evaluate(() => { const m = window.__mission; m.plan.remove(m.trip.depId); m.trip.forget(); }); await tab('Craft'); await kind('Satellite', 'catalogue'); await page.fill('#mvsearch', 'starlink'); await shown('section.craft .list'); }],
         ['link-note', async () => {
           await page.fill('#mvsearch', ''); await kind('Your own', 'own');
           await page.evaluate(() => { window.__mission.link.note = { kind: 'bad', part: 'horizon', typed: false }; }); await shown('#mvlink-note');
@@ -109,6 +110,11 @@ const VIEWS = [
           await page.click('#mvstep-moon-go');
           await page.waitForFunction(() => { const s = window.__mission.steps; return !s.busy && !!s.done && s.done.kind === 'moon-go'; }, null, { timeout: 120000 });
           await shown('#mvstep-said');
+        }],
+        ['simple-round', async () => {
+          await page.click('#mvstep-undo'); await page.click('#mvstep-moon-round');
+          await page.waitForFunction(() => { const s = window.__mission.steps; return !s.busy && !!s.done && s.done.kind === 'moon-round'; }, null, { timeout: 60000 });
+          await shown('#mvstep-free-off');
         }],
         ['simple-burns', async () => { await tab('Burns'); await shown('#mvnodedv'); }],
         ['simple-craft', async () => { await tab('Craft'); await shown('#mvownplane'); }]

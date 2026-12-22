@@ -29,7 +29,11 @@
  *     DE440 with every body's pull: it leaves the Earth's sphere keeping less speed beyond the Earth's pull than patched conics say
  *     (they end that pull at the sphere's edge) and passes Mars outside its sphere, within the envelope measured when the check was
  *     written, plus 20 %.
- *  7. Purity: the planner's maths reads no clock and draws no random number.
+ *  7. Free returns: five heights above the Moon, one burn each from a 300 km circle in the Moon's plane, on two dates. The planner's
+ *     come home to the 50 km perigee on patched conics; flown by the reference integration, with the Earth and the Moon pulling
+ *     together, they pass the Moon lower, by amounts held to the envelope the page quotes, and the ones planned at 500 km or less
+ *     hit it.
+ *  8. Purity: the planner's maths reads no clock and draws no random number.
  *
  *   npm run build:shims && node verification/suites/verify-mission.js        (npm run mission)
  */
@@ -332,7 +336,33 @@ console.log('\n6. the page\'s check with every body\'s pull');
     `${(miss / 1e6).toFixed(3)} million km, ${late.toFixed(2)} days`);
 }
 
-console.log('\n7. purity');
+console.log('\n7. free returns against an Earth-Moon integration');
+{
+  /* what the page says (words.ts, FREE_OFF): planned at 1,000 to 10,000 km, "about 600 to 1,100 km lower"; at 500 km or less, on the
+     Moon. Measured when this was written (2026-12-23), over these ten and two more dates: 620 to 1,064 km. */
+  const SAYS = { least: 600, most: 1100 };
+  let worst = 0, least = Infinity, home = 0, hits = 0, asked = 0;
+  for (const t0 of [T0, Date.UTC(2028, 6, 20)]) {
+    const m = moonAt(t0), h = M.vec.unit(M.vec.cross(m.r, m.v)), e1 = M.vec.unit(m.r), r0 = R_EARTH + 300;
+    const start = { body: 'earth', t: t0, s: { r: M.vec.scale(e1, r0), v: M.vec.scale(M.vec.cross(h, e1), Math.sqrt(GM_EARTH / r0)) } };
+    for (const alt of [100, 500, 1000, 3000, 10000]) {
+      asked++;
+      const f = M.freereturn.freeReturn(start, [], { horizonMs: 9 * DAY, moon: moonAt }, { alt, moon: moonAt });
+      if (f.refused) { console.log('        ' + alt + ' km: refused, ' + f.refused); continue; }
+      const tr = M.patched.buildTrajectory(start, [f.node], { horizonMs: 20 * DAY, moon: moonAt });
+      if (tr.ended === 'reentry' && tr.segments.length === 4 && Math.abs(tr.segments[3].el.rp - R_EARTH - 50) < 1.01 && Math.abs(tr.segments[2].el.rp - R_MOON - alt) < 0.51) home++;
+      const burn = tr.segments[0], out = integrate(M.node.applyDv(burn.s1, f.node.dv), burn.t1, 7 * 86400);
+      const low = out.event ? mag(sub(stateOf(out.event.y).r, moonAt(burn.t1 + out.event.t * 1000).r)) - R_MOON : NaN;
+      console.log('        ' + new Date(t0).toISOString().slice(0, 10) + ', ' + alt + ' km: patched home in ' + ((f.back - f.node.t) / DAY).toFixed(2) + ' d; integrated, passes the Moon at ' + f1(low) + ' km');
+      if (alt <= 500) { if (low < 0) hits++; } else { worst = Math.max(worst, alt - low); least = Math.min(least, alt - low); }
+    }
+  }
+  chk('each free return passes the Moon at its height and comes home to 50 km with one burn, on patched conics', home === asked, home + ' of ' + asked);
+  chk('integrated, those from 1,000 to 10,000 km pass the Moon lower by what the page says', least >= SAYS.least && worst <= SAYS.most, f1(least) + ' to ' + f1(worst) + ' km lower');
+  chk('integrated, those at 500 km or less hit the Moon, as the page says', hits === 4, hits + ' of 4');
+}
+
+console.log('\n8. purity');
 const dir = path.join(H.ROOT, 'src', 'lib', 'mission');
 for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.ts'))) {
   const src = fs.readFileSync(path.join(dir, f), 'utf8');

@@ -87,7 +87,8 @@ export const STEP_TITLES = {
   turn: 'Turn into the Moon’s plane',
   'moon-go': 'Go to the Moon, passing above it at',
   'moon-stay': 'Stay at the Moon',
-  home: 'Come home'
+  home: 'Come home',
+  'moon-round': 'Go round the Moon and home, passing above it at'
 } as const;
 export const STEP_ABOUT = {
   apo: 'One burn at the next low point.',
@@ -98,7 +99,8 @@ export const STEP_ABOUT = {
   turn: 'A burn where the two planes cross, out of the map’s plane (normal): the one step that is not flat, and costly low down.',
   'moon-go': 'One burn at the cheapest time in the next two days, aimed so the craft flies past the Moon at that height.',
   'moon-stay': 'One burn as the craft passes closest, slowing it into a round orbit at that height.',
-  home: 'One burn that leaves the Moon against its motion, so the craft falls back into the Earth’s air (a 50 km perigee).'
+  home: 'One burn that leaves the Moon against its motion, so the craft falls back into the Earth’s air (a 50 km perigee).',
+  'moon-round': 'One burn in the next two days (a free return): the craft swings behind the Moon and falls back into the Earth’s air with no other burn.'
 } as const;
 export const MOON_STEPS = 'The Moon';
 export const STEP_BUSY = 'Working out the way to the Moon…';
@@ -122,6 +124,19 @@ export const nowSaid = (pe: number, ap: number, about = 'Earth') => {
 export const moonSaid = (when: string, h: number) => h > 0 ? `It reaches the Moon’s sphere at ${when} and passes ${n0s(h)} km above the Moon.`
   : `It reaches the Moon’s sphere at ${when} and hits the Moon.`;
 export const homeSaid = (when: string) => `It falls back to the Earth and comes down through its air at ${when}.`;
+/** a free return, as it is flown: how high it passes behind the Moon and when, and when it is home */
+export const freeSaid = (alt: number, pass: string, back: string) =>
+  `It passes ${n0s(alt)} km above the far side of the Moon at ${pass} and comes home at ${back}, with no other burn.`;
+/** no free return at the height asked, and the nearest height that has one */
+export const freeNone = (alt: number, nearest: number | null | undefined) => nearest === null || nearest === undefined
+  ? `No free return passes the Moon at ${n0s(alt)} km from this orbit in the next two days, and none was found at other heights.`
+  : `No free return passes the Moon at ${n0s(alt)} km from this orbit in the next two days. The nearest height that has one is ${n0s(nearest)} km.`;
+/** how far patched conics are off for one, measured by verify-mission.js (section 7) */
+const FREE_OFF = 'Patched conics let one body pull at a time. With the Earth and the Moon pulling together, a craft planned to pass at ' +
+  '1,000 to 10,000 km passes about 600 to 1,100 km lower, and one planned at 500 km or less hits the Moon: a real flight corrects its ' +
+  'course on the way. ';
+export const FREE_OFF_TRIP = FREE_OFF + 'Every body’s pull, below, flies it that way.';
+export const FREE_OFF_STEP = FREE_OFF + 'Every body’s pull, under Trip in Full mode, flies it that way.';
 export const MOON_MISSED = 'It does not reach the Moon’s sphere.';
 /** the tank short of the plan's burns, said under a step's result: what the Craft tab can do about it */
 export const stepsShort = (short: number) => `The tank is ${n0s(short)} m/s short of the plan’s burns. The Craft tab sets the craft’s ` +
@@ -538,6 +553,18 @@ export const TRIP_REFUSALS = {
   'no-arrival': 'The plan does not reach the body yet: aim the departure at it first.',
   beyond: 'The planets’ ephemeris ends in 2100, before a transfer there could arrive.',
   failed: 'That could not be worked out; try again.'
+} as const;
+/* the free return, under a trip to the Moon */
+export const FREE = 'Round the Moon and home';
+export const FREE_LEAD = 'A free return: one burn that takes the craft behind the Moon, at the periapsis above, and back to the Earth with no other.';
+export const FREE_FIELD = { label: 'Perigee at home', unit: 'km' } as const;
+export const FREE_RUN = 'Put in a free return';
+export const FREE_RUN_TITLE = 'Find the cheapest burn of the next two days that goes round the Moon at that height and comes home (in place of the trip’s last)';
+export const FREE_RUNNING = 'Working out the way round…';
+export const FREE_REFUSALS = {
+  'bad-height': 'A free return needs a height above the Moon, and a perigee of 0 km or more.',
+  'not-earth': 'A free return starts from an orbit about the Earth.',
+  open: 'The orbit after the plan’s last burn leaves the Earth: a free return starts from a closed one.'
 } as const;
 export const VISITS = 'Each visit';
 /** a visit's readout: where the craft passes, how fast it comes and goes, how far its course is turned, and the orbit after */

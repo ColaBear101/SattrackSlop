@@ -2,7 +2,7 @@
   /* Simple mode's steps: what the craft does next, in plain words, each put in after the plan's last burn as ordinary burns
      (state/steps.svelte.ts); what the last one did, said, with Undo; a step that cannot be taken now says why in place of what it
      does. The turn into the Moon's plane, the one step out of the plane, is offered only to an orbit tilted from the map. The Moon's
-     three: there (its way worked out in the trip's worker, said while it is), staying, and home. */
+     four: there (its way worked out in the trip's worker, said while it is), staying, home, and round it and home with one burn. */
   import { steps, type StepKind } from '../state/steps.svelte';
   import { plan } from '../state/plan.svelte';
   import { clock } from '../state/clock.svelte';
@@ -13,6 +13,7 @@
   import { FLAT_TILT } from '../../lib/mission/simple';
   import { measure } from '../../lib/mission/target';
   import { atAGlance } from '../../lib/mission/summary';
+  import { visits } from '../../lib/mission/trip';
   import * as W from '../../lib/text/mission/words';
   import How from './How.svelte';
   import { tplus as tp } from './say';
@@ -27,7 +28,7 @@
   const said = $derived.by((): string => {
     if (steps.undone) return steps.undone === plan.trajectory ? W.STEP_UNDONE : '';
     const r = steps.refused;
-    if (r) return r.tr === plan.trajectory ? W.stepWhy(r.why, steps.arc?.name ?? '') : '';
+    if (r) return r.tr !== plan.trajectory ? '' : r.why === 'no-free' ? W.freeNone(r.alt ?? 0, r.nearest) : W.stepWhy(r.why, steps.arc?.name ?? '');
     const d = steps.done, tr = plan.trajectory;
     if (!d || !tr) return '';
     const os = d.ids.map(id => plan.ordered.find(o => o.node.id === id));
@@ -40,6 +41,9 @@
       /* the Moon reached after the burn: when its sphere is entered, and the least height passed (or the nearest a miss comes) */
       const g = tr.segments.find(x => x.body === 'moon' && x.t0 >= last.node.t);
       now = g ? W.moonSaid(tplus(g.t0), measure(tr, 'periselene', 'moon')) : W.MOON_MISSED;
+    } else if (d.kind === 'moon-round') {
+      const v = visits(tr).find(x => x.body === 'moon' && x.t > last.node.t);
+      now = v && !v.impact && tr.ended === 'reentry' ? W.freeSaid(v.alt, tplus(v.t), tplus(plan.end)) : W.MOON_MISSED;
     } else if (d.kind === 'home' && tr.ended === 'reentry') now = W.homeSaid(tplus(plan.end));
     else if (after) { const B = tr.sky.bodies[after.body], o = orbitSummary(after, B); now = W.nowSaid(o.pe, o.ap, B.name); }
     if (d.kind === 'down' && tr.ended === 'reentry') now += ' ' + W.downSaid(tplus(plan.end));
@@ -133,11 +137,21 @@
     <p class="about" class:why={!!why('home')}>{why('home') ?? W.STEP_ABOUT.home}</p>
   </div>
 
+  <div class="step" role="group" aria-labelledby="mvstep-moon-round-t">
+    <div class="head">
+      <span class="t" id="mvstep-moon-round-t">{W.STEP_TITLES['moon-round']}</span>
+      <span class="h"><input id="mvstep-loop-h" type="number" min="0" step="100" bind:value={steps.loopH} aria-label={W.STEP_HEIGHT(W.STEP_TITLES['moon-round'])} /><span class="u">km</span></span>
+      {@render add('moon-round')}
+    </div>
+    <p class="about" class:why={!!why('moon-round')}>{why('moon-round') ?? W.STEP_ABOUT['moon-round']}</p>
+  </div>
+
   <div class="said" aria-live="polite">
     {#if steps.busy}<p class="note" id="mvstep-busy">{W.STEP_BUSY}</p>
     {:else if said}
       <p class="note" class:bad={!!steps.refused} id="mvstep-said">{said}</p>
       {#if steps.done}<button type="button" class="quiet" id="mvstep-undo" onclick={() => steps.undo()}>{W.STEP_UNDO}</button>{/if}
+      {#if steps.done?.kind === 'moon-round'}<p class="note" id="mvstep-free-off">{W.FREE_OFF_STEP}</p>{/if}
       {#if steps.done && short > 0.5}<p class="note bad" id="mvstep-short">{W.stepsShort(short)}</p>{/if}
     {/if}
   </div>

@@ -119,7 +119,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const raf2 = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 /* The globe's queue of frames drawn out. A change of spacecraft swings the camera for two or three seconds, and the software renderer falls
    behind it with the page's own thread idle, so the next press waits behind frames already asked for (2 to 8 s of them), and a step with a
-   limit of its own (the scheme's 4 s, full screen's 3 s) could end first. Caught up is ten pairs of frames running, each within 100 ms. */
+   limit of its own (4 s for the scheme, once) could end first. Caught up is ten pairs of frames running, each within 100 ms. */
 const caughtUp = async page => { for (let n = 0, end = Date.now() + 20000; n < 10 && Date.now() < end;) { const t = Date.now(); await raf2(page); n = Date.now() - t < 100 ? n + 1 : 0; } };
 const waitFor = (page, fn, arg, ms) => page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: ms || 15000 });
 let shots = 0;
@@ -352,7 +352,7 @@ async function walkSize(browser, srv, size, o) {
       for (const scheme of (flip = !flip) ? SCHEMES : SCHEMES.slice().reverse()) {   // the other way round each state: half the switches
         if (cur !== scheme) await timed('switch scheme', async () => {
           await page.emulateMedia({ colorScheme: scheme });
-          await waitFor(page, t => document.documentElement.dataset.theme === t, scheme, 4000).catch(() => {});
+          await waitFor(page, t => document.documentElement.dataset.theme === t, scheme, 20000).catch(() => {});
           await raf2(page);
           cur = scheme;
         });
@@ -549,16 +549,17 @@ async function structureChecks(page, size) {
     const s0 = await fs();
     if (!s0.enabled) chk(5, size.id + ': no full-screen button where the browser cannot show an element full screen', !s0.btn, JSON.stringify(s0));
     else {
-      /* each press waited for: the browser takes its own time to enter and to leave (600 ms was not always enough) */
+      /* each press waited for: the browser takes its own time to enter and to leave (3 s was not always enough on software WebGL). The
+         limit is only how long it may take; what it must look like is asked after */
       await page.click('#fullscreen');
-      await page.waitForFunction(() => !!document.fullscreenElement && /Exit/.test(document.getElementById('fullscreen').textContent), null, { timeout: 3000 }).catch(() => {});
+      await page.waitForFunction(() => !!document.fullscreenElement && /Exit/.test(document.getElementById('fullscreen').textContent), null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(200);
       const s1 = await fs();
       await page.click('.transport .fold'); await page.waitForTimeout(300);
       const sf = await fs();
       await page.click('.transport .fold'); await page.waitForTimeout(300);
       await page.click('#fullscreen');
-      await page.waitForFunction(() => !document.fullscreenElement && !/Exit/.test(document.getElementById('fullscreen').textContent), null, { timeout: 3000 }).catch(() => {});
+      await page.waitForFunction(() => !document.fullscreenElement && !/Exit/.test(document.getElementById('fullscreen').textContent), null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(200);
       const s2 = await fs();
       chk(5, size.id + ': "Full screen" puts the globe\'s view over the whole screen and "Exit full screen" brings it back',
@@ -605,11 +606,11 @@ async function structureChecks(page, size) {
     if (!m0.enabled) chk(5, size.id + ': no full-screen button under the map where the browser cannot show an element full screen', !m0.btn, JSON.stringify(m0));
     else {
       await page.click('#mapfull');
-      await page.waitForFunction(() => !!document.fullscreenElement && document.getElementById('mapfull').getAttribute('aria-pressed') === 'true', null, { timeout: 3000 }).catch(() => {});
+      await page.waitForFunction(() => !!document.fullscreenElement && document.getElementById('mapfull').getAttribute('aria-pressed') === 'true', null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(300);
       const m1 = await ms();
       await page.click('#mapfull');
-      await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 3000 }).catch(() => {});
+      await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(300);
       const m2 = await ms();
       chk(5, size.id + ': "Full screen" under the map puts the map, its controls and its key over the whole screen, the map whole above the timeline bar along its foot and its clock over it, and brings it back at its size (L86)',

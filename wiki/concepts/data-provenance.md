@@ -20,7 +20,7 @@ updated: 2026-12-23
 
 Every block was validated before embedding: 69-character lines, matching NORAD IDs across lines 1 and 2, correct mod-10 checksums, and no epoch older than 60 days. 202 duplicates were resolved by keeping the most recent epoch and 211 stale objects dropped; epochs span 2026-07-14 → 2026-09-14 (README.md#L4378-L4380). See [[tle-two-line-element-set]].
 
-Space-Track.org requires an account, so it is not queried at build time; SatNOGS is used as its practical republisher (README.md#L4382-L4384). At run time the optional cache API may ask Space-Track with an account of its own, for the one object on screen, as an OMM (ledger row L97, CHANGES-FROM-LEGACY.md#L152; README.md#L5374-L5383); the page never does. See [[live-element-refresh]].
+Space-Track.org requires an account, so it is not queried at build time; SatNOGS is used as its practical republisher (README.md#L4382-L4384). At run time the optional cache API may ask Space-Track with an account of its own, for the one object on screen, as an OMM (ledger row L97, CHANGES-FROM-LEGACY.md#L152; README.md#L5395-L5404); the page never does. See [[live-element-refresh]].
 
 ## Other embedded data
 
@@ -35,7 +35,7 @@ An orbit designed in the [[orbit-planner]] is built in the page and never added 
 
 ## Licence
 
-SatNOGS DB data is CC BY-SA 4.0. The transmitter table, the transponder table, the 1,437 SatNOGS element sets and the alias table are treated as adaptations under the same licence; the footer credits *SatNOGS DB (element sets, transmitters, alternative names), CC BY-SA 4.0* (README.md#L4925-L4938). The share-alike reaches that data, not the project's code, which is MIT (README.md#L4934-L4938; the README's *Licences*, README.md#L138-L152).
+SatNOGS DB data is CC BY-SA 4.0. The transmitter table, the transponder table, the 1,437 SatNOGS element sets and the alias table are treated as adaptations under the same licence; the footer credits *SatNOGS DB (element sets, transmitters, alternative names), CC BY-SA 4.0* (README.md#L4946-L4959). The share-alike reaches that data, not the project's code, which is MIT (README.md#L4955-L4959; the README's *Licences*, README.md#L138-L152).
 
 ## Provenance in exports
 

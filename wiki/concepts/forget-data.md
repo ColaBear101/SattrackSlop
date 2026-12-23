@@ -24,7 +24,7 @@ Cached copies are used for three or twelve hours and kept until fetched again or
 
 An [[embed]] (L102) stores nothing: `src/embed/memory.ts` gives it a `localStorage` in memory before any store starts, so it neither reads what the reader saved on the console nor writes over it (README.md#L4553-L4558).
 
-Some state is deliberately not stored: the uplink frequency typed into the tuning line is held in memory for one spacecraft and forgotten on reload (README.md#L5143-L5144).
+Some state is deliberately not stored: the uplink frequency typed into the tuning line is held in memory for one spacecraft and forgotten on reload (README.md#L5164-L5165).
 
 ## How the button works
 
@@ -40,7 +40,7 @@ The README names two (README.md#L1343-L1346): a live visit stores the element se
 
 ## Checks
 
-`tests/lib/forget.test.ts` scans the source for every key passed to `getItem`, `setItem` and `removeItem`, and fails on a key `src/lib/forget.ts` does not cover or on a listed key the code no longer uses (README.md#L1347-L1349). `verify-visitor.js` (group 10) shows that a double-click and a held Enter only arm the button, and forgets a store holding one key of every kind plus one belonging to someone else (README.md#L1349-L1350). The `models` and `catcolour` suites also exercise Forget (README.md#L5696-L5700).
+`tests/lib/forget.test.ts` scans the source for every key passed to `getItem`, `setItem` and `removeItem`, and fails on a key `src/lib/forget.ts` does not cover or on a listed key the code no longer uses (README.md#L1347-L1349). `verify-visitor.js` (group 10) shows that a double-click and a held Enter only arm the button, and forgets a store holding one key of every kind plus one belonging to someone else (README.md#L1349-L1350). The `models` and `catcolour` suites also exercise Forget (README.md#L5717-L5721).
 
 ## Related
 

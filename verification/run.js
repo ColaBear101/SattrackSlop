@@ -81,6 +81,9 @@ const STAGES = [
   /* the catalogue's dots coloured by class (L76): the default's colours value for value, each colouring, the key, a reload and Forget.
      Rebuilt page only; it hovers dots on software WebGL, so alone */
   { name: 'catcolour',   script: 'suites/verify-catcolour.js',    alone: true, target: 'new' },
+  /* the embed page (L102, L104, L105) in a frame on another origin's page, from the builder's own code: what each word of its address does,
+     the zoom, nothing stored, small frames. Rebuilt page only; three frames at a time on software WebGL, so alone. It needs the embed's build */
+  { name: 'embed',       script: 'suites/verify-embed.js',        alone: true, target: 'new' },
   { name: 'layout',      script: 'suites/verify-layout.js',       alone: true, target: 'new' },
   { name: 'planner-ui',  script: 'suites/verify-planner-ui.js',   alone: true },
   /* the page as a VISITOR gets it (no test flag): how the planner and the AR view arrive, which every other browser stage short-circuits

@@ -4564,6 +4564,13 @@ phone's has none; without them a key asked for shows in a narrow frame too. The 
 screen, is said under the map. A slim bar under the picture always links to the whole console on the same spacecraft, site and view
 (the embed's address less its own words), in a new tab. Without `card` the close-up's card is not shown, and with it the card has no model's description; a credit the model's licence asks for (Tiangong's, CC BY 4.0) is in the slim bar instead, while the close-up shows the model (`EMBED_CREDITS`, held to the card's); *Your model…* is never offered, since a reader's model is kept in IndexedDB and an embed keeps nothing.
 
+**In a small frame** what does not fit goes, in this order: the readouts (under 320 px tall; under 240 where the frame is 720 px wide
+or more), the camera row (under 320 px wide or about 180 tall; 240 tall under a finger), the logos, the drag hint and the map's key
+(under 240 tall), and the clock last (under 200). The picture, full screen, + and −, *Layers*, the tabs and the link to the console
+stay down to 200 × 150, and full screen has room for the rest. Under 720 px wide, with any control, + and − lie side by side at the
+left of the foot, across from *Full screen* and *Layers*. The note that suggests a lighter surface on a slow device (L98) is the
+console's alone: an embed's author chooses the surface, and an answer kept nowhere would bring the note back at every visit.
+
 **Deploying it.** `vercel.json` gives `/embed.html` a report-only policy of its own whose `frame-ancestors` is `*` (the console's and
 the planner's are `'self'`), naming its own inline script by hash, and `/embed/assets/` the immutable cache the console's assets have;
 `npm run check:csp` holds each page's policy to its script and its framing.
@@ -4572,7 +4579,21 @@ Checked by `tests/lib/embed-link.test.ts` (the builder's lists equal to the cons
 console's own `readUrl` and `readView`, the iframe's escaping, the console link), `tests/build/bundle.test.ts` (the header's button's two words in
 the entry and the builder's out of it, one `EmbedBuilder` chunk, which imports nothing of the close-up's chunks, the embed's files: scripts only, every shared asset present, no
 transmitter table, nothing of the test surface) and `check-deps` (the embed page is a layer of its own, `eapp`, which nothing of the
-console or the planner may import). The entry the console starts with grows by 285 bytes gzipped, to 91.91 KB of its 92 KB budget.
+console or the planner may import).
+
+And in a browser by `verify-embed.js` (88 checks), as another site's reader meets it. A host page is served from `localhost` and the
+build from `127.0.0.1`, so the frame is cross-origin, and nothing in it is reached by a test surface:
+- the code copied from the console's own builder, pasted into the host, for the globe and for the map: each draws, with its name, clock
+  and key, and the map never fetches the globe's scene;
+- each word of `ui=` alone shows its own part and no other; the theme, the speed, the place and its zone, the layers, the close-up
+  with its card and how the model flies, Tiangong's credit, the onboard camera, `also=`, the tabs, and an address of nonsense;
+- the wheel over the globe scrolls the host's page, and + and − zoom; with the view offered the wheel is the globe's;
+- after a visit that pressed things the frame's real storage is empty, and on the console's own origin the preview neither reads nor
+  writes what the reader saved;
+- at nine sizes from 200 × 150, in five looks, one of them under a finger, nothing scrolls sideways, every control shown is inside,
+  uncovered and apart, no line of text runs into another, and what a small frame keeps is there.
+
+The entry the console starts with grows by 285 bytes gzipped, to 91.91 KB of its 92 KB budget.
 
 #### The observer is a value now
 
@@ -5698,6 +5719,8 @@ npm run models       # a reader's own model, the rebuilt page only: every refusa
                      # taking the database
 npm run catcolour    # the catalogue's colours, the rebuilt page only: the default's colours value
                      # for value, each colouring, its key and hover, a reload and Forget
+npm run embed        # the embed page in a frame on another origin's page, from the builder's
+                     # own code (it needs the embed's build: npm run build:site)
 npm run layout       # the rebuilt console at twelve sizes, light and dark: nothing scrolls
                      # sideways, nothing covers a control or hangs off the screen, no text under
                      # 12 px, targets big enough to tap, and what the design promises

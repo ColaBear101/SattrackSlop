@@ -194,3 +194,9 @@ Operations:
 - Sources: changes-from-legacy (rows L62–L65, CHANGES-FROM-LEGACY.md#L117-L120), readme-moon-data-and-radio (README "Uplinks and transponders, from the same table", README.md#L5004-L5108, "Working a transponder", README.md#L5160-L5270, and the downlink table as a file, README.md#L4915), claude-md-project-instructions (CLAUDE.md#L3, #L14, #L16).
 - Updated: doppler-and-transmitters (a section, *Working a transponder*), satellite-aliases, forget-data (`gt.xpdr`), data-provenance, lazy-chunks-and-entry-budget (`xpdr`, the tables as files, the entry 91,546 bytes), change-ledger, changes-from-legacy (the four rows, the themed map), claude-md-project-instructions, index.
 - README and ledger citations re-based through the inserted lines (1,517 numbers in 59 files), with a script that reads the line map from the diff. log.md was not re-based.
+
+## [2026-12-23] update | the embed has a browser suite (`verify-embed.js`)
+- Sources: readme-moon-data-and-radio (README "Embedding a view in another page", its checks, README.md#L4584-L4593, and "Running it", README.md#L5722-L5723), claude-md-project-instructions (CLAUDE.md#L17, the embed's bullet, edited in place).
+- The suite found two faults, corrected with it: the lighter-surface note over every embed on a slow device, and controls out of a small frame (README.md#L4567-L4572, CHANGES-FROM-LEGACY.md#L157).
+- Updated: embed (a section, *In a small frame*; how it is checked; the open question "No browser suite drives `embed.html` yet" answered), verification-harness (the stage).
+- README citations re-based through the inserted lines. log.md was not re-based.

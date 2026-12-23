@@ -6,7 +6,7 @@ aliases: ["verification/", "run.js", "harness.js"]
 tags: [verification, architecture]
 sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-23
 ---
 
 # Verification harness (`verification/`)
@@ -52,6 +52,10 @@ Outputs (`.build/`, `.logs/`, `screens/`, `.ab3d-out/`, `perf-last.json`, `last-
 ## Operating constraints
 
 Several stages are timing-sensitive (pov, ab3d, planner-ui, the AR suite and ar-snap), so no other browser should run during a full run, and a failure that passes alone counts as a load flake only after it has actually been run alone (CLAUDE.md#L27). Run times support this: `verify-ar-snap` took 53 s alone and 120 s in one run of the whole set (CHANGES-FROM-LEGACY.md#L46).
+
+## The embed's stage
+
+`verify-embed.js` (stage `embed`, run alone; `npm run embed`) drives [[embed]] from a host page on another origin. It needs the embed's build (`npm run build:site`), and is in `test:all`, not `test:fast` (README.md#L4584-L4593, README.md#L5722-L5723, CLAUDE.md#L17).
 
 ## The mission planner's stages
 

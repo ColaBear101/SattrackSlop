@@ -38,7 +38,7 @@ From CLAUDE.md#L23: `npm run dev` (Vite plus the API), `build`, `preview`; `test
 
 ## Owner approval in practice
 
-The rules forbid outward actions without being asked; the ledger shows the corresponding practice for data and scope. External downloads baked into the page are recorded with the owner's approval and date — the city-lights mosaic on 2026-10-08 (CHANGES-FROM-LEGACY.md#L14, CHANGES-FROM-LEGACY.md#L98) and CelesTrak's satcat on 2026-11-20 (CHANGES-FROM-LEGACY.md#L127) — and departures such as removing the "Outside the brief" notice or raising the entry budget to 92 KB are recorded as the owner's instruction or decision (CHANGES-FROM-LEGACY.md#L97, CHANGES-FROM-LEGACY.md#L123).
+The rules forbid outward actions without being asked; the ledger shows the corresponding practice for data and scope. External downloads baked into the page are recorded with the owner's approval and date — the city-lights mosaic on 2026-10-08 (CHANGES-FROM-LEGACY.md#L14, CHANGES-FROM-LEGACY.md#L98) and CelesTrak's satcat on 2026-11-20 (CHANGES-FROM-LEGACY.md#L131) — and departures such as removing the "Outside the brief" notice or raising the entry budget to 92 KB are recorded as the owner's instruction or decision (CHANGES-FROM-LEGACY.md#L97, CHANGES-FROM-LEGACY.md#L127).
 
 ## Related
 

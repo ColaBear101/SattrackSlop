@@ -2,7 +2,7 @@
 type: source
 title: "README: overview, the assignment, and parts (a)–(c)"
 authors: ["SattrackSlop project"]
-raw: "README.md#L1-L751"
+raw: "README.md#L1-L758"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
@@ -28,41 +28,41 @@ The first 694 lines of `README.md` hold two things: a short public front page fo
 - **Where things are** (README.md#L124-L135) — a directory table pointing at `src/`, `server/`, `data/`, `public/`, `verification/`, `CHANGES-FROM-LEGACY.md` ([[change-ledger]]) and `CLAUDE.md` ([[project-working-rules]]).
 - The technical README is folded inside a `<details>` block, described as "about 3,600 lines" and written with AI assistance (README.md#L155-L158).
 
-## Technical README opening (L121–L351)
+## Technical README opening (L121–L358)
 
 - **Restated scope.** The assignment, and the remark that the engine now also runs a Moon-centred console and an Earth–Moon libration-point view, because the central body was the only Earth-specific thing (README.md#L162-L167) — see [[central-body-seam]].
 - **Build and fetches.** The Earth console is a Svelte 5 + TypeScript app built with Vite 8 and cannot be opened from disk; the Moon pages are plain scripts in `public/` and still can (README.md#L175-L184). A bulleted inventory of what each page fetches, on load and only when asked (README.md#L186-L221): satellite.js 6.0.1 and three.js r128 are bundled from npm on the Earth page and pinned by hash; element sets come from the cache API `/api/tle/<n>` or CelesTrak's `gp.php` with the mirror as fallback, reused for three hours with failures retried after five minutes (README.md#L193-L202); histories from `/api/history/<n>` or CelesTrak's `graph-orbit-data.php` (README.md#L204-L207). See [[live-element-refresh]] and [[data-provenance]].
-- **What's here** (README.md#L223-L374). Three pages over one shared core in two forms — classic scripts in `public/core/` (lunar page) and the TypeScript port in `src/lib/core/` (Earth console), held bit-for-bit equal by `tests/lib/core-equivalence.test.ts` (README.md#L225-L228). A long annotated directory tree follows (README.md#L231-L368), including `body.ts` (central-body properties), `propagator.ts` (SGP4 for Earth TLEs), the planner files, the AR modules, the scene, `server/`, `data/` (catalogue.txt with its 2,158 element sets, README.md#L330), scripts, tests and `verification/`. The one-way dependency graph is enforced by `npm run check:deps` (README.md#L370-L374) — see [[layer-dependency-rule]].
-- **Status** (README.md#L376-L389). The Earth console is the finished piece, held to the bit-identical gate on every change (README.md#L378-L379). Both Moon pages are marked *testing*: not covered by the gate, ephemerides baked at build time because Horizons sends no CORS header, positions agreeing with Horizons to about 1.5 km near a daily anchor and tens of km between, and two of five spacecraft without a published ephemeris; each page shows its own staleness (README.md#L381-L389). See [[earth-moon-page]] and [[lunar-track-console]].
+- **What's here** (README.md#L223-L381). Three pages over one shared core in two forms — classic scripts in `public/core/` (lunar page) and the TypeScript port in `src/lib/core/` (Earth console), held bit-for-bit equal by `tests/lib/core-equivalence.test.ts` (README.md#L225-L228). A long annotated directory tree follows (README.md#L231-L375), including `body.ts` (central-body properties), `propagator.ts` (SGP4 for Earth TLEs), the planner files, the AR modules, the scene, `server/`, `data/` (catalogue.txt with its 2,158 element sets, README.md#L337), scripts, tests and `verification/`. The one-way dependency graph is enforced by `npm run check:deps` (README.md#L377-L381) — see [[layer-dependency-rule]].
+- **Status** (README.md#L383-L396). The Earth console is the finished piece, held to the bit-identical gate on every change (README.md#L385-L386). Both Moon pages are marked *testing*: not covered by the gate, ephemerides baked at build time because Horizons sends no CORS header, positions agreeing with Horizons to about 1.5 km near a daily anchor and tens of km between, and two of five spacecraft without a published ephemeris; each page shows its own staleness (README.md#L388-L396). See [[earth-moon-page]] and [[lunar-track-console]].
 
-## The assignment and the satellite (L352–L441)
+## The assignment and the satellite (L359–L448)
 
-- **The brief.** Select a satellite from CelesTrak's Earth Resources group, report its elements, plot a day of ground track, total its visibility from Bangkok above a 5° mask (README.md#L393-L395).
-- **KNACKSAT-2 is outside the brief.** The worked example uses [[knacksat-2]] (NORAD 67683, 1998-067XZ), which is not in that group: `verification/fixtures/resource.txt`, a copy of the group's 167 element sets, has no entry for it, and it entered the catalogue from SatNOGS (README.md#L400-L410). It remains the page's default.
-- **The element set and epoch.** The three-line TLE is quoted, with epoch 2026-09-12 07:29:09.993 UTC (README.md#L412-L418). Every README figure is computed from that set with the window opening at its epoch; the live page fetches a newer set and opens at the reader's clock, so its numbers differ by design (README.md#L420-L424) — see [[tle-two-line-element-set]] and [[assignment-snapshot-tle-embedded]].
-- **The picker and the watchlist** (README.md#L435-L480). Search ranking (prefix, then contains, then word-by-word matching, then other names from SatNOGS DB — see [[satellite-aliases]]), Unicode handling, the *decayed now* mark ([[decayed-objects]]), and a star-toggled watchlist of up to 50 spacecraft stored under `gt.watch` (README.md#L475-L478).
+- **The brief.** Select a satellite from CelesTrak's Earth Resources group, report its elements, plot a day of ground track, total its visibility from Bangkok above a 5° mask (README.md#L400-L402).
+- **KNACKSAT-2 is outside the brief.** The worked example uses [[knacksat-2]] (NORAD 67683, 1998-067XZ), which is not in that group: `verification/fixtures/resource.txt`, a copy of the group's 167 element sets, has no entry for it, and it entered the catalogue from SatNOGS (README.md#L407-L417). It remains the page's default.
+- **The element set and epoch.** The three-line TLE is quoted, with epoch 2026-09-12 07:29:09.993 UTC (README.md#L419-L425). Every README figure is computed from that set with the window opening at its epoch; the live page fetches a newer set and opens at the reader's clock, so its numbers differ by design (README.md#L427-L431) — see [[tle-two-line-element-set]] and [[assignment-snapshot-tle-embedded]].
+- **The picker and the watchlist** (README.md#L442-L487). Search ranking (prefix, then contains, then word-by-word matching, then other names from SatNOGS DB — see [[satellite-aliases]]), Unicode handling, the *decayed now* mark ([[decayed-objects]]), and a star-toggled watchlist of up to 50 spacecraft stored under `gt.watch` (README.md#L482-L485).
 
-## (a) Orbital elements at epoch (L443–L517)
+## (a) Orbital elements at epoch (L450–L524)
 
-A table of the six elements with their TLE column sources (README.md#L484-L491). Five are read literally; the semi-major axis is SGP4's Brouwer value, 6741.908 km, recovered from the TLE's Kozai mean motion, against a naive Kepler-third-law 6741.396 km (README.md#L498-L514) — explained in [[brouwer-vs-kozai-mean-motion]]. All six are SGP4 mean elements, not osculating ones; the osculating orbit at epoch has a = 6747.93 km (README.md#L493-L496, L504-L511). Derived figures — nodal period 91.75 min, altitude 358.0–383.8 km — are measured from the propagation (README.md#L529-L536), with a fallback "Kepler period" for near-equatorial deep-space objects (README.md#L542-L553). The drag term `ndot = .00056149` means the set goes stale fast (README.md#L555-L556).
+A table of the six elements with their TLE column sources (README.md#L491-L498). Five are read literally; the semi-major axis is SGP4's Brouwer value, 6741.908 km, recovered from the TLE's Kozai mean motion, against a naive Kepler-third-law 6741.396 km (README.md#L505-L521) — explained in [[brouwer-vs-kozai-mean-motion]]. All six are SGP4 mean elements, not osculating ones; the osculating orbit at epoch has a = 6747.93 km (README.md#L500-L503, L511-L518). Derived figures — nodal period 91.75 min, altitude 358.0–383.8 km — are measured from the propagation (README.md#L536-L543), with a fallback "Kepler period" for near-equatorial deep-space objects (README.md#L549-L560). The drag term `ndot = .00056149` means the set goes stale fast (README.md#L562-L563).
 
-## (b) Ground track (L519–L549)
+## (b) Ground track (L526–L556)
 
-24 h from epoch at 10 s steps (8641 points) on an equirectangular map, TEME → ECEF → geodetic on WGS-84, with Bangkok-visible segments overdrawn (README.md#L560-L564). The track spans ±51.8° geodetic latitude (README.md#L566-L569), and the inclination card explains how the track's reach differs from i, including deep-space drift of the mean inclination (README.md#L571-L588). See [[ground-track]].
+24 h from epoch at 10 s steps (8641 points) on an equirectangular map, TEME → ECEF → geodetic on WGS-84, with Bangkok-visible segments overdrawn (README.md#L567-L571). The track spans ±51.8° geodetic latitude (README.md#L573-L576), and the inclination card explains how the track's reach differs from i, including deep-space drift of the mean inclination (README.md#L578-L595). See [[ground-track]].
 
-## (c) Visibility from Bangkok (L551–L669)
+## (c) Visibility from Bangkok (L558–L676)
 
-899.7 s (14.99 min, 1.04 % of the day) over 2 passes, with a pass table (README.md#L592-L597). Method: 4 s scan, crossings bisected to 1 ms (README.md#L602-L605); window-edge passes marked `*`; countdown searching 48 h beyond the window (README.md#L611-L617); passes grouped by local day with Sun times checked against NOAA (README.md#L619-L641); grey/ringed rows for flown passes (README.md#L643-L652); a display-only filter (README.md#L654-L675); a live sky plot (README.md#L677-L703). Geometry only, no refraction — which at 5° would add about 8.4 s (README.md#L705-L708). See [[pass-prediction]], and for the naked-eye and Sun parts [[sunlit-visibility]].
+899.7 s (14.99 min, 1.04 % of the day) over 2 passes, with a pass table (README.md#L599-L604). Method: 4 s scan, crossings bisected to 1 ms (README.md#L609-L612); window-edge passes marked `*`; countdown searching 48 h beyond the window (README.md#L618-L624); passes grouped by local day with Sun times checked against NOAA (README.md#L626-L648); grey/ringed rows for flown passes (README.md#L650-L659); a display-only filter (README.md#L661-L682); a live sky plot (README.md#L684-L710). Geometry only, no refraction — which at 5° would add about 8.4 s (README.md#L712-L715). See [[pass-prediction]], and for the naked-eye and Sun parts [[sunlit-visibility]].
 
-## How the Earth numbers are checked (L671–L712)
+## How the Earth numbers are checked (L678–L719)
 
-An independent second implementation cross-checks element parsing, SGP4's un-Kozai step, topocentric elevation, the visibility total and a 1 s brute-force count (899 s vs 899.7 s), and both sides are pinned to the same satellite.js 6.0.1 bytes (README.md#L712-L747). Command: `npm run build:shims`, then `GT_TARGET=new node verification/suites/verify.js` (README.md#L749-L750). See [[independent-reference-checks]] and [[verification-harness]].
+An independent second implementation cross-checks element parsing, SGP4's un-Kozai step, topocentric elevation, the visibility total and a 1 s brute-force count (899 s vs 899.7 s), and both sides are pinned to the same satellite.js 6.0.1 bytes (README.md#L719-L754). Command: `npm run build:shims`, then `GT_TARGET=new node verification/suites/verify.js` (README.md#L756-L757). See [[independent-reference-checks]] and [[verification-harness]].
 
 ## Notes on the source
 
 - The `<details>` summary calls the technical README "about 3,600 lines" (README.md#L158), but in this snapshot it runs from L106 to L4187, about 4,000 lines; the label looks stale.
 - L672 says the visibility total is stable "to 10 milliarcseconds" across scan steps. A total of time is not measured in arcseconds; the unit looks like a slip (milliseconds is the likely intent, though the README does not say so).
-- L648-L649 calls the 5° analysis "radio visibility, not naked-eye", while the page also gives a per-pass naked-eye verdict (README.md#L29, L641-L643). The two are consistent — the total is geometric; the verdict is a separate test — but a reader of L648 alone could miss the verdict.
+- L648-L649 calls the 5° analysis "radio visibility, not naked-eye", while the page also gives a per-pass naked-eye verdict (README.md#L29, L648-L650). The two are consistent — the total is geometric; the verdict is a separate test — but a reader of L648 alone could miss the verdict.
 
 ## Where this fits
 

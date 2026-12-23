@@ -166,6 +166,8 @@
   /* The pill says "Plan" alone where the header is tight (its name for a screen reader is "Plan an orbit" either way): it is the one cell
      that grows with its words, and the header must be as tall with it as without it. The old page's rule, at the old page's width. */
   @media (max-width: 1080px) { .pl-more { display: none; } }
+  /* one line of ids still about 900 px, where the row is tightest, once a set is 100 days old ("epoch 101.7 days old") */
+  @media (min-width: 861px) and (max-width: 960px) { .ids { column-gap: var(--space-1); } }
 
   /* narrow: the name and the theme toggle share a row, the observer, Embed and the planner sit under them, and the
      ids shrink to NORAD and the age chip, so the first screen is mostly the map */

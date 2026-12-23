@@ -13,7 +13,7 @@ A Two-Line Element set (TLE) is the text format in which the console receives a 
 
 ## The assignment's element set
 
-The README works every figure from one set for [[knacksat-2]] (README.md#L412-L418):
+The README works every figure from one set for [[knacksat-2]] (README.md#L419-L425):
 
 ```
 KNACKSAT-2
@@ -21,11 +21,11 @@ KNACKSAT-2
 2 67683  51.6258 213.5681 0007959 152.6345 207.5073 15.68476422 33916
 ```
 
-The epoch field reads day 255.31192122 of 2026, which the README gives as 2026-09-12 07:29:09.993 UTC (README.md#L418).
+The epoch field reads day 255.31192122 of 2026, which the README gives as 2026-09-12 07:29:09.993 UTC (README.md#L425).
 
 ## What is stored where
 
-The element table in section (a) names the line-2 columns the page reads (README.md#L484-L491):
+The element table in section (a) names the line-2 columns the page reads (README.md#L491-L498):
 
 | Element | Line 2 columns | KNACKSAT-2 value |
 |---|---|---|
@@ -35,26 +35,26 @@ The element table in section (a) names the line-2 columns the page reads (README
 | Argument of perigee ω | 35–42 | 152.6345° |
 | Mean anomaly M | 44–51 | 207.5073° |
 
-Five of the six classical elements are stored literally; the semi-major axis is not (README.md#L493-L494). It has to be derived from the mean motion (15.68476422 rev/day here, README.md#L501), and the README warns that this mean motion is a *Kozai* mean motion, so applying Kepler's third law directly gives a value SGP4 does not use — see [[brouwer-vs-kozai-mean-motion]].
+Five of the six classical elements are stored literally; the semi-major axis is not (README.md#L500-L501). It has to be derived from the mean motion (15.68476422 rev/day here, README.md#L508), and the README warns that this mean motion is a *Kozai* mean motion, so applying Kepler's third law directly gives a value SGP4 does not use — see [[brouwer-vs-kozai-mean-motion]].
 
 ## Mean, not osculating
 
-All six elements a TLE yields are SGP4 *mean* elements — the theory's averaged orbit with periodic terms removed — and not the osculating elements of the instantaneous two-body orbit (README.md#L494-L496). For KNACKSAT-2 the osculating ω at epoch is 83.03° against the mean 152.63°, and the osculating a is 6747.93 km against the mean 6741.908 km (README.md#L521-L523). At small eccentricity ω and M are individually poorly defined; only their sum, the argument of latitude, means much (README.md#L524-L526).
+All six elements a TLE yields are SGP4 *mean* elements — the theory's averaged orbit with periodic terms removed — and not the osculating elements of the instantaneous two-body orbit (README.md#L501-L503). For KNACKSAT-2 the osculating ω at epoch is 83.03° against the mean 152.63°, and the osculating a is 6747.93 km against the mean 6741.908 km (README.md#L528-L530). At small eccentricity ω and M are individually poorly defined; only their sum, the argument of latitude, means much (README.md#L531-L533).
 
 ## Drag term and staleness
 
-Line 1 carries the first derivative of mean motion; for KNACKSAT-2 it is `ndot = .00056149`, which the README calls three orders of magnitude larger than a sun-synchronous imager's: at 360 km the atmosphere is still biting and the set goes stale fast (README.md#L555-L556). The live page therefore fetches a newer set on load and refreshes it while the spacecraft is on screen — every three hours, reusing an answer for three hours and retrying a failure after five minutes (README.md#L110, L177-L184). See [[live-element-refresh]] and [[celestrak]].
+Line 1 carries the first derivative of mean motion; for KNACKSAT-2 it is `ndot = .00056149`, which the README calls three orders of magnitude larger than a sun-synchronous imager's: at 360 km the atmosphere is still biting and the set goes stale fast (README.md#L562-L563). The live page therefore fetches a newer set on load and refreshes it while the spacecraft is on screen — every three hours, reusing an answer for three hours and retrying a failure after five minutes (README.md#L110, L177-L184). See [[live-element-refresh]] and [[celestrak]].
 
 ## Where TLEs come from in the project
 
-- `data/catalogue.txt` holds the 2,158 element sets that ship with the page (README.md#L330); under `?tle=embedded` these are used as-is and no newer set is asked for (README.md#L426-L428) — see [[assignment-snapshot-tle-embedded]].
+- `data/catalogue.txt` holds the 2,158 element sets that ship with the page (README.md#L337); under `?tle=embedded` these are used as-is and no newer set is asked for (README.md#L433-L435) — see [[assignment-snapshot-tle-embedded]].
 - Live sets come from the optional cache API (`/api/tle/<n>`) or CelesTrak's `gp.php`, with `tle.ivanstanojevic.me` as fallback (README.md#L193-L199).
-- The planner turns typed mean elements into a TLE of the user's own, with a matched B* (README.md#L264-L265) — see [[elements-to-tle-conversion]].
-- `verification/fixtures/resource.txt` is a copy of CelesTrak's Earth Resources group, 167 element sets, used by the checks (README.md#L405, L707).
+- The planner turns typed mean elements into a TLE of the user's own, with a matched B* (README.md#L268-L269) — see [[elements-to-tle-conversion]].
+- `verification/fixtures/resource.txt` is a copy of CelesTrak's Earth Resources group, 167 element sets, used by the checks (README.md#L412, L714).
 
 ## How parsing is checked
 
-The independent second implementation does its own TLE column parsing; the five elements read straight from the TLE agree with the page's to better than 1e-12 relative (README.md#L712-L716). See [[independent-reference-checks]].
+The independent second implementation does its own TLE column parsing; the five elements read straight from the TLE agree with the page's to better than 1e-12 relative (README.md#L719-L723). See [[independent-reference-checks]].
 
 ## Related
 

@@ -9,7 +9,8 @@
  *
  * Eight groups, each measured on the page as it is (the chunk names are assets/<name>-<hash>.js):
  *   1  a fresh visitor on a desktop: the first answer before any planner chunk, the pill from the first paint, the planner's chunks
- *      once each when the browser idles, no AR chunk, no test surface, nothing on the window, nothing in storage, nobody else asked;
+ *      once each when the browser idles, no AR chunk, no test surface, no transponder calculator (its chunk and its table, L63, are for
+ *      whoever opens "Uplink and transponders"), nothing on the window, nothing in storage, nobody else asked;
  *      the report's footer states the version, the repository and the licence of the SatNOGS DB data, and no licence for the code (L49);
  *      and the control that a live visit does ask the page's own cache API (/api/tle/<n>), which group 4 says it does not under the snapshot
  *   2  a visitor with a saved orbit: it is listed once the planner is up, the record is not rewritten, the planner lists it
@@ -84,8 +85,17 @@ const FAMILY = ['planner', 'plannerui', 'advisor', 'advisor-copy', 'parts'];
 /* three.js is a chunk of its own since the realistic globe and the close-up (L71, L72) share it with the scene; realism, closeup and uploads
    are theirs, fetched only when they are asked for; catcolour and satcat are the catalogue's colours by class and CelesTrak's table for
    them (L76), fetched only when a colouring is chosen (verify-catcolour.js) */
-const EXPECTED = FAMILY.concat(['lifetime', 'chunk', 'scene', 'sky-data', 'transmitters', 'surface', 'Report', 'reporter', 'treaty2', 'index-client',
-  'three.module', 'realism', 'closeup', 'uploads', 'catcolour', 'satcat', 'flight']);
+const EXPECTED = FAMILY.concat(['lifetime', 'chunk', 'scene', 'sky-data', 'surface', 'Report', 'reporter', 'treaty2', 'index-client',
+  'three.module', 'realism', 'closeup', 'uploads', 'catcolour', 'satcat', 'flight', 'xpdr']);
+/* The transponder calculator (CHANGES-FROM-LEGACY.md, L63): its chunk, xpdr (in EXPECTED), and its table, a file of the page's own
+   (assets/transponders-<hash>.json, fetched, not imported: a browser keeps a failed import() for the life of the page), are asked for
+   when "Uplink and transponders" is first opened, never by a visit that does not open it. */
+const XPDR_TABLE = /^\/assets\/transponders-[A-Za-z0-9_-]{8}\.json$/;
+/* The downlink table and the picker's other names are files of the page's own too, fetched, not imported (L65): the downlink table once by
+   every visit, after its first analysis (the box under the sky plot lists its downlinks), the other names only once something is typed
+   into the picker, which a plain visit does not do. */
+const TX_TABLE = /^\/assets\/transmitters-[A-Za-z0-9_-]{8}\.json$/, ALIAS_TABLE = /^\/assets\/aliases-[A-Za-z0-9_-]{8}\.json$/;
+const pathOf = u => { try { return new URL(u, 'http://x').pathname; } catch (e) { return ''; } };
 /* ...and the six files whose refusal takes the planner away (group 5). */
 const REFUSED = FAMILY.concat(['lifetime']);
 /* The two element-set sources the page asks directly when no cache API answers as itself (CHANGES-FROM-LEGACY 7). Nothing else. */
@@ -103,7 +113,7 @@ const SEED = JSON.stringify({ v: 1, next: 2, items: [{ id: 'c1', name: 'Saved ea
 const LONDON = { lat: 51.5, lon: -0.12, altKm: 0.02, name: 'London', tz: 0, zone: 'Europe/London', where: 'England' };
 const SEED_ALL = {
   'obs-site': JSON.stringify(LONDON), 'obs-recent': JSON.stringify([LONDON]), 'gt.prefs': JSON.stringify({ theme: 'dark', tab: 'map' }), 'gt.surface': 'vector',
-  'gt.custom': SEED, 'gt.arlens': '60', 'gt.araim': 'head', 'gt.arradar': '0', 'gt.watch': '["25544"]',
+  'gt.custom': SEED, 'gt.arlens': '60', 'gt.araim': 'head', 'gt.arradar': '0', 'gt.watch': '["25544"]', 'gt.xpdr': '{"24278":400}',
   'tle:25544': JSON.stringify({ l1: '', l2: '', src: 'celestrak', at: 0 }), 'hist:25544': JSON.stringify({ at: 0, P: [] }), 'someone-else': 'keep me'
 };
 const PAGE_KEY = /^(gt\.|obs-|tle:|hist:)/;
@@ -265,8 +275,8 @@ const isApi = (srv, u) => u.startsWith(srv.origin + '/') && /^\/api\//.test(new 
    the entry and the lifetime chunk both make; it was inside the entry chunk until the decay history's direct fetch and CelesTrak's page
    reader left it (CHANGES-FROM-LEGACY.md, L68), and with them the lifetime chunk's last import from it); the 92 KB budget (ENTRY_BUDGET) is for
    that sum (the report below the first screen, the element-set client and the planner are chunks of their own). */
-/* total: index, scene, sky-data, transmitters, lifetime, and the Decay panel's own life and draw-life (counted whether or not the visit fetched
-   them: see DECAY_OWN). */
+/* total: index, scene, sky-data, lifetime, and the Decay panel's own life and draw-life (counted whether or not the visit fetched them: see
+   DECAY_OWN). The downlink table was a chunk counted here until it became a file of its own (L65): it is data now, weighed under all. */
 const ENTRY_GRAPH = ['index', 'index-client', 'rich', 'rolldown-runtime'];
 /* fetched when the section is near, or at idle, or on the first ask of the API: which comes first depends on the layout and the machine, so
    each is counted whether or not the visit fetched it */
@@ -281,7 +291,7 @@ const DECAY_OWN = ['life', 'draw-life', 'Report', 'reporter', 'treaty2', ...ENTR
    the page's opening surface since L98, brings its own chunks (realism, look-glsl, moon, attitude, RealNote: total 356120, was 327910 on Blue
    Marble & city lights) and its maps (the clouds, the Milky Way's 2048, the Moon, and the day and night maps it draws on: all 2733481, was
    1324275, and 6066 kB before L101's trims); the entry keeps its measurement, since the 92 KB budget binds below its ceiling */
-const MEASURED = { entry: 89992, total: 356120, all: 2733481 };   // total was 327910 and all 1324275 until L101; all was 1194100 before the city lights (132570 bytes) became a file of the page's own   // entry was 87601 (index 68948 + index-client 18441 + rich 212), and 83274 (index 64538 + index-client 18483 + rich 253) until the pass list's day headers (CHANGES-FROM-LEGACY.md, L55) took it 163 bytes past the ceiling 5 % above that; total was 309367
+const MEASURED = { entry: 89992, total: 335980, all: 2733481 };   // total was 356120 until the downlink table (20140 bytes) stopped being a chunk (L65): taken off, so that the ceiling came down with it; it was 327910 and all 1324275 until L101; all was 1194100 before the city lights (132570 bytes) became a file of the page's own   // entry was 87601 (index 68948 + index-client 18441 + rich 212), and 83274 (index 64538 + index-client 18483 + rich 253) until the pass list's day headers (CHANGES-FROM-LEGACY.md, L55) took it 163 bytes past the ceiling 5 % above that; total was 309367
 const ENTRY_BUDGET = 92000;                                        // the budget that binds for the entry: 90 KB until L71-L73
 const CEIL = { entry: Math.ceil(MEASURED.entry * 1.05), total: Math.ceil(MEASURED.total * 1.05), all: Math.ceil(MEASURED.all * 1.05), entryMeasured: MEASURED.entry, totalMeasured: MEASURED.total, allMeasured: MEASURED.all };
 const kB = n => (n / 1000).toFixed(1) + ' kB';
@@ -312,6 +322,12 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
       for (const f of fs.readdirSync(path.join(srv.root, 'assets')).filter(f => f.endsWith('.js'))) (byName[chunkOf('/assets/' + f)] = byName[chunkOf('/assets/' + f)] || []).push(f);
       chk('every chunk the checks below name is one file in the build (a rename would make each "not requested" vacuous; the "requested once" checks prove the planner\'s and the AR view\'s names on the wire)',
         EXPECTED.every(n => (byName[n] || []).length === 1), EXPECTED.map(n => n + ' ' + ((byName[n] || []).join(',') || 'MISSING')).join('  '));
+      const tables = fs.readdirSync(path.join(srv.root, 'assets')).filter(f => XPDR_TABLE.test('/assets/' + f));
+      chk('...and the transponder table is one file of its own (assets/transponders-<hash>.json), so that "not requested" below means something', tables.length === 1, tables.join(', ') || 'MISSING');
+      const files = re => fs.readdirSync(path.join(srv.root, 'assets')).filter(f => re.test('/assets/' + f));
+      chk('...and so are the downlink table and the other names (assets/transmitters-<hash>.json, assets/aliases-<hash>.json), with no chunk of either',
+        files(TX_TABLE).length === 1 && files(ALIAS_TABLE).length === 1 && !byName.transmitters && !byName.aliases,
+        files(TX_TABLE).concat(files(ALIAS_TABLE)).join(', ') + '; chunks: ' + ((byName.transmitters || []).concat(byName.aliases || []).join(', ') || 'none'));
     } else note('(GT_URL: the build\'s files cannot be listed; the "requested once" checks prove the names on the wire)');
   }
 
@@ -368,6 +384,12 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
       chk('the page, live, asks its own cache API for the element set (/api/tle/<n>): the control for group 4, where under ?tle=embedded it must not', apiPaths.some(p => /^\/api\/tle\//.test(p)), apiPaths.join(' ') || 'none');
       chk('the AR chunk is not requested (a fine pointer is offered the desktop\'s AR, L90, whose chunk is fetched at its first press, not before)', count(w, 'chunk') === 0, 'chunk requests: ' + count(w, 'chunk'));
       chk('the test surface chunk is not requested', count(w, 'surface') === 0, 'surface requests: ' + count(w, 'surface'));
+      const tablesAsked = w.reqs.filter(u => XPDR_TABLE.test(pathOf(u))).length;
+      chk('the transponder calculator\'s chunk (xpdr) and its table (transponders) are not requested: nobody opened "Uplink and transponders" (L63)', count(w, 'xpdr') === 0 && tablesAsked === 0,
+        'xpdr requests: ' + count(w, 'xpdr') + ', transponders requests: ' + tablesAsked);
+      const txAsked = w.reqs.filter(u => TX_TABLE.test(pathOf(u))).length, aliasAsked = w.reqs.filter(u => ALIAS_TABLE.test(pathOf(u))).length;
+      chk('the downlink table is fetched once (a file of its own, L65), and the other names and their finder not at all: nobody typed into the picker',
+        txAsked === 1 && aliasAsked === 0 && count(w, 'alias') === 0, 'transmitters ' + txAsked + ', aliases ' + aliasAsked + ', alias ' + count(w, 'alias'));
       const win = await w.page.evaluate(n => n.map(k => k + ':' + typeof window[k]), FACADE);
       chk('nothing of the facade is on the window (' + FACADE.join(', ') + ')', win.every(s => /:undefined$/.test(s)), win.filter(s => !/:undefined$/.test(s)).join(' ') || 'all undefined');
       /* L90: a desktop is offered AR, the sky drawn on the screen and looked round with the mouse; the view comes in at the press, so until then it is not in the page */

@@ -13,7 +13,8 @@
  * Each size is visited once, in these states, and every sweep runs in each of them, in light and in dark:
  *   default . the Layers panel . the spacecraft picker (and on a query whose rows are marked "decayed now") . the observer form . the window
  *   popover . the Map tab . the answer rail (its three tabs,
- *   the pass list's filter open, and folded, where it folds) . the orbit planner (a drawer, a sheet or a panel, by width)
+ *   the pass list's filter open, and folded, where it folds, and the transponder calculator open on QO-100, L63) . FO-29 with the Professor's
+ *   group that holds "Go to Orbital decay" open (L64) . the orbit planner (a drawer, a sheet or a panel, by width)
  *   and, on a second page whose storage holds a comparison left open (seeded in that page alone), the decay comparison with nine rows,
  *   its search open, and its chart's view changed and zoomed with the reading shown
  *
@@ -116,6 +117,10 @@ const TIMES = {};   // where the run's time goes, printed with --verbose
 const timed = async (k, fn) => { const t = Date.now(); try { return await fn(); } finally { TIMES[k] = (TIMES[k] || 0) + Date.now() - t; } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const raf2 = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+/* The globe's queue of frames drawn out. A change of spacecraft swings the camera for two or three seconds, and the software renderer falls
+   behind it with the page's own thread idle, so the next press waits behind frames already asked for (2 to 8 s of them), and a step with a
+   limit of its own (4 s for the scheme, once) could end first. Caught up is ten pairs of frames running, each within 100 ms. */
+const caughtUp = async page => { for (let n = 0, end = Date.now() + 20000; n < 10 && Date.now() < end;) { const t = Date.now(); await raf2(page); n = Date.now() - t < 100 ? n + 1 : 0; } };
 const waitFor = (page, fn, arg, ms) => page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: ms || 15000 });
 let shots = 0;
 const shotAt = new Map();      // one picture per size, state and scroll position: the second kind of failure there points at the first one's
@@ -226,6 +231,49 @@ function statesFor(page, size, assertPlanner) {
     enter: async () => { await railTab('Passes'); await page.click('#passfilterbtn'); await shownSel('#passfilter'); await raf2(page); },
     exit: async () => { await esc('#passfilter'); await peekTo(rm !== 'sheet'); } });
   if (rm === 'panel') S.push({ id: 'rail-folded', overlay: null, enter: () => peekTo(false), exit: () => peekTo(true) });
+  /* the transponder calculator, open (CHANGES-FROM-LEGACY.md, L63): "Uplink and transponders", the disclosure that ends the live line in the
+     Passes tab, whose panel is a chunk of its own mounted at the first opening, on QO-100 (ES'HAIL 2), the panel at its tallest (a linear
+     passband: the record list, whose options are the longest of the table, the three-way hold, the dial, the nudges, the figures, the offset
+     and its hint). Picked through the picker by its number; the default spacecraft is picked again on the way out. (FO-29 was passed
+     over because its report opens the Professor's group with "Go to Orbital decay" in it, a link then 15 px tall; it has a full target
+     under a finger now and a state of its own below, prof-decay, L64.) The press on the summary
+     scrolls the rail to it; the rail is put back at its top, as the other states leave it, so that the pass list's sticky day header is
+     not left over rows scrolled under it. */
+  const pickNo = async (n, name) => {
+    await page.click('button.title'); await shownSel('#satsearch');
+    await page.fill('#satsearch', n); await page.press('#satsearch', 'Enter');
+    await waitFor(page, nm => (document.getElementById('satname') || {}).textContent === nm, name, 15000);
+    await page.waitForTimeout(300);
+    await caughtUp(page);
+  };
+  S.push({ id: 'rail-xpdr', overlay: ov,
+    enter: async () => {
+      await pickNo('43700', "ES'HAIL 2");
+      await railTab('Passes');
+      await page.click('#xpdr summary'); await shownSel('#xpdrsel');
+      await page.evaluate(() => { for (let e = document.getElementById('xpdr'); e && e !== document.body; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0; });
+      await raf2(page);
+    },
+    exit: async () => {
+      await page.click('#xpdr summary'); await hidden('#xpdrsel');
+      await peekTo(false);
+      await pickNo('67683', 'KNACKSAT-2');
+      await peekTo(rm !== 'sheet');
+    } });
+  /* FO-29 (JAS 2, 24278) with the Professor's group that holds life.tracked open (CHANGES-FROM-LEGACY.md, L64): the read-only note's
+     "Go to Orbital decay", whose link is not in a sentence ("Go to" is two short words), so the tap sweep holds it to 44 px. The group
+     opens by itself for FO-29, AO-7 and RS-44 and stays shut for the default, so the default state never sees the link; it is opened
+     here as well (the property, not a press, so the group is left untouched and shuts again for the default on the way out), and the
+     state is not entered until the link is drawn: the Professor is built in an idle callback after the spacecraft loads. */
+  S.push({ id: 'prof-decay', overlay: null,
+    enter: async () => {
+      await pickNo('24278', 'JAS 2');
+      const link = '#sec-prof li[data-id="life.tracked"] a[href="#sec-life"]';
+      await waitFor(page, s => !!document.querySelector(s), link, 15000);
+      await page.evaluate(s => { document.querySelector(s).closest('details').open = true; }, link);
+      await shownSel(link); await raf2(page);
+    },
+    exit: async () => { await pickNo('67683', 'KNACKSAT-2'); } });
   S.push({ id: 'planner-' + pm, overlay: pm === 'sheet' ? '#planner' : null,
     enter: async () => {
       await page.click('#planopen');
@@ -304,7 +352,7 @@ async function walkSize(browser, srv, size, o) {
       for (const scheme of (flip = !flip) ? SCHEMES : SCHEMES.slice().reverse()) {   // the other way round each state: half the switches
         if (cur !== scheme) await timed('switch scheme', async () => {
           await page.emulateMedia({ colorScheme: scheme });
-          await waitFor(page, t => document.documentElement.dataset.theme === t, scheme, 4000).catch(() => {});
+          await waitFor(page, t => document.documentElement.dataset.theme === t, scheme, 20000).catch(() => {});
           await raf2(page);
           cur = scheme;
         });
@@ -367,6 +415,7 @@ async function walkSize(browser, srv, size, o) {
   };
   await sweep(page, o.sweeps ? statesFor(page, size, o.structure) : []);
   if (o.structure) {
+    await caughtUp(page);
     const step = async (what, fn) => { try { await fn(); } catch (e) { crashes.push(size.id + ': ' + what + ': ' + String(e.message).split('\n')[0]); } };
     await step('structure', () => timed('structure', () => structureChecks(page, size)));
     if (!o.sweeps) await step('the planner', () => timed('planner check', () => plannerChecks(page, size)));
@@ -500,16 +549,17 @@ async function structureChecks(page, size) {
     const s0 = await fs();
     if (!s0.enabled) chk(5, size.id + ': no full-screen button where the browser cannot show an element full screen', !s0.btn, JSON.stringify(s0));
     else {
-      /* each press waited for: the browser takes its own time to enter and to leave (600 ms was not always enough) */
+      /* each press waited for: the browser takes its own time to enter and to leave (3 s was not always enough on software WebGL). The
+         limit is only how long it may take; what it must look like is asked after */
       await page.click('#fullscreen');
-      await page.waitForFunction(() => !!document.fullscreenElement && /Exit/.test(document.getElementById('fullscreen').textContent), null, { timeout: 3000 }).catch(() => {});
+      await page.waitForFunction(() => !!document.fullscreenElement && /Exit/.test(document.getElementById('fullscreen').textContent), null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(200);
       const s1 = await fs();
       await page.click('.transport .fold'); await page.waitForTimeout(300);
       const sf = await fs();
       await page.click('.transport .fold'); await page.waitForTimeout(300);
       await page.click('#fullscreen');
-      await page.waitForFunction(() => !document.fullscreenElement && !/Exit/.test(document.getElementById('fullscreen').textContent), null, { timeout: 3000 }).catch(() => {});
+      await page.waitForFunction(() => !document.fullscreenElement && !/Exit/.test(document.getElementById('fullscreen').textContent), null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(200);
       const s2 = await fs();
       chk(5, size.id + ': "Full screen" puts the globe\'s view over the whole screen and "Exit full screen" brings it back',
@@ -556,11 +606,11 @@ async function structureChecks(page, size) {
     if (!m0.enabled) chk(5, size.id + ': no full-screen button under the map where the browser cannot show an element full screen', !m0.btn, JSON.stringify(m0));
     else {
       await page.click('#mapfull');
-      await page.waitForFunction(() => !!document.fullscreenElement && document.getElementById('mapfull').getAttribute('aria-pressed') === 'true', null, { timeout: 3000 }).catch(() => {});
+      await page.waitForFunction(() => !!document.fullscreenElement && document.getElementById('mapfull').getAttribute('aria-pressed') === 'true', null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(300);
       const m1 = await ms();
       await page.click('#mapfull');
-      await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 3000 }).catch(() => {});
+      await page.waitForFunction(() => !document.fullscreenElement, null, { timeout: 20000 }).catch(() => {});
       await page.waitForTimeout(300);
       const m2 = await ms();
       chk(5, size.id + ': "Full screen" under the map puts the map, its controls and its key over the whole screen, the map whole above the timeline bar along its foot and its clock over it, and brings it back at its size (L86)',

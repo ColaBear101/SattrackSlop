@@ -4,7 +4,7 @@ title: "Change ledger"
 tags: [meta, verification]
 sources: [changes-from-legacy, claude-md-project-instructions]
 created: 2026-11-24
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # Change ledger
@@ -23,9 +23,9 @@ Each entry is one row of a Markdown table with a **Change** column (what differs
 |---|---|---|
 | `1`–`11` | Behaviour and data | row 1, the zero-padded NORAD id bug (CHANGES-FROM-LEGACY.md#L12) |
 | `A`–`K`, `M`–`X` | Verification | row M, prose parity (CHANGES-FROM-LEGACY.md#L39) |
-| `L1`–`L102` (with gaps) | Look and interface | row L80, the globe opens plain (CHANGES-FROM-LEGACY.md#L131) |
+| `L1`–`L102` (with gaps) | Look and interface | row L80, the globe opens plain (CHANGES-FROM-LEGACY.md#L135) |
 
-Other project documents refer to rows by these ids. The project instructions name the ledger's ranges as "rows L1-L61 and L66-L105, L62-L65 being on other branches, and the numbered rows" (CLAUDE.md#L3); L69–L70, the [[mission-planner]]'s rows, joined the file when its branch was merged (34a23be). Code and the instructions also cite rows directly, e.g. the Moon ephemeris copy is "L75" and the realistic globe "L71" (CLAUDE.md#L11, CLAUDE.md#L16), and ported files carry `CHANGED (Lnn)` markers naming the row that justifies the edit (CHANGES-FROM-LEGACY.md#L122-L130, CHANGES-FROM-LEGACY.md#L139-L140; see [[verbatim-ports]]).
+Other project documents refer to rows by these ids. The project instructions name the ledger's ranges as "rows L1-L105 and the numbered rows" (CLAUDE.md#L3); L62–L65, made on branches of their own in October 2026, joined the file after L105; L69–L70, the [[mission-planner]]'s rows, joined the file when its branch was merged (34a23be). Code and the instructions also cite rows directly, e.g. the Moon ephemeris copy is "L75" and the realistic globe "L71" (CLAUDE.md#L11, CLAUDE.md#L16), and ported files carry `CHANGED (Lnn)` markers naming the row that justifies the edit (CHANGES-FROM-LEGACY.md#L126-L134, CHANGES-FROM-LEGACY.md#L143-L144; see [[verbatim-ports]]).
 
 ## Status vocabulary
 
@@ -34,7 +34,7 @@ The preamble defines **applied** (in the code now) and **planned** (decided, not
 - **declined**, with the milestone and reason — row 2 kept two Sun formulas so the scene stays pixel-identical (CHANGES-FROM-LEGACY.md#L13);
 - **superseded**, pointing at the replacing row — row 11 by L43 (CHANGES-FROM-LEGACY.md#L22);
 - **applied (accepted)** where a lead or owner accepted a trade-off (CHANGES-FROM-LEGACY.md#L82, CHANGES-FROM-LEGACY.md#L96);
-- **applied (new in the rebuild, not a regression; the README's "…")**, marking a new feature rather than a deviation and pointing to the README section that documents it (CHANGES-FROM-LEGACY.md#L100-L128);
+- **applied (new in the rebuild, not a regression; the README's "…")**, marking a new feature rather than a deviation and pointing to the README section that documents it (CHANGES-FROM-LEGACY.md#L100-L132);
 - qualifiers naming what is still missing, e.g. a permalink time parameter "not built" (CHANGES-FROM-LEGACY.md#L62).
 
 ## Same-commit discipline
@@ -48,16 +48,16 @@ The verification rows show what that looks like for tests. Rows O and P list eac
 The ledger is prose; a few files enforce parts of it mechanically:
 
 - `verification/gate/golden-diffs.json` lists the intended differences in the page's words, each with its reason; any other difference fails the prose-parity stage (CHANGES-FROM-LEGACY.md#L39). Row L42's status notes that `golden-diffs.json` lists the removed "Outside the brief" notice (CHANGES-FROM-LEGACY.md#L97).
-- `verification/gate/golden-rewrites.json` (L103) rewrites one sentence of the old page's words at a time, by exact text or by an anchored pattern, before the comparison; `golden.js` prints how many strings each changed and fails on one that changed none, so a rewrite cannot outlive the sentence it was written for (CHANGES-FROM-LEGACY.md#L154). A whole field listed in `golden-diffs.json` would have hidden every later change in it.
+- `verification/gate/golden-rewrites.json` (L103) rewrites one sentence of the old page's words at a time, by exact text or by an anchored pattern, before the comparison; `golden.js` prints how many strings each changed and fails on one that changed none, so a rewrite cannot outlive the sentence it was written for (CHANGES-FROM-LEGACY.md#L158). A whole field listed in `golden-diffs.json` would have hidden every later change in it.
 - Behaviour maps (`behaviours.json`, `behaviours-custom.json`) tie old behaviours and mutants to the checks that now guard them (CHANGES-FROM-LEGACY.md#L41-L42). See [[verification-harness]].
 
 ## What rows tend to record
 
-Beyond the change itself, rows routinely record the change's cost in entry-chunk bytes and whether the first-screen ceiling held ([[lazy-chunks-and-entry-budget]]), whether anything the golden or ab3d captures read was touched, which tests were added, and whether the owner requested or approved the change (CHANGES-FROM-LEGACY.md#L110-L123, CHANGES-FROM-LEGACY.md#L14). This makes the ledger also the project's design history.
+Beyond the change itself, rows routinely record the change's cost in entry-chunk bytes and whether the first-screen ceiling held ([[lazy-chunks-and-entry-budget]]), whether anything the golden or ab3d captures read was touched, which tests were added, and whether the owner requested or approved the change (CHANGES-FROM-LEGACY.md#L110-L127, CHANGES-FROM-LEGACY.md#L14). This makes the ledger also the project's design history.
 
 ## Caveats
 
-- Long rows accumulate edits over time and can contain statements later rows overtake; row Q still says the 90 KB entry budget is not asserted (CHANGES-FROM-LEGACY.md#L43), which later rows and CLAUDE.md contradict (CHANGES-FROM-LEGACY.md#L123, CLAUDE.md#L16).
+- Long rows accumulate edits over time and can contain statements later rows overtake; row Q still says the 90 KB entry budget is not asserted (CHANGES-FROM-LEGACY.md#L43), which later rows and CLAUDE.md contradict (CHANGES-FROM-LEGACY.md#L127, CLAUDE.md#L16).
 - Row ids are not file line numbers; see the citation note on [[changes-from-legacy]].
 
 ## Related

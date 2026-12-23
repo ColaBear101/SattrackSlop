@@ -4,6 +4,7 @@
    with every body's pull (fullpull.ts), seconds of integration. Each ask is answered with its id. */
 import { porkchop, transferPorkchop } from '../../lib/mission/porkchop';
 import { aimAt } from '../../lib/mission/target';
+import { freeReturn, type FreeReturn, type FreeRefusal } from '../../lib/mission/freereturn';
 import { propagate } from '../../lib/mission/uv';
 import { moonAt } from '../../lib/mission/ephem';
 import { solarSky } from '../../lib/mission/solar';
@@ -33,6 +34,9 @@ export type TripAsk =
       incl: number | null; horizonMs: number; maxSegments: number; maxFlights: number;
       /** the parts of the burn the aiming moves: all three, or the two in the orbit's plane (Simple mode) */
       vars?: ('p' | 'n' | 'r')[] }
+  /** a free return from the orbit after the last of these nodes (freereturn.ts): how high it passes the Moon, and its perigee home */
+  | { id: number; kind: 'free'; sky: SkyData | null; start: Start<string>; nodes: PlanNode[]; alt: number; perigee: number; inPlane: boolean;
+      horizonMs: number; maxSegments: number }
   /** the plan flown again with every body's pull (fullpull.ts), the bodies its visits are about watched, within a budget of steps */
   | { id: number; kind: 'full'; sky: SkyData | null; alone: boolean; start: Start<string>; nodes: PlanNode[]; horizonMs: number; watch: string[];
       maxSteps: number; marks: { t: number; about: string }[] };
@@ -50,6 +54,7 @@ export interface TripGrid {
 export type TripAnswer =
   | { id: number; grid: TripGrid }
   | { id: number; aim: { nodes: PlanNode[]; converged: boolean; flights: number; unreachable: boolean; reach: [number, number] | null } }
+  | { id: number; free: FreeReturn | { refused: FreeRefusal; nearest?: number | null } }
   | { id: number; full: FullFlight<string> }
   | { id: number; error: string };
 
@@ -88,6 +93,10 @@ ctx.onmessage = e => {
     } else if (a.kind === 'full') {
       const full = flyFull(a.start, a.nodes, fullSkyOf(a.sky, a.alone), { horizonMs: a.horizonMs, watch: a.watch, maxSteps: a.maxSteps, marks: a.marks });
       ctx.postMessage({ id: a.id, full });
+    } else if (a.kind === 'free') {
+      const opts = (a.sky ? { horizonMs: a.horizonMs, maxSegments: a.maxSegments, sky: skyOf(a.sky) }
+        : { horizonMs: a.horizonMs, maxSegments: a.maxSegments, moon: moonAt }) as PatchOptions;
+      ctx.postMessage({ id: a.id, free: freeReturn(a.start as unknown as Start, a.nodes, opts, { alt: a.alt, perigee: a.perigee, moon: moonAt, inPlane: a.inPlane }) });
     } else {
       const opts = (a.sky ? { horizonMs: a.horizonMs, maxSegments: a.maxSegments, sky: skyOf(a.sky) }
         : { horizonMs: a.horizonMs, maxSegments: a.maxSegments, moon: moonAt }) as PatchOptions<string>;

@@ -3,7 +3,8 @@
    Burns tab and Full mode show them like any other. The last step can be undone as one: its nodes taken out.
 
    The Moon's three: going there is the trip store's own work (state/trip.svelte.ts: the porkchop and the aiming in its worker),
-   the departure's normal part let go and the aiming done in the plane; staying is its insertion; coming home is simple.ts's. */
+   the departure's normal part let go and the aiming done in the plane; staying is its insertion; coming home is simple.ts's. And
+   round it and home with one burn, the trip store's free return (freereturn.ts), kept in the plane. */
 import { plan, DAY } from './plan.svelte';
 import { craft } from './craft.svelte';
 import { view } from './view.svelte';
@@ -11,11 +12,11 @@ import { simple } from './simple.svelte';
 import { trip } from './trip.svelte';
 import { moonAt } from '../../lib/mission/ephem';
 import { afterLastNode, quickNode } from '../../lib/mission/nodes';
-import { comeDown, FLAT_TILT, homeFrom, roundOrbit, stepArc } from '../../lib/mission/simple';
+import { comeDown, FLAT_TILT, HOME_ALT, homeFrom, roundOrbit, stepArc } from '../../lib/mission/simple';
 import { HORIZONS } from '../../lib/text/mission/words';
 import type { PlanNode, Trajectory } from '../../lib/mission/patched';
 
-export type StepKind = 'apo' | 'peri' | 'round-apo' | 'round-peri' | 'round-at' | 'down' | 'turn' | 'moon-go' | 'moon-stay' | 'home';
+export type StepKind = 'apo' | 'peri' | 'round-apo' | 'round-peri' | 'round-at' | 'down' | 'turn' | 'moon-go' | 'moon-stay' | 'home' | 'moon-round';
 /** why a step is not offered now: no plan flown, the orbit after the last burn open, the Moon not in the plan, an orbit not about
  *  the Earth (or, to come home, the Moon), one flat on the map already or (to go to the Moon) tilted from it, a body with no air, a
  *  plan that does not reach the Moon, a craft that goes round it already, or one on its way out from it */
@@ -29,12 +30,15 @@ class StepsStore {
   periH = $state(200);
   roundH = $state(2000);
   passH = $state(100);
+  /** how high round the Moon and home passes: high enough to clear it when every body pulls too (freereturn.ts's flights come some
+   *  600 to 1,100 km lower then) */
+  loopH = $state(1500);
   /** the step being worked out (the Moon's, in the trip's worker), while it is */
   busy = $state<StepKind | null>(null);
   /** the last step taken, by the ids of the nodes it put in; or why the last one asked for could not be, and that it was undone, each
    *  with the plan it was said of (said only while the plan is that one) */
   done = $state<{ kind: StepKind; ids: number[] } | null>(null);
-  refused = $state.raw<{ kind: StepKind; why: Why; tr: Trajectory } | null>(null);
+  refused = $state.raw<{ kind: StepKind; why: Why; tr: Trajectory; alt?: number; nearest?: number | null } | null>(null);
   undone = $state.raw<Trajectory | null>(null);
 
   /** the orbit the steps work from, and the body it goes round */
@@ -47,7 +51,7 @@ class StepsStore {
   bars = $derived.by((): Record<StepKind, StepBar | null> => {
     const a = this.arc;
     const all = (b: StepBar | null): Record<StepKind, StepBar | null> =>
-      ({ apo: b, peri: b, 'round-apo': b, 'round-peri': b, 'round-at': b, down: b, turn: b, 'moon-go': b, 'moon-stay': b, home: b });
+      ({ apo: b, peri: b, 'round-apo': b, 'round-peri': b, 'round-at': b, down: b, turn: b, 'moon-go': b, 'moon-stay': b, home: b, 'moon-round': b });
     if (!a) return all('none');
     const open: StepBar | null = a.g.el.e < 1 ? null : 'open';
     const B = a.tr.sky.bodies[a.g.body], tilted = (simple.tilt ?? 0) >= FLAT_TILT;
@@ -61,7 +65,7 @@ class StepsStore {
     const leaving = a.g.body === 'moon' && !!open;
     const stay: StepBar | null = noMoon ? 'no-moon' : a.g.body === 'moon' && !open ? 'in-orbit' : arrives ? null : leaving ? 'leaving' : 'no-arrival';
     const home: StepBar | null = noMoon ? 'no-moon' : a.g.body !== 'moon' ? 'not-moon' : leaving ? 'leaving' : null;
-    return { ...all(open), down: B.floorKind !== 'atmosphere' ? 'no-air' : open, turn, 'moon-go': go, 'moon-stay': stay, home };
+    return { ...all(open), down: B.floorKind !== 'atmosphere' ? 'no-air' : open, turn, 'moon-go': go, 'moon-stay': stay, home, 'moon-round': go };
   });
 
   /** A step taken: its nodes worked out on the plan as it is and put in, the first selected; or why it could not be. The Moon's
@@ -72,6 +76,7 @@ class StepsStore {
     this.undone = null;
     if (kind === 'moon-go') return this.#go(tr);
     if (kind === 'moon-stay') return this.#stay(tr);
+    if (kind === 'moon-round') return this.#round(tr);
     let got: { nodes: PlanNode[] } | { refused: Why };
     if (kind === 'home') {
       /* far enough to get back: the return takes three to five days from the burn, within a lap of the orbit about the Moon */
@@ -113,6 +118,28 @@ class StepsStore {
       await trip.aim({ inPlane: true });
       if (trip.refusal || plan.indexOf(id) < 0) return this.#refuse('moon-go', trip.refusal ?? 'failed', tr);
       return this.#took('moon-go', [id]);
+    } finally {
+      this.busy = null;
+    }
+  }
+
+  /** Round the Moon and home: the trip's free return, its burn kept in the plane, home to the perigee Come home goes to. */
+  async #round(tr: Trajectory): Promise<boolean> {
+    this.busy = 'moon-round';
+    try {
+      trip.to = 'moon';
+      trip.alt = this.loopH;
+      trip.home = HOME_ALT;
+      /* a step goes after the plan's last burn: a trip put in before stays in the plan, its nodes the plan's own */
+      trip.forget();
+      const ok = await trip.free({ inPlane: true }), f = trip.freed;
+      if (ok && trip.depId !== null) return this.#took('moon-round', [trip.depId]);
+      if (f && 'refused' in f) {
+        this.#refuse('moon-round', f.refused === 'none' ? 'no-free' : f.refused, tr);
+        if (this.refused) this.refused = { ...this.refused, alt: f.alt, nearest: f.nearest };
+        return false;
+      }
+      return this.#refuse('moon-round', trip.refusal ?? 'failed', tr);
     } finally {
       this.busy = null;
     }

@@ -142,6 +142,9 @@ function statesFor(page) {
     { id: 'lagrange', overlay: null, enter: async () => { await tab('Lagrange'); await page.check('#mvlp-show'); await page.check('#mvlp-turn'); await shownSel('#mvturning'); await page.waitForTimeout(300); },
       exit: async () => { await page.uncheck('#mvlp-turn'); await page.uncheck('#mvlp-show'); await page.waitForTimeout(200); } },
     { id: 'porkchop', overlay: null, enter: async () => { await tab('Trip'); await page.click('#mvtrip-find'); await shownSel('#mvtrip-chop', 90000); await page.waitForTimeout(300); }, exit: async () => {} },
+    /* a free return put in under Trip, with what it says; taken out again, so the states after are as they were */
+    { id: 'free-return', overlay: null, enter: async () => { await page.click('#mvtrip-free'); await shownSel('#mvtrip-free-off', 60000); await raf2(page); },
+      exit: async () => { await page.evaluate(() => { const m = window.__mission; m.plan.remove(m.trip.depId); m.trip.forget(); }); await page.waitForTimeout(200); } },
     { id: 'satellite', overlay: null, enter: async () => { await tab('Craft'); await kindTab('Satellite', 'catalogue'); await page.fill('#mvsearch', 'starlink'); await shownSel('section.craft .list'); await raf2(page); },
       exit: async () => { await page.fill('#mvsearch', ''); await kindTab('Your own', 'own'); await page.waitForTimeout(200); } },
     /* the note on a link the page could not read, with its longest part's words */
@@ -170,6 +173,12 @@ function statesFor(page) {
       await page.click('#mvstep-moon-go');
       await waitFor(page, () => { const s = window.__mission.steps; return !s.busy && !!s.done && s.done.kind === 'moon-go'; }, undefined, 120000);
       await shownSel('#mvstep-said'); await raf2(page);
+    }, exit: async () => {} },
+    /* round it and home, in its place: its words and what patched conics leave out */
+    { id: 'simple-round', overlay: null, enter: async () => {
+      await page.click('#mvstep-undo'); await page.click('#mvstep-moon-round');
+      await waitFor(page, () => { const s = window.__mission.steps; return !s.busy && !!s.done && s.done.kind === 'moon-round'; }, undefined, 60000);
+      await shownSel('#mvstep-free-off'); await raf2(page);
     }, exit: async () => {} },
     { id: 'simple-burns', overlay: null, enter: async () => { await tab('Burns'); await shownSel('#mvnodedv'); await raf2(page); }, exit: async () => {} },
     { id: 'simple-craft', overlay: null, enter: async () => { await tab('Craft'); await shownSel('#mvownplane'); await raf2(page); }, exit: async () => {} }

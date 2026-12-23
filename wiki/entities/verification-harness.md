@@ -55,7 +55,7 @@ Several stages are timing-sensitive (pov, ab3d, planner-ui, the AR suite and ar-
 
 ## The embed's stage
 
-`verify-embed.js` (stage `embed`, run alone; `npm run embed`) drives [[embed]] from a host page on another origin. It needs the embed's build (`npm run build:site`), and is in `test:all`, not `test:fast` (README.md#L4584-L4593, README.md#L5722-L5723, CLAUDE.md#L17).
+`verify-embed.js` (stage `embed`, run alone; `npm run embed`) drives [[embed]] from a host page on another origin. It needs the embed's build (`npm run build:site`), and is in `test:all`, not `test:fast` (README.md#L4640-L4649, README.md#L5778-L5779, CLAUDE.md#L17).
 
 ## The mission planner's stages
 

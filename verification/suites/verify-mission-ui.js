@@ -1400,9 +1400,9 @@ function flyby(start, horizonMs) {
     });
     const step = async (id, wait = 300) => { await page.click('#mvstep-' + id); await page.waitForTimeout(wait); };
     const steps0 = await page.evaluate(() => [...document.querySelectorAll('#mvsteps .step .t')].map(e => e.textContent.trim()).join(' | '));
-    chk('Simple opens on its Steps: five steps about the orbit and the Moon\'s three, in plain words, no turn into the Moon\'s plane offered to an orbit flat on the map, no note of a tilt',
+    chk('Simple opens on its Steps: five steps about the orbit and the Moon\'s four, in plain words, no turn into the Moon\'s plane offered to an orbit flat on the map, no note of a tilt',
       (await tabNames()) === 'Steps* Burns Craft' && steps0 === 'Change the high point (apoapsis) to | Change the low point (periapsis) to | Make the orbit round | Move to a round orbit at | Come down through the air | ' +
-      'Go to the Moon, passing above it at | Stay at the Moon | Come home' &&
+      'Go to the Moon, passing above it at | Stay at the Moon | Come home | Go round the Moon and home, passing above it at' &&
       (await page.locator('#mvtilt').count()) === 0, `${await tabNames()}; ${steps0}`);
     /* vis-viva, worked out here: from the 300 km circle, the burn that puts the far side at 35,786 km, and the one that rounds it there */
     const RA = RE + 35786, vp = Math.sqrt(MU * (2 / R0 - 2 / (R0 + RA))), va = Math.sqrt(MU * (2 / RA - 2 / (R0 + RA)));
@@ -1542,7 +1542,72 @@ function flyby(start, horizonMs) {
       `${F.nodes.length} burns, ends about the ${F.tr.segments[F.tr.segments.length - 1].body}`);
   }
 
-  console.log('\n20. the page');
+  console.log('\n20. Round the Moon and home: a free return, as a step and under Trip');
+  {
+    await page.goto('about:blank');
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission && !!window.__mission.plan.trajectory, null, { timeout: 20000 });
+    await page.evaluate(t => window.__mission.clock.setStart(t), T_FLY);
+    await page.waitForTimeout(300);
+    /** the page's plan flown again here, with the planner's own maths built for node, and its way round the Moon */
+    const flown = async () => {
+      const p = await page.evaluate(() => { const m = window.__mission; return { st: JSON.parse(JSON.stringify(m.craft.info.start)), nodes: m.plan.nodes.map(n => ({ t: n.t, dv: { ...n.dv } })), h: m.plan.horizonDays }; });
+      const tr = M.patched.buildTrajectory(p.st, p.nodes, { horizonMs: p.h * 86400e3, moon: M.ephem.moonAt });
+      return { tr, nodes: p.nodes, peri: M.target.measure(tr, 'periselene'), back: M.target.measure(tr, 'return-perigee') };
+    };
+    const freeDone = () => page.waitForFunction(() => { const m = window.__mission; return !m.trip.busy && !m.steps.busy && !!m.trip.freed; }, null, { timeout: 60000 });
+    /* under Trip, in Full mode, from the 28.5 degree circle the page opens on */
+    await page.getByRole('tab', { name: 'Trip', exact: true }).click();
+    await page.fill('#mvtrip-alt', '2000'); await page.press('#mvtrip-alt', 'Tab');
+    await page.fill('#mvtrip-home', '60'); await page.press('#mvtrip-home', 'Tab');
+    await page.click('#mvtrip-free');
+    await freeDone();
+    await page.waitForTimeout(400);
+    let F = await flown(), w = (await text('#mvtrip-freed')).replace(/\s+/g, ' ');
+    chk('Trip: one burn, which flown here passes 2,000 km above the Moon and comes home to the 60 km perigee asked, down through the air',
+      F.nodes.length === 1 && Math.abs(F.peri - 2000) < 1 && Math.abs(F.back - 60) < 1.1 && F.tr.ended === 'reentry' && F.tr.segments.length === 4, `${F.peri.toFixed(2)} km, home ${F.back.toFixed(2)} km`);
+    chk('it says the burn, how high it passes the far side and when, and when it is home; and what patched conics leave out',
+      /^Departure: [\d,]+ m\/s at T\+.*\. It passes 2,000 km above the far side of the Moon at T\+.* and comes home at T\+.*, with no other burn\.$/.test(w) &&
+      /600 to 1,100 km lower/.test(await text('#mvtrip-free-off')), w);
+    /* asked again, it is in place of the first, not beside it */
+    await page.fill('#mvtrip-alt', '800'); await page.press('#mvtrip-alt', 'Tab');
+    await page.click('#mvtrip-free'); await page.waitForTimeout(100); await freeDone(); await page.waitForTimeout(300);
+    F = await flown();
+    chk('asked for again at 800 km, it takes the place of the first', F.nodes.length === 1 && Math.abs(F.peri - 800) < 1, `${F.nodes.length} burn, ${F.peri.toFixed(2)} km`);
+    /* a height none has: refused, the nearest that has one named, the plan as it was */
+    await page.fill('#mvtrip-alt', '45000'); await page.press('#mvtrip-alt', 'Tab');
+    await page.click('#mvtrip-free'); await page.waitForTimeout(100); await freeDone(); await page.waitForTimeout(300);
+    const none = await text('#mvtrip-freed'), near = num((none.match(/nearest height that has one is ([\d,]+) km/) || [])[1]);
+    const G = await flown();
+    chk('at 45,000 km there is none: it says so and names the nearest height that has one, and the plan is as it was',
+      /^No free return passes the Moon at 45,000 km/.test(none) && near > 10000 && near < 45000 && G.nodes.length === 1 && Math.abs(G.peri - 800) < 1, none);
+    /* as a step of Simple mode, on the flat map */
+    await page.goto('about:blank');
+    await page.goto(srv.url('mission.html?tle=embedded'), { waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.__mission && !!window.__mission.plan.trajectory, null, { timeout: 20000 });
+    await page.evaluate(t => window.__mission.clock.setStart(t), T_FLY);
+    await page.click('#mvmode-simple');
+    await page.waitForTimeout(500);
+    const asked = await page.inputValue('#mvstep-loop-h');
+    await page.click('#mvstep-moon-round');
+    await freeDone(); await page.waitForTimeout(400);
+    F = await flown(); w = await text('#mvstep-said');
+    chk('Simple mode\'s step: one burn in the plane (its normal part 0), 1,500 km above the far side as it stands, home to 50 km, and said so',
+      asked === '1500' && F.nodes.length === 1 && F.nodes[0].dv.n === 0 && Math.abs(F.peri - 1500) < 1 && Math.abs(F.back - 50) < 1.1 && F.tr.ended === 'reentry' &&
+      /^Added: speed up [\d,]+ m\/s at T\+[^.]*\. It passes 1,500 km above the far side of the Moon at T\+.* and comes home at T\+.*, with no other burn\.$/.test(w), w);
+    chk('with what patched conics leave out under it', /one planned at 500 km or less hits the Moon/.test(await text('#mvstep-free-off')));
+    await page.click('#mvstep-undo'); await page.waitForTimeout(300);
+    F = await flown();
+    chk('Undo takes it out', F.nodes.length === 0 && await text('#mvstep-said') === 'Taken out: the plan is as it was before that step.');
+    await page.fill('#mvstep-loop-h', '60000');
+    await page.click('#mvstep-moon-round');
+    await page.waitForFunction(() => !window.__mission.steps.busy && !!window.__mission.steps.refused, null, { timeout: 60000 });
+    await page.waitForTimeout(200);
+    w = await text('#mvstep-said');
+    chk('and a height with none is refused in the step too, with the nearest named', /^No free return passes the Moon at 60,000 km.*The nearest height that has one is [\d,]+ km\.$/.test(w) && (await flown()).nodes.length === 0, w);
+  }
+
+  console.log('\n21. the page');
   chk('no errors on the page', errs.length === 0, errs.join(' | '));
   chk('nothing is fetched from anyone else', away.size === 0, [...away].join(', '));
   await browser.close();

@@ -15,6 +15,7 @@ import { afterLastNode } from '../../lib/mission/nodes';
 import { transferAt } from '../../lib/mission/porkchop';
 import { arrivalPoint, departureTo, excess, visits, type Visit } from '../../lib/mission/trip';
 import { insertionAt } from '../../lib/mission/target';
+import { FREE_PERIGEE, type FreeRefusal, type FreeReturn } from '../../lib/mission/freereturn';
 import { lambertAlong } from '../../lib/mission/lambert';
 import { applyDv, dvComponents, nodeFrame, type Dv } from '../../lib/mission/node';
 import { propagate } from '../../lib/mission/uv';
@@ -60,6 +61,8 @@ export interface Departed {
   inPlane: number;
   hold: { i: number; node: number | null; dec: number } | null;
 }
+/** the last free return's outcome: the flight, or why there is none at the height asked (and the nearest height that has one) */
+export type Freed = FreeReturn | { refused: FreeRefusal; nearest?: number | null; alt: number };
 /** the last aiming's outcome */
 export interface Aimed { converged: boolean; unreachable: boolean; reach: [number, number] | null; flights: number; periAlt: number }
 
@@ -73,10 +76,14 @@ class TripStore {
   colour = $state<Colour>('total');
   chop = $state.raw<Chop | null>(null);
   cell = $state<{ i: number; j: number } | null>(null);
-  busy = $state<'porkchop' | 'aim' | 'full' | null>(null);
+  /** the perigee a free return comes home to, km above the Earth */
+  home = $state(FREE_PERIGEE);
+  busy = $state<'porkchop' | 'aim' | 'free' | 'full' | null>(null);
   refusal = $state<TripRefusal | null>(null);
   departed = $state.raw<Departed | null>(null);
   aimed = $state.raw<Aimed | null>(null);
+  /** the last free return asked for: what it does, or why there is none */
+  freed = $state.raw<Freed | null>(null);
   /** the plan flown with every body's pull, and the trajectory it was flown for (the panel says when the plan has changed since) */
   full = $state.raw<{ flight: FullFlight<string>; tr: Trajectory<string> } | null>(null);
   fullFailed = $state(false);
@@ -255,6 +262,7 @@ class TripStore {
     this.depId = plan.add(d.t, d.dv);
     this.departed = d;
     this.aimed = null;
+    this.freed = null;
     /* far enough to arrive and go round once or more: a month past the arrival at a planet, two days at the Moon */
     const need = (arrive - plan.trajectory!.segments[0]!.t0) / DAY + (c.kind === 'sibling' ? 30 : 2);
     const h = HORIZONS.find(x => x.days >= need);
@@ -282,6 +290,34 @@ class TripStore {
     this.aimed = { converged: a.aim.converged, unreachable: a.aim.unreachable, reach: a.aim.reach, flights: a.aim.flights, periAlt: this.alt };
   }
 
+  /* ---- the free return ---- */
+  /** One burn round behind the Moon and home (freereturn.ts), worked out in the worker from the orbit the trip leaves, passing the
+   *  Moon at the height asked and coming down to the perigee asked: put into the plan in place of the trip's own nodes, and the plan
+   *  flown far enough to come home. True when it is in the plan. */
+  async free(o: { inPlane?: boolean } = {}): Promise<boolean> {
+    this.refusal = null;
+    this.freed = null;
+    const st = craft.info.start, f = this.from;
+    if (!st || !f) { this.refusal = 'no-orbit'; return false; }
+    const opts = plan.options, data = solar.dataOf(f.tr.sky), alt = this.alt;
+    const nodes = plan.nodes.filter(n => n.id !== this.depId && n.id !== this.insId).map(n => ({ t: n.t, dv: { ...n.dv } }));
+    this.busy = 'free';
+    const a = await this.#ask({ id: 0, kind: 'free', sky: data, start: st as unknown as Start<string>, nodes, alt, perigee: this.home, inPlane: !!o.inPlane,
+      horizonMs: opts.horizonMs, maxSegments: opts.maxSegments ?? 12 });
+    this.busy = null;
+    if (!('free' in a)) { this.refusal = 'failed'; return false; }
+    if ('refused' in a.free) { this.freed = { ...a.free, alt }; return false; }
+    for (const id of [this.depId, this.insId]) if (id !== null) plan.remove(id);
+    this.insId = null;
+    this.departed = null;
+    this.aimed = null;
+    const need = (a.free.back - st.t) / DAY + 1, h = HORIZONS.find(x => x.days >= need);
+    if (h && h.days > plan.horizonDays) plan.horizonDays = h.days;
+    this.depId = plan.add(a.free.node.t, a.free.node.dv);
+    this.freed = a.free;
+    return true;
+  }
+
   /* ---- the insertion ---- */
   /** Put in the burn at the body's periapsis that captures the craft there (in place of the trip's last insertion). */
   insert(): void {
@@ -294,7 +330,7 @@ class TripStore {
   }
 
   /** the trip's own nodes forgotten (the reader deleted them, or all the nodes) */
-  forget(): void { this.depId = null; this.insId = null; this.departed = null; this.aimed = null; }
+  forget(): void { this.depId = null; this.insId = null; this.departed = null; this.aimed = null; this.freed = null; }
 
   #ask(a: TripAsk): Promise<TripAnswer> {
     if (!this.#worker) {

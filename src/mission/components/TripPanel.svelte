@@ -1,7 +1,7 @@
 <script lang="ts">
   /* A trip to another body: where to go and the periapsis (and inclination) to arrive at; the porkchop of its windows
      (Porkchop.svelte) and the cheapest of them listed; the chosen cell's departure put into the plan, aimed, and an insertion into
-     orbit there; and what each visit of the plan does to the craft. The work is the trip store's (state/trip.svelte.ts), the heavy
+     orbit there; for the Moon, a free return round it and home in one burn; and what each visit of the plan does to the craft. The work is the trip store's (state/trip.svelte.ts), the heavy
      part in its worker. */
   import Segmented from '../../components/ui/Segmented.svelte';
   import Porkchop from './Porkchop.svelte';
@@ -128,6 +128,24 @@
       <label class="field"><span>{W.TRIP_FIELDS.apo.label}, {W.TRIP_FIELDS.apo.unit}</span>
         <input id="mvtrip-apo" type="number" step="100" min="0" placeholder={W.TRIP_FIELDS.apo.blank} value={trip.apo ?? ''} onchange={e => { trip.apo = num(e); }} /></label>
       <div class="bar end"><button type="button" id="mvtrip-insert" title={W.TRIP_INSERT_TITLE} onclick={() => trip.insert()}>{W.TRIP_INSERT}</button></div>
+    </div>
+  {/if}
+  {#if trip.target?.id === 'moon'}
+    <h3>{W.FREE}</h3>
+    <p class="note">{W.FREE_LEAD}</p>
+    <div class="fields">
+      <label class="field"><span>{W.FREE_FIELD.label}, {W.FREE_FIELD.unit}</span>
+        <input id="mvtrip-home" type="number" step="10" min="0" value={trip.home} onchange={e => { const v = num(e); if (v !== null && v >= 0) trip.home = v; }} /></label>
+      <div class="bar end"><button type="button" id="mvtrip-free" title={W.FREE_RUN_TITLE} disabled={trip.busy !== null} onclick={() => trip.free()}>{trip.busy === 'free' ? W.FREE_RUNNING : W.FREE_RUN}</button></div>
+    </div>
+    <div aria-live="polite">
+      {#if trip.freed && 'refused' in trip.freed}
+        <p class="note bad" id="mvtrip-freed">{trip.freed.refused === 'none' ? W.freeNone(trip.freed.alt, trip.freed.nearest) : W.FREE_REFUSALS[trip.freed.refused]}</p>
+      {:else if trip.freed && mine}
+        <p class="note" id="mvtrip-freed">{W.tripDeparted(n0(dvMag(trip.freed.node.dv)), tplus(trip.freed.node.t, clock.start))}
+          {W.freeSaid(trip.freed.alt, tplus(trip.freed.pass, clock.start), tplus(trip.freed.back, clock.start))}</p>
+        <p class="note dim" id="mvtrip-free-off">{W.FREE_OFF_TRIP}</p>
+      {/if}
     </div>
   {/if}
   {#if trip.refusal}<p class="note bad" id="mvtrip-refusal">{W.TRIP_REFUSALS[trip.refusal]}</p>{/if}

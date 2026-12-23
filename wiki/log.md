@@ -205,3 +205,8 @@ Operations:
 - Sources: changes-from-legacy (row L106, CHANGES-FROM-LEGACY.md#L161), readme-mission-planner (the new section "Round the Moon and home: a free return", README.md#L3537-L3576; the step in Simple mode, README.md#L2978-L2979; its tests, README.md#L3768), claude-md-project-instructions (CLAUDE.md#L3, #L19).
 - Updated: mission-planner (the bullet, the checks' counts, the layout states' open question answered: the state the README does not name is the page as it opens), readme-mission-planner, changes-from-legacy, change-ledger, claude-md-project-instructions, index.
 - README and ledger citations re-based through the inserted lines. log.md was not re-based.
+
+## [2026-12-23] update | the orbit wanted about the planets and their moons (L107)
+- Sources: changes-from-legacy (row L107, CHANGES-FROM-LEGACY.md#L162), readme-mission-planner ("The orbit you want", its part on the planets, README.md#L3130-L3154; "Not yet built" gone, both its items being built), claude-md-project-instructions (CLAUDE.md#L3, #L19).
+- Updated: mission-planner, readme-mission-planner, changes-from-legacy, change-ledger, claude-md-project-instructions, index.
+- README and ledger citations re-based through the inserted lines. log.md was not re-based. The README pages' own section headings (their line ranges, 49 of 62 off since before this change) were set again from the README's headings.

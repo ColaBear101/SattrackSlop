@@ -6,7 +6,7 @@
   import { target } from '../state/target.svelte';
   import { plan } from '../state/plan.svelte';
   import { clock } from '../state/clock.svelte';
-  import { PRESETS_FOR, type PresetId, type Wanted } from '../../lib/mission/wanted';
+  import { presetsFor, type PresetId, type Wanted } from '../../lib/mission/wanted';
   import { dvMag } from '../../lib/mission/node';
   import { BODIES } from '../../lib/mission/bodies';
   import * as W from '../../lib/text/mission/words';
@@ -18,8 +18,10 @@
   const angle = (k: (typeof FIELDS)[number]) => k === 'i' || k === 'raan' || k === 'argp';
 
   const body = $derived(target.wanted?.body ?? target.departure?.body ?? 'earth');
-  const presets = $derived(target.elsewhere ? [] : PRESETS_FOR[target.departure?.body ?? 'earth']);
-  /* among the planets: the body the arc after the last node goes round, which the orbit wanted is not offered about yet */
+  const at = $derived(target.sky?.bodies[target.departure?.body ?? 'earth'] ?? BODIES.earth);
+  const presets = $derived(presetsFor(at));
+  const about = $derived(target.sky?.bodies[body]);
+  /* the Sun, or an asteroid: the body the arc after the last node goes round, when the orbit wanted is not offered about it */
   const elsewhere = $derived(target.elsewhere
     ? (plan.trajectory?.sky.bodies as Readonly<Record<string, { name: string }>> | undefined)?.[target.elsewhere]?.name ?? target.elsewhere : null);
   /* the Δv the tank still holds after the plan's own burns */
@@ -55,7 +57,7 @@
   </div>
   <div class="presets" role="group" aria-label={W.PRESETS_LABEL}>
     {#each presets as p (p)}
-      <button type="button" id={'mvwp-' + p} title={W.WANTED_PRESET_TITLES[p]} onclick={() => choose(p)}>{W.WANTED_PRESETS[p]}</button>
+      <button type="button" id={'mvwp-' + p} title={W.presetTitle(p, at)} onclick={() => choose(p)}>{W.presetName(p, at)}</button>
     {/each}
   </div>
   {#if ssoNone}<p class="note bad">{W.SSO_NONE}</p>{/if}
@@ -65,20 +67,20 @@
     <div class="fields">
       {#each FIELDS as k (k)}
         <label class="field">
-          <span>{k === 'i' && body === 'moon' ? W.WANTED_I_MOON : W.WANTED_FIELDS[k].label}, {W.WANTED_FIELDS[k].unit}</span>
+          <span>{k === 'i' && body !== 'earth' ? W.wantedI(body) : W.WANTED_FIELDS[k].label}, {W.WANTED_FIELDS[k].unit}</span>
           <input id={'mvw-' + k} type="number" step={angle(k) ? '0.1' : '10'} value={shown(w, k)} onchange={e => setField(k, e)} />
         </label>
       {/each}
     </div>
-    <p class="note dim">{W.WANTED_FRAME[body]}</p>
+    <p class="note dim">{W.wantedFrame(body, about)}</p>
 
     {#if !target.result}
-      {#if target.departure && target.departure.body !== w.body}<p class="note bad">{elsewhere ? W.WANTED_NOT_HERE(elsewhere) : W.OTHER_BODY}</p>{/if}
+      {#if target.departure && target.departure.body !== w.body}<p class="note bad">{elsewhere ? W.WANTED_NOT_HERE(elsewhere) : W.otherBody(about?.name, at.name)}</p>{/if}
     {:else if target.arrived}
       <p class="note good" id="mvarrived">{W.ARRIVED}</p>
     {:else if !target.pick}
       <p class="note bad" id="mvnotransfer">{W.NO_TRANSFER}</p>
-      {#if target.unfit.length}<p class="note">{W.unfitSay(target.unfit.length)}</p>{/if}
+      {#if target.unfit.length}<p class="note">{W.unfitSay(target.unfit.length, body)}</p>{/if}
     {:else}
       {@const c = target.pick}
       <div class="result" aria-live="polite">
@@ -90,9 +92,9 @@
         <p class="note" class:bad={tankLeft + 0.5 < c.total} id="mvtank">{W.tankSay(c.total, tankLeft)}</p>
         {#if target.flown}
           {#if target.flown.reached}
-            <p class="note" id="mvflown">{W.FLOWN.reached}{target.flown.ended === 'reentry' ? ' ' + W.FLOWN.reentry : ''}</p>
+            <p class="note" id="mvflown">{W.flownReached(body)}{target.flown.ended === 'reentry' ? ' ' + W.FLOWN.reentry : ''}</p>
           {:else}
-            <p class="note bad" id="mvflown">{W.FLOWN.not(target.flown.allBurned ? W.FLOWN.missed : W.ENDS(target.flown.ended, (plan.trajectory?.sky.bodies ?? BODIES)[target.flown.about]))}</p>
+            <p class="note bad" id="mvflown">{W.FLOWN.not(target.flown.allBurned ? W.FLOWN.missed : W.ENDS(target.flown.ended, target.sky?.bodies[target.flown.about] ?? BODIES.earth))}</p>
           {/if}
         {/if}
         <div class="bar"><button type="button" class="primary" id="mvuse" title={W.USE_TITLE} onclick={() => target.use()}>{W.USE}</button></div>
@@ -108,7 +110,7 @@
           {/each}
         </ul>
       {/if}
-      {#if target.unfit.length}<p class="note dim">{W.unfitSay(target.unfit.length)}</p>{/if}
+      {#if target.unfit.length}<p class="note dim">{W.unfitSay(target.unfit.length, body)}</p>{/if}
     {/if}
   {/if}
   <How><p class="note">{W.WANTED_HINT}</p></How>

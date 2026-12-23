@@ -9,11 +9,11 @@ updated: 2026-12-19
 
 # Live element-set refresh
 
-The **live element-set refresh** is how the Earth console keeps the element set of the spacecraft on screen current instead of relying on the embedded catalogue. A TLE is a snapshot and the catalogue a snapshot of snapshots; at 360 km with `ndot = .00056` the [[knacksat-2]] set is described as worth about a day, so quoting a week-old set's pass times is "quoting fiction" (README.md#L5350-L5352). See [[tle-two-line-element-set]].
+The **live element-set refresh** is how the Earth console keeps the element set of the spacecraft on screen current instead of relying on the embedded catalogue. A TLE is a snapshot and the catalogue a snapshot of snapshots; at 360 km with `ndot = .00056` the [[knacksat-2]] set is described as worth about a day, so quoting a week-old set's pass times is "quoting fiction" (README.md#L5386-L5388). See [[tle-two-line-element-set]].
 
 ## When and where it fetches
 
-On load, on every change of spacecraft, and every three hours the page stays open, it fetches the set for that one object only — a few hundred bytes (README.md#L5354-L5356). Sources in order (README.md#L5358-L5364):
+On load, on every change of spacecraft, and every three hours the page stays open, it fetches the set for that one object only — a few hundred bytes (README.md#L5390-L5392). Sources in order (README.md#L5394-L5400):
 
 1. the page's own cache API, `/api/tle/<id>`, if one answers as itself (it asks Space-Track's OMM first when it has an account);
 2. [[celestrak]] `gp.php?CATNR=<id>&FORMAT=json`, the set as an OMM;
@@ -23,34 +23,34 @@ On load, on every change of spacecraft, and every three hours the page stays ope
 
 The OMM steps are ledger row L97 (CHANGES-FROM-LEGACY.md#L152); before it the list began at CelesTrak's lines. See "OMM first" below.
 
-Both live sources send `Access-Control-Allow-Origin: *`, which is what makes this possible for a static page; CelesTrak emits the header only when the request carries an `Origin`, so a bare `curl` misleadingly shows none (README.md#L5366-L5369). Nothing is fetched under `?tle=embedded` or for a designed orbit (README.md#L5409-L5410); see [[assignment-snapshot-tle-embedded]] and [[orbit-planner]].
+Both live sources send `Access-Control-Allow-Origin: *`, which is what makes this possible for a static page; CelesTrak emits the header only when the request carries an `Origin`, so a bare `curl` misleadingly shows none (README.md#L5402-L5405). Nothing is fetched under `?tle=embedded` or for a designed orbit (README.md#L5445-L5446); see [[assignment-snapshot-tle-embedded]] and [[orbit-planner]].
 
 ## The optional cache API
 
-`server/` is a small Elysia app (`GET /api/health`, `/api/tle/:norad`, `/api/history/:norad`, with shared types in `shared/`) that asks CelesTrak then the mirror and judges answers with the same functions the page uses (`shared/tle.ts`) (README.md#L5371-L5375). It keeps answers so N visitors cost CelesTrak one request, and computes nothing (README.md#L5375-L5376). A set is served for three hours from when it was fetched, not when asked; concurrent requests share one upstream call; a set older than the one held, or with an epoch more than three days ahead of the server clock, is refused; "No GP data found" is kept as an answer, failures are never kept, and a stale set is not served because a source is down (README.md#L5376-L5381). Decay histories use a twelve-hour life (README.md#L5382); see [[orbital-decay-forecast]].
+`server/` is a small Elysia app (`GET /api/health`, `/api/tle/:norad`, `/api/history/:norad`, with shared types in `shared/`) that asks CelesTrak then the mirror and judges answers with the same functions the page uses (`shared/tle.ts`) (README.md#L5407-L5411). It keeps answers so N visitors cost CelesTrak one request, and computes nothing (README.md#L5411-L5412). A set is served for three hours from when it was fetched, not when asked; concurrent requests share one upstream call; a set older than the one held, or with an epoch more than three days ahead of the server clock, is refused; "No GP data found" is kept as an answer, failures are never kept, and a stale set is not served because a source is down (README.md#L5412-L5417). Decay histories use a twelve-hour life (README.md#L5418); see [[orbital-decay-forecast]].
 
-`npm run dev` starts it beside Vite; `npm run serve` starts it alone on 127.0.0.1:3001, optionally serving `dist/` with `SERVE_STATIC=1`; outside production it serves OpenAPI docs at `/api/docs`. The deploy in `vercel.json` is the frontend alone (README.md#L5394-L5398).
+`npm run dev` starts it beside Vite; `npm run serve` starts it alone on 127.0.0.1:3001, optionally serving `dist/` with `SERVE_STATIC=1`; outside production it serves OpenAPI docs at `/api/docs`. The deploy in `vercel.json` is the frontend alone (README.md#L5430-L5434).
 
-**The page does not take the API's word for it.** Only a reply with header `x-gt-api: 1` and a body matching the schema counts (`src/lib/net/api.ts`); a 404, app shell, captive portal, rate limit, timeout or failed connection is "no API here" (README.md#L5400-L5403). Such a failure opens a circuit breaker for ten minutes, except when the API itself reports its sources down (502 or 504) (README.md#L5403-L5408). `VITE_API=off` skips the probe; `VITE_API_BASE` points elsewhere (README.md#L5408-L5409).
+**The page does not take the API's word for it.** Only a reply with header `x-gt-api: 1` and a body matching the schema counts (`src/lib/net/api.ts`); a 404, app shell, captive portal, rate limit, timeout or failed connection is "no API here" (README.md#L5436-L5439). Such a failure opens a circuit breaker for ten minutes, except when the API itself reports its sources down (502 or 504) (README.md#L5439-L5444). `VITE_API=off` skips the probe; `VITE_API_BASE` points elsewhere (README.md#L5444-L5445).
 
 ## OMM first (L97)
 
-An OMM (CCSDS Orbit Mean-Elements Message) is the same element set as a TLE written one field a value, the epoch to the microsecond, with room for a catalogue number past 99999 (README.md#L5443-L5449).
+An OMM (CCSDS Orbit Mean-Elements Message) is the same element set as a TLE written one field a value, the epoch to the microsecond, with room for a catalogue number past 99999 (README.md#L5479-L5485).
 
-- **Space-Track, through the server only.** With `SPACETRACK_USER` and `SPACETRACK_PASS` the cache API logs in, keeps the cookie and asks `class/gp` for the newest OMM (`server/lib/spacetrack.ts`); a refused query logs in once more; a failed login waits 30 minutes, so a wrong password cannot lock the account; a budget of 20 requests a minute and 250 an hour. The page never asks Space-Track: no CORS, and the credentials are the server's (README.md#L5451-L5460).
-- **Then CelesTrak's OMM, then its lines**, on the server and the page alike; once an OMM answers the lines are not asked for. `OMM_FIRST=0` keeps the server on the lines, which its own tests use (README.md#L5461-L5464).
-- **The OMM is the set; the lines are written from it.** `shared/omm.ts` reads either source's spelling, refuses values a TLE's columns cannot hold, another number, or an ephemeris type other than 0, and writes the lines with fresh checksums. SGP4 starts from the OMM with `json2satrec` (a CHANGED line in `propagator.ts`, the epoch rounded to the millisecond); the page re-reads every OMM the API sends or the cache holds. The two starts agree within 50 m three hours on, and the embedded catalogue and the [[regression-gate]] stay on the lines (README.md#L5465-L5476). See [[tle-two-line-element-set]] and [[sgp4-propagation]].
-- **Six digits.** 100000–339999 travel in the Alpha-5 form (`A0000`–`Z9999`, no I or O); past that a TLE cannot carry the number, and it is refused (README.md#L5477-L5480).
+- **Space-Track, through the server only.** With `SPACETRACK_USER` and `SPACETRACK_PASS` the cache API logs in, keeps the cookie and asks `class/gp` for the newest OMM (`server/lib/spacetrack.ts`); a refused query logs in once more; a failed login waits 30 minutes, so a wrong password cannot lock the account; a budget of 20 requests a minute and 250 an hour. The page never asks Space-Track: no CORS, and the credentials are the server's (README.md#L5487-L5496).
+- **Then CelesTrak's OMM, then its lines**, on the server and the page alike; once an OMM answers the lines are not asked for. `OMM_FIRST=0` keeps the server on the lines, which its own tests use (README.md#L5497-L5500).
+- **The OMM is the set; the lines are written from it.** `shared/omm.ts` reads either source's spelling, refuses values a TLE's columns cannot hold, another number, or an ephemeris type other than 0, and writes the lines with fresh checksums. SGP4 starts from the OMM with `json2satrec` (a CHANGED line in `propagator.ts`, the epoch rounded to the millisecond); the page re-reads every OMM the API sends or the cache holds. The two starts agree within 50 m three hours on, and the embedded catalogue and the [[regression-gate]] stay on the lines (README.md#L5501-L5512). See [[tle-two-line-element-set]] and [[sgp4-propagation]].
+- **Six digits.** 100000–339999 travel in the Alpha-5 form (`A0000`–`Z9999`, no I or O); past that a TLE cannot carry the number, and it is refused (README.md#L5513-L5516).
 
-The provenance line names the source: "Updated live from Space-Track (OMM)", "…from CelesTrak (OMM)", or "…from CelesTrak" (README.md#L5482-L5483).
+The provenance line names the source: "Updated live from Space-Track (OMM)", "…from CelesTrak (OMM)", or "…from CelesTrak" (README.md#L5518-L5519).
 
 ## A set of the reader's own (L97)
 
-Under the picker's list, "Paste a TLE or OMM, or look up a NORAD number…" opens one field (a lazy chunk, `AddSet.svelte`) that takes a TLE (both checksums and one object checked), an OMM (one or a list; the newest taken) or a number to look up as any spacecraft is (README.md#L5485-L5497). A pasted set for a catalogue object replaces its set for the visit; anything else joins *Added this visit* above the catalogue. The live check treats it like any set, the provenance line saying "Pasted here as a TLE" until a source answers; nothing pasted is saved; a link to a number outside the catalogue is looked up on opening (README.md#L5498-L5507).
+Under the picker's list, "Paste a TLE or OMM, or look up a NORAD number…" opens one field (a lazy chunk, `AddSet.svelte`) that takes a TLE (both checksums and one object checked), an OMM (one or a list; the newest taken) or a number to look up as any spacecraft is (README.md#L5521-L5533). A pasted set for a catalogue object replaces its set for the visit; anything else joins *Added this visit* above the catalogue. The live check treats it like any set, the provenance line saying "Pasted here as a TLE" until a source answers; nothing pasted is saved; a link to a number outside the catalogue is looked up on opening (README.md#L5534-L5543).
 
 ## Five rules
 
-(README.md#L5412-L5435)
+(README.md#L5448-L5471)
 
 - **Only forward.** A mirror can serve a set older than the embedded one; epochs are compared and older sets refused.
 - **Validate before believing.** A source without the object can answer 200 with an HTML page; line lengths and the NORAD ID are checked first.
@@ -60,15 +60,15 @@ Under the picker's list, "Paste a TLE or OMM, or look up a NORAD number…" open
 
 ## Special answers
 
-Three refresh outcomes are not a fresher set (README.md#L5589-L5606): a newer set SGP4 cannot propagate is refused and the working set kept; CelesTrak's 404 "No GP data found" is read as a withdrawal (likely re-entry), not an outage, and the mirror is not asked; and the provenance result is kept per NORAD number so the line describes the spacecraft actually displayed. See [[decayed-objects]].
+Three refresh outcomes are not a fresher set (README.md#L5625-L5642): a newer set SGP4 cannot propagate is refused and the working set kept; CelesTrak's 404 "No GP data found" is read as a withdrawal (likely re-entry), not an outage, and the mirror is not asked; and the provenance result is kept per NORAD number so the line describes the spacecraft actually displayed. See [[decayed-objects]].
 
 ## The embedded baseline
 
-The embedded catalogue remains the offline fallback and the source of the first answer, and the other 2,157 objects in the 3D cloud are drawn from it as context (README.md#L5437-L5439). Refreshing it means rebuilding `data/catalogue.txt` and its meta file together with `verification/fixtures/catalog.txt`, which a unit test holds equal (README.md#L5439-L5441). See [[data-provenance]].
+The embedded catalogue remains the offline fallback and the source of the first answer, and the other 2,157 objects in the 3D cloud are drawn from it as context (README.md#L5473-L5475). Refreshing it means rebuilding `data/catalogue.txt` and its meta file together with `verification/fixtures/catalog.txt`, which a unit test holds equal (README.md#L5475-L5477). See [[data-provenance]].
 
 ## Checks
 
-`npm run refresh` exercises the refresh against mocked sources; `run.js` also runs it as `refresh-api` with a mock cache API (README.md#L5728-L5729). Phase 3b adds a newer set served as an OMM, adopted with its lines written from it and the lines not asked for; every other phase refuses the OMM request uncounted (CHANGES-FROM-LEGACY.md#L152). Phases 6–8 of `verify-refresh.js` cover the three special answers (README.md#L5612). The suites' offline profile answers anything under `/api/` with 503 so the client falls back to mocked paths (README.md#L5825-L5829). See [[verification-harness]].
+`npm run refresh` exercises the refresh against mocked sources; `run.js` also runs it as `refresh-api` with a mock cache API (README.md#L5764-L5765). Phase 3b adds a newer set served as an OMM, adopted with its lines written from it and the lines not asked for; every other phase refuses the OMM request uncounted (CHANGES-FROM-LEGACY.md#L152). Phases 6–8 of `verify-refresh.js` cover the three special answers (README.md#L5648). The suites' offline profile answers anything under `/api/` with 503 so the client falls back to mocked paths (README.md#L5861-L5865). See [[verification-harness]].
 
 ## Related
 

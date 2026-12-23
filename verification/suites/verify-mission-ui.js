@@ -613,7 +613,7 @@ function flyby(start, horizonMs) {
         all.every(id => listed.includes(id)) && I.P.root === 'jupiter' && off(io) < 0.5 && four === 4, `${I.P.root}, ${off(io).toFixed(2)} px, ${four} moons`);
     }
 
-    /* a node on the cruise: the arc after it goes round the Sun, about which the orbit wanted is not offered yet */
+    /* a node on the cruise: the arc after it goes round the Sun, about which the orbit wanted is not offered: the planner has the planets' and the moons' equators */
     await page.evaluate(() => { const m = window.__mission; m.plan.add(m.clock.start + 200 * 86400e3); });
     await page.waitForTimeout(400);
     const not = await text('#mvwantednot');
@@ -772,6 +772,63 @@ function flyby(start, horizonMs) {
     S = await T();
     chk('and inserted into a 300 km circle about Mars', S.last.body === 'mars' && Math.abs(S.last.pe - S.R - 300) <= 1 && Math.abs(S.last.ap - S.R - 300) <= 1,
       `${(S.last.pe - S.R).toFixed(1)} x ${(S.last.ap - S.R).toFixed(1)} km`);
+    /* the orbit wanted about Mars, from the orbit the plan ends in there: its presets, the view on it, its transfer, its handles, its
+       link; the plan put back as it was after */
+    {
+      const n0 = S.nodes.length;
+      await tab('Target');
+      const names = await page.locator('.wanted .presets button').allInnerTexts();
+      await page.click('#mvwp-low-polar');
+      await page.waitForTimeout(500);
+      const M = () => page.evaluate(() => {
+        const m = window.__mission, t = m.target, b = document.getElementById('mvcanvas').getBoundingClientRect();
+        return { w: t.wanted && { ...t.wanted }, focus: m.view.focus, P: m.scene.testPoints().target, W: b.width, H: b.height, x: b.left, y: b.top, arrived: t.arrived };
+      });
+      let m = await M();
+      const inside = h => h.x >= 0 && h.y >= 0 && h.x <= m.W && h.y <= m.H;
+      chk('about Mars the orbit wanted is offered: two low circles and coming down, no stationary orbit', names.join('; ') === '225 km polar; 225 km equatorial; Bring it down', names.join('; '));
+      chk('225 km polar: the view turns to Mars with the four handles in sight, apart from each other',
+        m.focus === 'mars' && m.w.body === 'mars' && m.w.hp === 225 && Math.abs(m.w.i - Math.PI / 2) < 1e-12 && m.P.length === 4 && m.P.every(inside) &&
+        m.P.every((a, i) => m.P.every((b, j) => j <= i || Math.hypot(a.x - b.x, a.y - b.y) > 10)), JSON.stringify(m.P.map(h => [h.id, Math.round(h.x), Math.round(h.y)])));
+      const frame = (await text('.wanted .note.dim')), tr = await text('#mvtransfer'), fl = await text('#mvflown');
+      chk('its transfer is found and flown with the whole plan, and its angles are said to be to Mars\'s equator',
+        /m\/s in \d burns?|m\/s in one burn/.test(tr) && /^Flown with the whole plan \(every sphere/.test(fl) && /Mars’s equator/.test(frame), tr + ' | ' + fl + ' | ' + frame);
+      const ap = m.P.find(h => h.id === 'ap'), c = m.P.find(h => h.id === 'pe'), mx = m.x + (ap.x + c.x) / 2, my = m.y + (ap.y + c.y) / 2;
+      await page.mouse.move(m.x + ap.x, m.y + ap.y);
+      await page.mouse.down();
+      for (let k = 1; k <= 6; k++) await page.mouse.move(m.x + ap.x + (m.x + ap.x - mx) * 0.1 * k, m.y + ap.y + (m.y + ap.y - my) * 0.1 * k);
+      await page.mouse.up();
+      await page.waitForTimeout(200);
+      m = await M();
+      chk('its Ap handle dragged out lifts the apoapsis, about Mars', m.w.ha > 500 && Math.abs(m.w.hp - 225) < 1e-6, Math.round(m.w.hp) + ' x ' + Math.round(m.w.ha) + ' km');
+      await page.waitForTimeout(2500);
+      const url = await page.evaluate(() => location.href), p2 = await ctx.newPage();
+      p2.on('pageerror', e => errs.push('[mars link] ' + String(e)));
+      await p2.goto(url, { waitUntil: 'load' });
+      await p2.waitForFunction(() => window.__mission && window.__mission.target.sky && window.__mission.target.sky.bodies.mars && window.__mission.target.pick, null, { timeout: 30000 }).catch(() => {});
+      await p2.waitForTimeout(500);
+      const L = await p2.evaluate(() => ({ w: { ...window.__mission.target.wanted }, focus: window.__mission.view.focus, n: window.__mission.scene.testPoints().target.length }));
+      const T1 = await p2.locator('#mvtransfer').innerText().catch(() => ''), T0 = await text('#mvtransfer');
+      await p2.close();
+      chk('a link carries it: opened in a page of its own, the same orbit about Mars, drawn there, and the same transfer',
+        /&want=mars,/.test(url) && ['body', 'hp', 'ha', 'i', 'raan', 'argp'].every(k => L.w[k] === m.w[k]) && L.focus === 'mars' && L.n === 4 && T1 === T0 && T1 !== '', T1);
+      await page.click('#mvwp-low-equatorial');
+      await page.waitForTimeout(300);
+      await page.click('#mvuse');
+      await page.waitForTimeout(500);
+      m = await M();
+      chk('Use these burns: after them the craft is on that orbit about Mars', m.arrived && (await T()).nodes.length > n0 && (await text('#mvarrived')).length > 0);
+      await page.click('#mvwp-deorbit');
+      await page.waitForTimeout(300);
+      const dn = await text('#mvflown');
+      chk('Bring it down: 55 km up, and the craft then comes down', (await M()).w.hp === 55 && /comes down/.test(dn), dn);
+      await page.click('#mvwanted');
+      await page.evaluate(k => { const m = window.__mission; for (const n of m.plan.nodes.slice(k)) m.plan.remove(n.id); m.view.focus = 'earth'; }, n0);
+      await tab('Trip');
+      await page.waitForTimeout(400);
+      S = await T();
+      chk('the added burns deleted, the plan is the trip as it was', S.nodes.length === n0 && S.last.body === 'mars' && Math.abs(S.last.pe - S.R - 300) <= 1, S.nodes.length + ' nodes');
+    }
     /* with every body's pull, among the planets: the speed it keeps beyond the Earth's pull, and Mars missed */
     await page.click('#mvfull-run');
     await page.waitForFunction(() => { const t = window.__mission.trip; return !!t.full && t.full.tr === window.__mission.plan.trajectory; }, null, { timeout: 120000 });

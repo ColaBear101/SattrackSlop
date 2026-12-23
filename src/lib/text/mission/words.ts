@@ -3,6 +3,7 @@
    "about" for a closed form, "usually" for a convention, "this page does not model" for a stated limit. */
 import type { MissionBody } from '../../mission/bodies';
 import type { EndKind } from '../../mission/patched';
+import { downTo, lowHeight, type PresetId } from '../../mission/wanted';
 
 export const TITLE = 'Mission planner';
 export const TESTING = 'testing';
@@ -436,12 +437,19 @@ export const WANTED_FRAME = {
   earth: 'Heights are above the surface; angles are to the Earth’s mean equator of the date.',
   moon: 'Heights are above the surface; angles are to the lunar equator, the node counted from where it crosses the Earth’s.'
 } as const;
+/** the inclination's words about a body other than the Earth, and what its heights and angles are counted from */
+export const wantedI = (body: string) => body === 'moon' ? WANTED_I_MOON : 'Inclination to its equator';
+type Named = { name: string; R: number; floor: number; floorKind: 'atmosphere' | 'surface' };
+export const wantedFrame = (body: string, B: Named | undefined) => body === 'earth' || body === 'moon' ? WANTED_FRAME[body]
+  : !B ? 'Heights are above the body; angles are to its own equator.'
+  : `Heights are above ${B.floorKind === 'atmosphere' && B.floor === B.R ? 'the level where its air is at 1 bar' : 'the surface'}; angles are to ${B.name}’s equator, the node counted from ` +
+    'where it crosses the Earth’s equator of J2000.';
 export const PRESETS_LABEL = 'Presets';
-export const WANTED_PRESETS = {
+const WANTED_PRESETS: Record<Exclude<PresetId, 'low-polar' | 'low-equatorial'>, string> = {
   geo: 'Geostationary', gto: 'Geostationary transfer', molniya: 'Molniya', sso: 'Sun-synchronous', deorbit: 'Bring it down',
   graveyard: 'Graveyard', 'lunar-polar': '100 km polar', 'lunar-equatorial': '100 km equatorial'
 } as const;
-export const WANTED_PRESET_TITLES = {
+const WANTED_PRESET_TITLES: Record<Exclude<PresetId, 'low-polar' | 'low-equatorial'>, string> = {
   geo: '35,786 km over the equator: a day a revolution',
   gto: 'The craft’s own periapsis and plane, the apoapsis lifted to geostationary height: one burn',
   molniya: '540 × 39,900 km at 63.4°, the apoapsis over the north',
@@ -451,6 +459,17 @@ export const WANTED_PRESET_TITLES = {
   'lunar-polar': 'A 100 km circle over the Moon’s poles',
   'lunar-equatorial': 'A 100 km circle over the Moon’s equator'
 } as const;
+/** a preset's name and title about a body: low orbits by their height there, and how far down into its air a craft is brought */
+export const presetName = (p: PresetId, B: MissionBody<string>): string => p === 'low-polar' ? `${n0s(lowHeight(B))} km polar`
+  : p === 'low-equatorial' ? `${n0s(lowHeight(B))} km equatorial` : WANTED_PRESETS[p];
+export const presetTitle = (p: PresetId, B: MissionBody<string>): string => {
+  if (p === 'low-polar') return `A ${n0s(lowHeight(B))} km circle over ${B.name}’s poles`;
+  if (p === 'low-equatorial') return `A ${n0s(lowHeight(B))} km circle over ${B.name}’s equator, going round the way it turns`;
+  if (p !== 'deorbit' || B.id === 'earth') return WANTED_PRESET_TITLES[p];
+  const h = downTo(B);
+  return h < 0 ? `The periapsis lowered ${-h} km under the level heights are counted from, into ${B.name}’s air: the plan ends as the craft comes down`
+    : `The periapsis lowered to ${n0s(h)} km, into ${B.name}’s air: the plan ends as the craft comes down`;
+};
 export const SSO_NONE = 'No orbit that high can be sun-synchronous.';
 export const METHODS = {
   'one-burn': 'One burn',
@@ -467,16 +486,22 @@ export const transferSay = (dv: number, burns: number, dur: string) =>
 export const burnSay = (k: number, when: string, dv: number) => `Burn ${k} · ${when} · ${Math.round(dv).toLocaleString('en-US')} m/s`;
 export const ARRIVED = 'After the plan’s last node the craft is on this orbit already.';
 export const NO_TRANSFER = 'No transfer the page knows reaches it from the orbit the craft is on.';
-export const unfitSay = (n: number) => `${n === 1 ? 'One more would' : n + ' more would'}, but a burn falls past the end of the arc it leaves from ` +
-  '(a re-entry, the Moon’s sphere, or the end of the plan).';
+export const unfitSay = (n: number, body = 'earth') => `${n === 1 ? 'One more would' : n + ' more would'}, but a burn falls past the end of the arc it leaves from ` +
+  `(a re-entry, ${body === 'earth' || body === 'moon' ? 'the Moon’s sphere' : 'the edge of a sphere'}, or the end of the plan).`;
 export const OTHER_BODY = 'An orbit transfer is about one body, and after the plan’s last node the craft is about the other: a trip ' +
   'between the Earth and the Moon is not one.';
-/** among the planets, the arc after the plan's last node can go round a body the orbit wanted is not offered about yet */
-export const WANTED_NOT_HERE = (name: string) => `The orbit you want is about the Earth or the Moon for now, and after the plan’s ` +
-  `last node the craft goes round ${theBody(name)}.`;
+/** the same, when one of the two is neither the Earth nor the Moon; a body not in the sky has no name here */
+export const otherBody = (want: string | undefined, now: string) => (want === 'Earth' || want === 'Moon') && (now === 'Earth' || now === 'Moon') ? OTHER_BODY
+  : `An orbit transfer is about one body. ${want ? `The orbit you want is about ${theBody(want)}` : 'The orbit you want is about a body that is not in the plan'}, and after the plan’s ` +
+    `last node the craft goes round ${theBody(now)}.`;
+/** after the plan's last node the craft can go round the Sun or an asteroid, whose equator the planner does not know */
+export const WANTED_NOT_HERE = (name: string) => `The orbit you want is about a planet or a moon, and after the plan’s last node the ` +
+  `craft goes round ${theBody(name)}.`;
 export const USE = 'Use these burns';
 export const USE_TITLE = 'Put these burns into the plan as manoeuvre nodes, to fly as they are or to tune with their handles';
 export const ALTERNATIVES = 'Other ways there';
+export const flownReached = (body: string) => body === 'earth' || body === 'moon' ? FLOWN.reached
+  : 'Flown with the whole plan (every sphere on the way, the atmosphere), these burns end on that orbit.';
 export const FLOWN = {
   reached: 'Flown with the whole plan (the Moon’s sphere, the atmosphere), these burns end on that orbit.',
   reentry: 'The orbit dips under the re-entry line, so the craft then comes down, as a de-orbit does.',

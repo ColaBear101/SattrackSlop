@@ -25,7 +25,7 @@ Each entry is one row of a Markdown table with a **Change** column (what differs
 | `A`–`K`, `M`–`X` | Verification | row M, prose parity (CHANGES-FROM-LEGACY.md#L39) |
 | `L1`–`L102` (with gaps) | Look and interface | row L80, the globe opens plain (CHANGES-FROM-LEGACY.md#L135) |
 
-Other project documents refer to rows by these ids. The project instructions name the ledger's ranges as "rows L1-L106 and the numbered rows" (CLAUDE.md#L3); L62–L65, made on branches of their own in October 2026, joined the file after L105; L69–L70, the [[mission-planner]]'s rows, joined the file when its branch was merged (34a23be). Code and the instructions also cite rows directly, e.g. the Moon ephemeris copy is "L75" and the realistic globe "L71" (CLAUDE.md#L11, CLAUDE.md#L16), and ported files carry `CHANGED (Lnn)` markers naming the row that justifies the edit (CHANGES-FROM-LEGACY.md#L126-L134, CHANGES-FROM-LEGACY.md#L143-L144; see [[verbatim-ports]]).
+Other project documents refer to rows by these ids. The project instructions name the ledger's ranges as "rows L1-L107 and the numbered rows" (CLAUDE.md#L3); L62–L65, made on branches of their own in October 2026, joined the file after L105; L69–L70, the [[mission-planner]]'s rows, joined the file when its branch was merged (34a23be). Code and the instructions also cite rows directly, e.g. the Moon ephemeris copy is "L75" and the realistic globe "L71" (CLAUDE.md#L11, CLAUDE.md#L16), and ported files carry `CHANGED (Lnn)` markers naming the row that justifies the edit (CHANGES-FROM-LEGACY.md#L126-L134, CHANGES-FROM-LEGACY.md#L143-L144; see [[verbatim-ports]]).
 
 ## Status vocabulary
 

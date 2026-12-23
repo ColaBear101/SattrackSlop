@@ -21,13 +21,13 @@ export interface TargetHost {
   readonly controls: { enabled: boolean };
   readonly scene: T.Scene;
   readonly labels: Labels;
-  /** where the body the orbit wanted is about is drawn now: the Earth at the origin, the Moon where it is */
-  centre(body: 'earth' | 'moon'): T.Vector3;
+  /** where the body the orbit wanted is about is drawn now: the Earth at the origin, the Moon where it is, any other in the Sun's sky */
+  centre(body: string): T.Vector3;
   request(): void;
 }
 
 export interface TargetShow {
-  body: 'earth' | 'moon';
+  body: string;
   geometry: TargetGeometry;
   labels: Record<TargetHandle, string>;
   /** the chosen transfer's legs and burns (km from the body's centre), or none */

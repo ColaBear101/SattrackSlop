@@ -58,7 +58,7 @@ GT_TARGET=legacy node verification/gate/snapshot.js --write-baseline    # only e
 
 ## The mission planner's gate
 
-The [[mission-planner]] has a gate of its own, `npm run gate:mission` (`verification/gate/mission-golden.js`, stage `gate-mission`): a fixed set of plans flown in a blank Chromium page and held exactly to `verification/gate/mission-golden.json`. Unlike `baseline.json`, which comes only from the old page, it is recorded from the planner's own committed maths (`--write --from <commit>`), and again only `--because` a stated reason (CLAUDE.md#L19; README.md#L3940-L3961). `npm run gate` itself builds the console alone (`npm run build`), and the console's `dist/` must stay byte-identical with and without the planner's build (CLAUDE.md#L19, CLAUDE.md#L23). At the merge (34a23be) both gates read BIT-IDENTICAL.
+The [[mission-planner]] has a gate of its own, `npm run gate:mission` (`verification/gate/mission-golden.js`, stage `gate-mission`): a fixed set of plans flown in a blank Chromium page and held exactly to `verification/gate/mission-golden.json`. Unlike `baseline.json`, which comes only from the old page, it is recorded from the planner's own committed maths (`--write --from <commit>`), and again only `--because` a stated reason (CLAUDE.md#L19; README.md#L3974-L3995). `npm run gate` itself builds the console alone (`npm run build`), and the console's `dist/` must stay byte-identical with and without the planner's build (CLAUDE.md#L19, CLAUDE.md#L23). At the merge (34a23be) both gates read BIT-IDENTICAL.
 
 ## Related
 

@@ -52,7 +52,7 @@ export const EMBED_UI_START: readonly EmbedUi[] = [...EMBED_UI_OPEN, 'full', 'zo
 export const LOGOS_SAT = '67683';
 
 /* the console's link words (src/state/url.ts, L96), the same lists: tests/lib/embed-link.test.ts holds them equal */
-export const EMBED_LAYERS = ['earth', 'catalogue', 'pin', 'footprint', 'frame', 'elements', 'constellations'] as const;
+export const EMBED_LAYERS = ['earth', 'catalogue', 'pin', 'footprint', 'frame', 'elements', 'constellations', 'borders'] as const;
 export const EMBED_TRAILS = ['off', '30m', 'orbit', '6h', '24h'] as const;
 export const EMBED_CAMS = ['sat', 'free', 'site', 'close', 'onboard', 'pov'] as const;
 export const EMBED_COLOURS = ['one', 'orbit', 'type', 'purpose'] as const;

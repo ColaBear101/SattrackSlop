@@ -5,6 +5,8 @@ import { sgp4Track } from '../../lib/core/propagator';
 import { CATCOL_FAILED } from '../../lib/text/catcolour';
 import { BODY, getEngine, satellite } from '../../state/engine';
 import { live } from '../../state/live.svelte';
+import type { Border } from '../../lib/data/borders';
+import { BORDERS_FAILED } from '../../lib/text/view';
 
 /* The catalogue on the flat map (CHANGES-FROM-LEGACY.md, L86), in the map's chunk: where the catalogue's spacecraft are at an instant,
  * and the colours they are drawn in while the Layers panel colours them by class (L76).
@@ -140,3 +142,24 @@ class MapAlso {
 }
 
 export const mapalso = new MapAlso();
+
+/* ---- the borders between countries (CHANGES-FROM-LEGACY.md, L114) ---------------------------------------------------------------- *
+ * The 1:110m ones, which end on the coast the map is drawn with, from the borders' own chunk (./borders-chunk.ts), asked for by the map
+ * itself, so they are there with no globe. A file that did not come is asked for again the next time the switch is put on. */
+class MapBorders {
+  lines = $state.raw<readonly Border[] | null>(null);
+  /** the words, from the chunk too: under the switch, and in the map's key */
+  note = $state(''); key = '';
+  private asked = false;
+
+  want(): void {
+    if (this.asked) return;
+    this.asked = true; this.note = '';
+    import('./borders-chunk').then(async m => {
+      const lines = await m.loadBorders.coarse();
+      this.key = m.BORDERS_KEY; this.note = m.BORDERS_NOTE; this.lines = lines;
+    }).catch(() => { this.asked = false; this.note = BORDERS_FAILED; });
+  }
+}
+
+export const mapborders = new MapBorders();

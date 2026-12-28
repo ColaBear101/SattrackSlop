@@ -7,7 +7,7 @@
   import Icon from '../ui/Icon.svelte';
   import { CLOSE_LABEL, CLOSE_TITLE, ONBOARD_LABEL, ONBOARD_TITLE } from '../../lib/text/closeup';
   import { CATCOL_CHOICES, CATCOL_GROUP } from '../../lib/text/catcolour';
-  import { FULL, FULL_EXIT, FULL_TITLE, SITE_LAYER } from '../../lib/text/view';
+  import { BORDERS_LAYER, FULL, FULL_EXIT, FULL_TITLE, SITE_LAYER } from '../../lib/text/view';
   import { view } from '../../state/view.svelte';
 
   /* What the reader chooses about the globe: where the camera is (free, on the spacecraft, over the observer, close by the
@@ -63,6 +63,10 @@
         <div class="layerrule"></div>
         <label><input type="checkbox" id="o3earth2" checked={globe.layers.earth}
                       onchangecapture={e => globe.setLayer('earth', e.currentTarget.checked)}> Earth</label>
+        <!-- the country borders (L114), with the note their chunk writes -->
+        <label><input type="checkbox" id="o3borders" checked={globe.layers.borders}
+                      onchangecapture={e => globe.setLayer('borders', e.currentTarget.checked)}> {BORDERS_LAYER}</label>
+        {#if globe.layers.borders && globe.borderNote}<p class="layernote sub" id="bordernote">{globe.borderNote}</p>{/if}
         <label><input type="checkbox" id="o3cloud" checked={globe.layers.catalogue}
                       onchangecapture={e => globe.setLayer('catalogue', e.currentTarget.checked)}> Catalogue</label>
         <!-- the catalogue's dots by class (L76), under the switch that shows them; the classes and their words are a chunk of their own -->

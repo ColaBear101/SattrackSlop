@@ -48,6 +48,7 @@ describe('readView', () => {
 
   it('keeps the page\'s order whatever the link\'s, and reads an empty list as every switch off', () => {
     expect(readView('?layers=footprint,earth').layers).toEqual(['earth', 'footprint']);
+    expect(readView('?layers=borders,earth').layers).toEqual(['earth', 'borders']);        // the country borders (L114)
     expect(readView('?layers=').layers).toEqual([]);
     expect(readView('?sat=67683').layers).toBeUndefined();
   });

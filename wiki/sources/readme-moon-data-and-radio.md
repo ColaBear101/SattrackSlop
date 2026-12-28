@@ -2,7 +2,7 @@
 type: source
 title: "README — Moon pages, data provenance, embedding, observer, optics, radio, freshness and running it"
 authors: ["SattrackSlop project"]
-raw: "README.md#L4139-L5973"
+raw: "README.md#L4139-L5976"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
@@ -14,7 +14,7 @@ concepts: [libration-points, data-provenance, forget-data, embed, observer-value
 
 # README — Moon pages, data provenance, embedding, observer, optics, radio, freshness and running it
 
-The final stretch of the project `README.md` (README.md#L4139 to the end of the file, README.md#L5973), a child of [[sattrackslop-readme]]. It covers the Moon pages kept from the old project (the Earth–Moon page now as the record of a page folded into the [[mission-planner]], and the lunar track console), where every embedded dataset comes from, the two export formats, the embed for another page, the editable observer, the difference between radio and naked-eye visibility, Doppler and transmitter frequencies, the live element-set refresh and its handling of re-entered objects, and finally how to build, serve and test the project. The [[forget-data]] page also draws on README.md#L104-L122 and README.md#L1312-L1352, outside this range, because the button it describes is only cross-referenced here.
+The final stretch of the project `README.md` (README.md#L4139 to the end of the file, README.md#L5976), a child of [[sattrackslop-readme]]. It covers the Moon pages kept from the old project (the Earth–Moon page now as the record of a page folded into the [[mission-planner]], and the lunar track console), where every embedded dataset comes from, the two export formats, the embed for another page, the editable observer, the difference between radio and naked-eye visibility, Doppler and transmitter frequencies, the live element-set refresh and its handling of re-entered objects, and finally how to build, serve and test the project. The [[forget-data]] page also draws on README.md#L104-L122 and README.md#L1312-L1352, outside this range, because the button it describes is only cross-referenced here.
 
 ## The Earth–Moon system page (L4139–L4275)
 
@@ -60,9 +60,9 @@ Ledger row L97. An OMM is the same set written one field a value, epoch to the m
 
 SGP4 either refuses a re-entered object (error 6, or error 1 for STARLINK-2342) or propagates it to impossible altitudes; the page now handles both, marks *decayed now* rows in the picker, and has three special refresh answers (README.md#L5605-L5700). The section ends with a long list of what `verify-catalogue.js` types into the picker (README.md#L5704-L5726). See [[decayed-objects]].
 
-## Running it (L5728–L5973)
+## Running it (L5728–L5976)
 
-The Moon pages open from disk; the Earth console is a Svelte 5 + TypeScript app bundled by Vite 8 and must be served (README.md#L5730-L5739). A fresh clone needs `npm ci` and `npx playwright install chromium`, on Node `^20.19.0 || >=22.12.0`, with every dependency pinned exactly (README.md#L5745-L5753). `npm run dev`, `build`, `preview` and `serve` start the dev server, production build, preview and cache API (README.md#L5755-L5766). `?tle=embedded` gives the assignment snapshot from which the README's figures are computed (README.md#L5768-L5770; see [[assignment-snapshot-tle-embedded]]). `test:fast` and `test:all` run the checks through `verification/run.js`, which stops early only when the numbers move (README.md#L5772-L5791). The section lists every suite and what it checks (README.md#L5804-L5896), how to run a suite against the old page at the `legacy-earth-console` tag (README.md#L5904-L5917; see [[legacy-earth-console]]), the offline network profile the suites use (README.md#L5919-L5928), and that the lunar checks are kept out of `test:all` because they depend on JPL Horizons (README.md#L5949-L5957). No CI runs on the repository (README.md#L5959-L5966). The harness itself is described in [[verification-harness]]; the bit-identical comparison in [[regression-gate]].
+The Moon pages open from disk; the Earth console is a Svelte 5 + TypeScript app bundled by Vite 8 and must be served (README.md#L5730-L5739). A fresh clone needs `npm ci` and `npx playwright install chromium`, on Node `^20.19.0 || >=22.12.0`, with every dependency pinned exactly (README.md#L5745-L5753). `npm run dev`, `build`, `preview` and `serve` start the dev server, production build, preview and cache API (README.md#L5755-L5766). `?tle=embedded` gives the assignment snapshot from which the README's figures are computed (README.md#L5768-L5770; see [[assignment-snapshot-tle-embedded]]). `test:fast` and `test:all` run the checks through `verification/run.js`, which stops early only when the numbers move (README.md#L5772-L5791). The section lists every suite and what it checks (README.md#L5804-L5899), how to run a suite against the old page at the `legacy-earth-console` tag (README.md#L5907-L5920; see [[legacy-earth-console]]), the offline network profile the suites use (README.md#L5922-L5931), and that the lunar checks are kept out of `test:all` because they depend on JPL Horizons (README.md#L5952-L5960). No CI runs on the repository (README.md#L5962-L5969). The harness itself is described in [[verification-harness]]; the bit-identical comparison in [[regression-gate]].
 
 ## Where this fits
 

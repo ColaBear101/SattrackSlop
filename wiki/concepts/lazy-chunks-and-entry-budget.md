@@ -4,7 +4,7 @@ title: "Lazy chunks and the entry budget"
 tags: [architecture, verification]
 sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-12-23
+updated: 2026-12-28
 ---
 
 # Lazy chunks and the entry budget
@@ -44,6 +44,7 @@ From the project instructions (CLAUDE.md#L16), with the trigger each is fetched 
 | `models.svelte` (reader's models in IndexedDB) | with the close-up, and by Forget |
 | `catcolour` (with `lib/catalogue/classify.ts`) | first choice of a colouring under Layers → Catalogue |
 | `satcat` (`data/satcat.json`) | by "By type" and "By purpose" only |
+| `borders-chunk` (the country borders' loader, words and the component that hands them to the globe) and `borders3d` (`scene/borders3d.ts`), with the file `borders-110m` or `borders-10m`; L114 | first time *Country borders* is on; the map asks `borders-chunk` for the 1:110m lines itself |
 | `direct` (the element set's direct fetches, with the OMM's reader `omm`; L97) | the first time the cache API has no answer; `omm` also when the API's answer or the stored set carries an OMM |
 | `AddSet` (the picker's paste field, with `state/addset.ts` and `lib/text/addset.ts`; L97) | first press of "Paste a TLE or OMM, or look up a NORAD number…"; the button's words, the *Added this visit* heading and the `added` store stay in the entry |
 | `map-chunk` (the flat map: `MapView`, `draw-map`, its Layers panel and full screen, the key's catalogue rows; L86) | first time the Map tab is shown |
@@ -93,6 +94,7 @@ Figures as each row states them (units as written; the ledger mixes "KB" and "kB
 | L104 (CHANGES-FROM-LEGACY.md#L159) | 91,877 → 91,989 bytes | the picker's *Show other spacecraft with it…* and its loader, everything else in `also-chunk` ([[spacecraft-shown-together]]); first screen 356.81 kB of JavaScript and 2,734.3 kB in all, within their ceilings |
 | L105 (CHANGES-FROM-LEGACY.md#L160) | 91,989 → 91,991 bytes | nothing of the embed's zoom, which is in the embed's build and the builder's chunk: the builder chunk's new hashed name, which the entry imports; first screen 356.80 kB of JavaScript and 2,734.3 kB in all, within their ceilings |
 | L62–L65 on the main line (CHANGES-FROM-LEGACY.md#L120) | 91,991 → 91,546 bytes | the AR view's provider moved into the AR chunk; first screen 336.21 kB of JavaScript, its measurement lowered to 335.98 kB because the downlink table is no longer a chunk, and 2,734.0 kB in all |
+| L114 (CHANGES-FROM-LEGACY.md#L168) | 91,570 → 91,880 bytes | the *Country borders* switch, its note, its word in the link and the address of the one chunk; everything else in `borders-chunk` and `borders3d`; 120 bytes left |
 
 Small discontinuities between consecutive rows (e.g. 88,776 then 88,778; 89,356 then 89,352) are as written in the ledger.
 

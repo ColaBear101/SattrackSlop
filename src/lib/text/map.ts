@@ -1,5 +1,5 @@
 /* The flat map's own controls (CHANGES-FROM-LEGACY.md, L86): its Layers panel, which holds the globe's switches that the map can
-   draw (the trail, the catalogue and its colours, the observer's pin and circle, the footprint), and its full screen. In the map's
+   draw (the trail, the country borders, the catalogue and its colours, the observer's pin and circle, the footprint), and its full screen. In the map's
    chunk, with the map; the switches' own words are the globe's panel's (view.ts, catcolour.ts). */
 
 export const MAP_LAYERS = 'Map layers';

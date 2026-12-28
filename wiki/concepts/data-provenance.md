@@ -4,7 +4,7 @@ title: "Data provenance"
 tags: [data, earth-console]
 sources: [readme-moon-data-and-radio]
 created: 2026-11-24
-updated: 2026-12-23
+updated: 2026-12-28
 ---
 
 # Data provenance
@@ -25,6 +25,7 @@ Space-Track.org requires an account, so it is not queried at build time; SatNOGS
 ## Other embedded data
 
 - **Object type and purpose** (`data/satcat.json`) is made by `verification/tools/fetch-satcat.js` from CelesTrak's SATCAT and 34 element-set lists as of 2026-11-20: one letter of type and one of purpose per object, 4,479 bytes, plus the sum of the catalogue numbers of the catalogue it was made for, so a table built for a different catalogue is not read (README.md#L4536-L4546). It feeds [[catalogue-colouring]].
+- **Country borders** (`data/borders-110m.json`, `data/borders-10m.json`; ledger row L114, CHANGES-FROM-LEGACY.md#L168) are made by `verification/tools/fetch-borders.js` from Natural Earth 5.1.2 (public domain), each source file held to its SHA-256. The release is of May 2022, and Natural Earth's stated policy is to draw who controls the ground. The lines it calls international boundaries are kept apart from the ones it calls disputed, indefinite, indeterminate, unrecognized, a line of control or a claim boundary, which the page dashes. Its two files differ on which those are, so the 1:110m lines take their standing from the 1:10m ones they lie along, for each stretch of 50 km or more: 304 settled and 33 dashed at 1:110m, 443 and 66 at 1:10m. The limits of leases and buffer zones and three disputed lines at sea are left out. The 1:10m lines are thinned to within 300 m (README.md#L4546). They feed [[globe-scene]] and [[ground-track]].
 - **The magnetic model** is WMM2025 (NOAA NCEI and BGS; epoch 2025.0, degree and order 12, valid to 2030.0, public domain), stored verbatim as `data/WMM.COF` and checked against NOAA's own test values (README.md#L4548-L4556). See [[magnetic-declination-wmm]].
 - **Realistic-surface maps** are NASA's: Blue Marble Next Generation, Blue Marble clouds, Black Marble 2016, GEBCO_08 topography, Deep Star Maps 2020 and the CGI Moon Kit colour map, each named under the surface's choice (README.md#L4558-L4569). See [[realistic-globe]].
 - **Transmitters, transponders and alternative names** come from SatNOGS DB; see [[doppler-and-transmitters]] and [[satellite-aliases]].

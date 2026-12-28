@@ -4,7 +4,7 @@ title: "Globe scene"
 tags: [globe, earth-console]
 sources: [readme-globe-and-views]
 created: 2026-11-24
-updated: 2026-12-18
+updated: 2026-12-28
 ---
 
 # Globe scene
@@ -63,7 +63,8 @@ Zooming in fetches the sharper rung once the view has held still for 400 ms, alo
 - On a wide screen an arrow at the stage's top right folds the answer panel away so the globe takes the width; nothing is stored (README.md#L869-L871).
 - **The globe opens plain** (ledger row L80): Earth, spacecraft and orbit only — no trail, catalogue dots, footprint or observer pin. Each is one press away in Layers, which also holds the trail length (Off, 30 m, 1 orbit, 6 h, 24 h); nothing is stored, so each visit opens plain (README.md#L873-L875).
 - **Layers → Observer pin & circle** (ledger row L79) hides the pink pin and the dashed 5° access circle round the chosen place (README.md#L877-L879).
-- **The flat map follows the same switches** (ledger row L86): trail, pin and circle, footprint and the catalogue's dots in their colouring, held in the globe's own state, with a Layers panel and a Full screen of its own under the map (README.md#L881-L889). See [[ground-track]].
+- **Layers → Country borders** (ledger row L114, CHANGES-FROM-LEGACY.md#L168), off as the page opens, draws the land borders between countries on whichever surface the globe wears: over the realistic clouds, under the track and the dots, a pale line with a dark edge, dashed where Natural Earth calls the border disputed or not settled. *Coastlines* gets the 1:110m lines, which end on its coast; the photographs get the 1:10m ones, which follow the rivers. Nothing of it is fetched before the switch is on (README.md#L879). The scene's half is `src/scene/borders3d.ts`, which hangs one group on the Earth's: each piece of a border is a quad widened on the screen, lying on the unit sphere itself so that it does not slide off its river as the view tilts. On the realistic surface the sky, then the clouds, are drawn before the borders, whether they are on or not, so the catalogue's dots are not veiled by the clouds. See [[data-provenance]].
+- **The flat map follows the same switches** (ledger row L86): trail, pin and circle, footprint, the country borders and the catalogue's dots in their colouring, held in the globe's own state, with a Layers panel and a Full screen of its own under the map (README.md#L881-L889). See [[ground-track]].
 
 The Layers control itself — a button on the globe opening a scrolling popover — is described under [[page-navigation-and-accessibility]].
 

@@ -3,7 +3,7 @@ type: source
 title: "SattrackSlop README (Ground Track Console)"
 authors: ["SattrackSlop project"]
 url: "https://sattrackslop.vercel.app"
-raw: "README.md#L1-L5973"
+raw: "README.md#L1-L5976"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
@@ -38,7 +38,7 @@ The project's `README.md` is its long account: a short public front page (lines 
 | 1368–2067 | [[readme-ar-and-architecture]] | AR sky view, declination, radar, snap; central-body seam; the gate |
 | 2068–2936 | [[readme-decay-and-planner]] | Decay histories and forecast, comparison, the planner, the Professor |
 | 2937–4138 | [[readme-mission-planner]] | The mission planner: its page and build, panel, Simple mode, craft, nodes, orbit wanted, model, the sky among the planets, Lagrange points, trips, probes, the link, what is checked |
-| 4139–5973 | [[readme-moon-data-and-radio]] | Moon pages, data provenance, forget, embedding a view, observer, radio visibility, shadow, Doppler, staying current, running it |
+| 4139–5976 | [[readme-moon-data-and-radio]] | Moon pages, data provenance, forget, embedding a view, observer, radio visibility, shadow, Doppler, staying current, running it |
 
 ## Where this fits
 

@@ -9,6 +9,7 @@ import { BODY, MASK, getObs, satellite } from '../../state/engine';
 import { live } from '../../state/live.svelte';
 import { readView, writeView, type ViewLink, type LinkLayer } from '../../state/url';
 import { CATCOL_CHOICES, CATCOL_FAILED } from '../../lib/text/catcolour';
+import { BORDERS_FAILED } from '../../lib/text/view';
 import type { KeyItem } from './catcolour';
 import type { AffordReason } from '../../lib/text/realnote';
 
@@ -63,9 +64,9 @@ function savedCatColour(): CatColour {
    in the Layers panel is saved as always. */
 const LINK = readView();
 const TRAIL_OF: Record<ViewLink['trail'], TrailKey> = { off: 'off', '30m': '1800000', orbit: 'orbit', '6h': '21600000', '24h': 'all' };
-const LAYER_OF: Record<LinkLayer, 'earth' | 'catalogue' | 'site' | 'footprint' | 'frame' | 'elements' | 'constellations'> =
-  { earth: 'earth', catalogue: 'catalogue', pin: 'site', footprint: 'footprint', frame: 'frame', elements: 'elements', constellations: 'constellations' };
-const LAYERS_OPEN = { frame: false, elements: false, constellations: false, footprint: false, earth: true, catalogue: false, site: false };
+const LAYER_OF: Record<LinkLayer, 'earth' | 'catalogue' | 'site' | 'footprint' | 'frame' | 'elements' | 'constellations' | 'borders'> =
+  { earth: 'earth', catalogue: 'catalogue', pin: 'site', footprint: 'footprint', frame: 'frame', elements: 'elements', constellations: 'constellations', borders: 'borders' };
+const LAYERS_OPEN = { frame: false, elements: false, constellations: false, footprint: false, earth: true, catalogue: false, site: false, borders: false };
 
 class GlobeState {
   /** idle: not asked for yet; loading: the chunk is on its way; ready: a scene is drawing; unavailable: no WebGL (or it failed) */
@@ -75,7 +76,7 @@ class GlobeState {
      and its orbit on the Earth; each is one press away in the Layers panel. The old page opened with a 6 h trail and the other three on,
      which is what the test surface (src/testing/surface.ts) sets for the suites that compare with it. */
   trail = $state<TrailKey>(LINK.trail ? TRAIL_OF[LINK.trail] : 'off');
-  /** the switches in the Layers panel (the sky layers, the footprint, the Earth, the catalogue's dots, the observer's pin) */
+  /** the switches in the Layers panel (the sky layers, the footprint, the Earth, the country borders, the catalogue's dots, the observer's pin) */
   layers = $state(LINK.layers
     ? Object.fromEntries(Object.keys(LAYERS_OPEN).map(k => [k, LINK.layers!.some(l => LAYER_OF[l] === k)])) as typeof LAYERS_OPEN
     : { ...LAYERS_OPEN });
@@ -90,6 +91,8 @@ class GlobeState {
   catColour = $state<CatColour>(LINK.colour ?? savedCatColour());
   catKey = $state.raw<KeyItem[][]>([]);
   catNote = $state('');
+  /** the note under the borders' switch while it is on (L114): whose they are, from their own chunk, or that they could not be had */
+  borderNote = $state('');
   /** why this device may not afford the Realistic surface (L98, scene/afford.ts), or null: the note over the globe says it while Realistic is on */
   advice = $state.raw<{ reason: AffordReason; n: number } | null>(null);
 
@@ -305,6 +308,9 @@ class GlobeState {
     }
     /* R(+) is drawn by orbit3d, not orbitviz, but it reads as one of the element annotations, so it rides the same switch */
     if (all || only === 'elements') o.showRVector(L.elements);
+    /* the borders (L114) are a chunk of their own, which follows their switch and the surface from the first time they are asked for */
+    const lost = () => { this.borderNote = BORDERS_FAILED; };
+    if (L.borders) import('./borders-chunk').then(m => m.attach(this, lost), lost);
   }
 
   setSurface(key: string): void {

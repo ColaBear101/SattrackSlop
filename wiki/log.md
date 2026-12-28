@@ -243,3 +243,8 @@ Operations:
 ## [2026-12-28] update | the realistic surface from low orbit brighter and clearer, no lines between tiles (L112)
 - Sources: changes-from-legacy (row L112, CHANGES-FROM-LEGACY.md#L167), readme-globe-and-views ("The realistic globe", README.md#L977-L991).
 - Updated: realistic-globe; the pages that name the ledger's range of rows were brought up to L112. No README line moved, so no citation was re-based.
+
+## [2026-12-28] update | country borders on the globe and the map (L114)
+- Sources: changes-from-legacy (row L114, CHANGES-FROM-LEGACY.md#L168), readme-globe-and-views ("More room for the globe", README.md#L879, #L883), readme-moon-data-and-radio ("Data provenance", README.md#L4546), claude-md-project-instructions (CLAUDE.md#L3, #L14, #L16).
+- Updated: globe-scene, ground-track, data-provenance, lazy-chunks-and-entry-budget, verification-harness, readme-globe-and-views, changes-from-legacy, change-ledger, claude-md-project-instructions, index.
+- README citations past the three lines added to its list of suites (README.md#L5872) re-based. L113 was on a branch of its own when this was written. log.md was not re-based.

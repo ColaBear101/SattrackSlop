@@ -53,7 +53,7 @@ function replace(p: URLSearchParams): void {
    the camera, so a link opens the globe as it was shared. Each is written only when it is not what the page opens with, and read only when
    it is one of the values below; anything else in the address is passed over, as for the spacecraft and the site. The observer's pin is
    `pin` in the list, since `site` is the observer's own parameter. */
-export const LINK_LAYERS = ['earth', 'catalogue', 'pin', 'footprint', 'frame', 'elements', 'constellations'] as const;
+export const LINK_LAYERS = ['earth', 'catalogue', 'pin', 'footprint', 'frame', 'elements', 'constellations', 'borders'] as const;   // CHANGED (L114): the borders
 export type LinkLayer = (typeof LINK_LAYERS)[number];
 export const LINK_TRAILS = ['off', '30m', 'orbit', '6h', '24h'] as const;
 export const LINK_CAMS = ['sat', 'free', 'site', 'close', 'onboard', 'pov'] as const;

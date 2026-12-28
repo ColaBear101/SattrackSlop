@@ -40,6 +40,8 @@
  *  10. the spacecraft shown with this one (L104): `overlay`, a function handed in by setOverlay (scene/also3d.ts, fetched only when there
  *      is one to draw), called once a frame after the camera has moved and before the frame is drawn; null by default, and then nothing
  *      is called.
+ *  11. the country borders (L114): `ground`, the Earth's group, which turns with it, handed out so that the borders' own module
+ *      (scene/borders3d.ts, fetched the first time their switch is on) can hang them on it; nothing here draws or reads them.
  * While none of them is on, nothing else is touched: the geometry, the shaders, the palette and every figure are the old file's, which is what the pixel and
  * scene-inventory comparison against the old page (verification/gate/ab3d.js) holds to.
  */
@@ -1804,6 +1806,7 @@ const Orbit3D = {
 
   },
   get earth(){ return earthOn; },
+  get ground(){ return earthGroup; },          // CHANGED (L114): what turns with the Earth, for the borders' module
   /* CHANGED (L79): the observer's pin and its 5-degree access circle, shown or hidden together */
   showSite(v){ siteOn = !!v; if(bkkPin) bkkPin.visible = siteOn; if(footRing && curRec) footRing.visible = siteOn; },
   get siteShown(){ return siteOn; },           // CHANGED (L79): `site` is the site camera's, below

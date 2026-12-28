@@ -52,7 +52,7 @@ Site coordinates and the rotation model share the mean Earth/polar axis (ME) fra
 
 ## Checks
 
-`npm run moon`, `moon:chain` and `moon:bake` are kept out of `test:all` because they fetch from JPL Horizons; responses are cached in a temporary directory, and `moon:chain` reads tables `npm run moon` fetches (README.md#L5949-L5971). See [[verification-harness]].
+`npm run moon`, `moon:chain` and `moon:bake` are kept out of `test:all` because they fetch from JPL Horizons; responses are cached in a temporary directory, and `moon:chain` reads tables `npm run moon` fetches (README.md#L5952-L5974). See [[verification-harness]].
 
 ## Related
 

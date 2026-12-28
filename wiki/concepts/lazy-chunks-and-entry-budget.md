@@ -4,7 +4,7 @@ title: "Lazy chunks and the entry budget"
 tags: [architecture, verification]
 sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-12-23
+updated: 2026-12-28
 ---
 
 # Lazy chunks and the entry budget
@@ -36,6 +36,7 @@ From the project instructions (CLAUDE.md#L16), with the trigger each is fetched 
 | `realism` (with `realism-detail.ts`, `realsky.ts`) | when the "Realistic" surface is on, which since L98 is the page's default, so on the first screen; fetches GIBS tiles only close up |
 | `RealNote` (the note that suggests a lighter surface, with `lib/text/realnote.ts`; L98) | when the device fails `scene/afford.ts`'s test while Realistic is on |
 | `moon` (`lib/core/moon.ts`) | shared by `realism` and the AR view's drawn sky, which fetches it the first time it paints one (ledger row L92, CHANGES-FROM-LEGACY.md#L147) |
+| `atlas` (the AR view\'s [[ar-sky-atlas]]: `lib/ar/atlas.ts`, `lib/sky/`, `lib/net/visual.ts`, `lib/text/arsky.ts`; 65 kB; L115) | asked for by `arview.ts` as the AR view opens, which goes on without it (CLAUDE.md#L16) |
 | `closeup` (craft's pass, glTF loader, card, `state/attitude.svelte.ts`) | first press of the Close-up camera or of Onboard, whose aim it holds (L89) |
 | `flight` (flight panel) | first press of "How it flies…" |
 | `attitude` (shared pose arithmetic) | shared chunk |

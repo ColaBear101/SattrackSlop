@@ -26,7 +26,7 @@ The computed numbers must not move. `npm run gate` builds the production bundle,
 
 ## Layout (L9–L19)
 
-- `src/lib`: pure TypeScript with no DOM or globals, runnable in the browser, Node and Vitest, divided into `core`, `analysis`, `catalogue`, `planner`, `text`, `net`, `ar`, `export` (CLAUDE.md#L11). Planner code is verbatim ports behind factories with `CHANGED` markers, and `core/moon` is a bit-for-bit copy of the Moon pages' ephemeris (CLAUDE.md#L11). See [[verbatim-ports]].
+- `src/lib`: pure TypeScript with no DOM or globals, runnable in the browser, Node and Vitest, divided into `core`, `analysis`, `catalogue`, `planner`, `text`, `net`, `ar`, `sky`, `export` (CLAUDE.md#L11). Planner code is verbatim ports behind factories with `CHANGED` markers, and `core/moon` is a bit-for-bit copy of the Moon pages' ephemeris (CLAUDE.md#L11). See [[verbatim-ports]].
 - `src/state` rune stores, then `src/components` and `src/scene`; the dependency direction `lib <- state <- components` is enforced by `npm run check:deps` (CLAUDE.md#L12). See [[layer-dependency-rule]].
 - `server/` + `shared/`: the Elysia cache API, with a client fallback to direct fetches; it also serves the mission planner's probes from JPL Horizons (`/api/horizons/:probe`), which have no fallback (CLAUDE.md#L13).
 - `data/`: catalogue, world map, transmitters, aliases, satcat and WMM, some baked by scripts under `verification/tools/` (CLAUDE.md#L14).

@@ -73,6 +73,8 @@ const STAGES = [
      drawn exactly once, for the press. About 30 s on an idle machine (a minute and more while other browsers run), so in the fast set too;
      rebuilt page only: the old page had no Snap */
   { name: 'ar-snap',     script: 'suites/verify-ar-snap.js',      alone: true, fast: true, target: 'new' },
+  /* the AR view's sky atlas (L115-L117), rebuilt page only: it times a held finger and the drawn frames, so alone */
+  { name: 'ar-sky',      script: 'suites/verify-ar-sky.js',       alone: true, fast: true, target: 'new' },
   /* the realistic globe (L71), the close-up and its models (L72), and a reader's own model kept in the browser (L73): rebuilt page only; they
      draw heavy shaders on software WebGL, so alone */
   { name: 'realism',     script: 'suites/verify-realism.js',      alone: true, target: 'new' },

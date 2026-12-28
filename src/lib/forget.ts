@@ -6,7 +6,7 @@
  * this is pressed: components/report/ForgetData.svelte). The keys are under one of four
  * namespaces: the observer's two keys from the old page (`obs-site`, `obs-recent`), the page's own choices, the
  * spacecraft the reader watches and the reader's orbits (`gt.*`), and the two caches, the element set of an object
- * (`tle:<n>`) and its history of element sets (`hist:<n>`). A cached copy is used for three hours (TLE_TTL) or twelve (HIST_TTL), and an old one
+ * (`tle:<n>`; the AR view's bright satellites are one record of about 150, `gt.arsats`) and its history of element sets (`hist:<n>`). A cached copy is used for three hours (TLE_TTL) or twelve (HIST_TTL), and an old one
  * stays until that object's is fetched again, or until it is forgotten here (a history past its twelve hours is also taken out by the decay
  * comparison, state/decay-compare.svelte.ts, before it asks for one). A key of any of them is the
  * page's; any other key on the origin is somebody else's and is left alone (the page never calls `clear()`).
@@ -40,7 +40,9 @@ export const FORGET_KEYS = [
   'gt.models',                                             // state/models.svelte.ts: the list of the reader's own 3D models (L73)
   'gt.catcolour',                                          // components/stage/globe-state.svelte.ts: how the catalogue's dots are coloured (L76), a display choice
   'gt.attitude',                                           // state/attitude.svelte.ts: how the reader flies each model in the close-up (L77), a display choice
-  'gt.realnote'                                            // components/stage/RealNote.svelte: the reader answered the note that suggests a lighter surface (L98)
+  'gt.realnote',                                           // components/stage/RealNote.svelte: the reader answered the note that suggests a lighter surface (L98)
+  'gt.arsky',                                              // lib/ar/atlas.ts: the AR view's layers and its night mode (L115), a display choice
+  'gt.arsats'                                              // lib/net/visual.ts: the bright satellites' element sets for the AR view (L116), counted with the cached ones
 ] as const;
 
 /** The page's namespaces: a key that starts with one of these is the page's. */
@@ -94,7 +96,7 @@ export function survey(store: ForgetStore | null): ForgetSurvey | null {
   if (has('obs-recent')) parts.push({ kind: 'recents', n: countIn(get('obs-recent')) });
   const orbitKeys = ['gt.custom', 'gt.custom.bak'];
   /* every other key of the page's that is not a cache, nor the watchlist, is a choice: the listed ones, and a gt. key of a later version */
-  const choices = keys.filter(k => !orbitKeys.includes(k) && k !== 'gt.watch' && k !== 'gt.models' && !k.startsWith('tle:') && !k.startsWith('hist:') && k !== 'obs-site' && k !== 'obs-recent').length;
+  const choices = keys.filter(k => !orbitKeys.includes(k) && k !== 'gt.watch' && k !== 'gt.models' && k !== 'gt.arsats' && !k.startsWith('tle:') && !k.startsWith('hist:') && k !== 'obs-site' && k !== 'obs-recent').length;
   if (choices) parts.push({ kind: 'choices', n: choices });
   /* the spacecraft starred (L60): a list of numbers, counted */
   if (has('gt.watch')) parts.push({ kind: 'watch', n: countIn(get('gt.watch')) });
@@ -107,7 +109,7 @@ export function survey(store: ForgetStore | null): ForgetSurvey | null {
   }
   /* the reader's own 3D models (L73): their list, counted; the files are in IndexedDB and go with it */
   if (has('gt.models')) parts.push({ kind: 'models', n: countIn(get('gt.models'), 'items') });
-  const tle = keys.filter(k => k.startsWith('tle:')).length, hist = keys.filter(k => k.startsWith('hist:')).length;
+  const tle = keys.filter(k => k.startsWith('tle:')).length + (has('gt.arsats') ? countIn(get('gt.arsats'), 's') || 1 : 0), hist = keys.filter(k => k.startsWith('hist:')).length;
   if (tle) parts.push({ kind: 'tle', n: tle });
   if (hist) parts.push({ kind: 'hist', n: hist });
   return { keys, parts };

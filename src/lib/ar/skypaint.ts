@@ -74,16 +74,20 @@ function scale3(a: V3, k: number): V3 { return [a[0] * k, a[1] * k, a[2] * k]; }
 
 /** Paints the air and the ground over the whole view: each cell of the small canvas is the colour along the direction through its middle. */
 export function paintAir(ctx: SkyCtx, buf: AirBuffer, o: { W: number; H: number; dpr: number; cam: Cam; F: number; cx: number; cy: number; sun: V3; sunEl: number;
-  unproject: (cam: Cam, x: number, y: number, F: number, cx: number, cy: number) => number[] }): void {
-  const gw = 96, gh = Math.max(24, Math.round(gw * o.H / Math.max(1, o.W)));
+  unproject: (cam: Cam, x: number, y: number, F: number, cx: number, cy: number) => number[];
+  /** the Milky Way's brightness along a direction, 0 to 1, where there is one to draw (L115) */
+  extra?: ((v: number[]) => number) | null }): void {
+  /* 96 cells across, and no cell smaller than 8 px: on a phone held upright that is a quarter of the work, for air that is smooth anyway */
+  const gw = Math.max(40, Math.min(96, Math.round(o.W / 8))), gh = Math.max(24, Math.round(gw * o.H / Math.max(1, o.W)));
   if (buf.cv.width !== gw || buf.cv.height !== gh) { buf.cv.width = gw; buf.cv.height = gh; }
   const img = buf.ctx.createImageData(gw, gh), d = img.data;
   for (let j = 0; j < gh; j++) {
     const y = (j + 0.5) / gh * o.H;
     for (let i = 0; i < gw; i++) {
       const x = (i + 0.5) / gw * o.W;
-      const c = airColour(o.unproject(o.cam, x, y, o.F, o.cx, o.cy), o.sun, o.sunEl);
+      const v = o.unproject(o.cam, x, y, o.F, o.cx, o.cy), c = airColour(v, o.sun, o.sunEl);
       const k = (j * gw + i) * 4;
+      if (o.extra) { const m = v[2]! > 0 ? o.extra(v) : 0; if (m > 0) { c[0] += 62 * m; c[1] += 64 * m; c[2] += 72 * m; } }
       d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
     }
   }

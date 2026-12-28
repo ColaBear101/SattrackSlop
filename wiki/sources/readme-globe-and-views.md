@@ -2,7 +2,7 @@
 type: source
 title: "README: the globe and its views"
 authors: ["SattrackSlop project"]
-raw: "README.md#L760-L1367"
+raw: "README.md#L774-L1383"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
@@ -16,49 +16,49 @@ concepts: [globe-scene, catalogue-colouring, spacecraft-shown-together, realisti
 
 This range of the project `README.md` (lines 695–1234) describes the Earth console's 3D globe: its six camera positions, the colour and label rules that make it readable, the optional catalogue colourings, the opt-in "realistic" Earth and sky, the close-up of a spacecraft model and how that model flies, models a reader supplies, and finally how the page as a whole is laid out and navigated at every screen size. Much of it is written as a comparison with the old page (the [[legacy-earth-console]]), and many paragraphs point at rows of `CHANGES-FROM-LEGACY.md` (the [[change-ledger]]); those row numbers are written "ledger row L78" here to keep them apart from README line citations. It is a child of [[sattrackslop-readme]].
 
-## The view from the spacecraft (L760–L820)
+## The view from the spacecraft (L774–L834)
 
-The camera control has six positions but only two kinds of camera: Free, Satellite and Bangkok are one camera at a fixed distance looking at the Earth's centre, while POV sits on the spacecraft, Close-up is POV's camera turned into an orbit round the craft, and Onboard is POV's camera fixed to the craft as its own camera is (README.md#L762-L768). AR is not a seventh camera; it leaves the globe for the phone's own camera (README.md#L768-L770; see [[ar-sky-view]]). POV faces along-track by default with the zenith as screen-up, after an earlier nadir-first default made sideways drags only roll the picture (README.md#L772-L777). The wheel changes the lens, 8° to 90° (README.md#L777-L780). From [[knacksat-2]] at 369.8 km the horizon is 70.94° off nadir, so the GSD readout reports the figure straight down, "at nadir, below frame" (README.md#L782-L786). Four non-obvious implementation points (per-frame orientation rebuild, hidden marker, sprite scale from the real camera distance, atmosphere shell dropped below 1.03 Earth radii) and the `verify-pov.js` suite close the section (README.md#L792-L820); between them, the orbit's path is not drawn in POV (ledger row L88), where the ring ran through the camera as a line up the middle of the picture (README.md#L807-L808). Detail: [[globe-scene]].
+The camera control has six positions but only two kinds of camera: Free, Satellite and Bangkok are one camera at a fixed distance looking at the Earth's centre, while POV sits on the spacecraft, Close-up is POV's camera turned into an orbit round the craft, and Onboard is POV's camera fixed to the craft as its own camera is (README.md#L776-L782). AR is not a seventh camera; it leaves the globe for the phone's own camera (README.md#L782-L784; see [[ar-sky-view]]). POV faces along-track by default with the zenith as screen-up, after an earlier nadir-first default made sideways drags only roll the picture (README.md#L786-L791). The wheel changes the lens, 8° to 90° (README.md#L791-L794). From [[knacksat-2]] at 369.8 km the horizon is 70.94° off nadir, so the GSD readout reports the figure straight down, "at nadir, below frame" (README.md#L796-L800). Four non-obvious implementation points (per-frame orientation rebuild, hidden marker, sprite scale from the real camera distance, atmosphere shell dropped below 1.03 Earth radii) and the `verify-pov.js` suite close the section (README.md#L806-L834); between them, the orbit's path is not drawn in POV (ledger row L88), where the ring ran through the camera as a line up the middle of the picture (README.md#L821-L822). Detail: [[globe-scene]].
 
-## Reading the globe (L822–L859)
+## Reading the globe (L836–L873)
 
-The globe reuses the flat map's colours for the same meanings (cyan spacecraft, pink site, pale footprint, orange "in view from the site"); the orbit ring became neutral blue-grey because in the Satellite camera it read as data (README.md#L824-L829). A key in the bottom-left corner names the orbital-elements symbols when that layer is on (README.md#L829-L838). HTML labels are now hidden when the Earth is between camera and point, and the same test gates hover and click on the catalogue (README.md#L840-L846). The photographic map is chosen from a texture ladder by the view's need rather than the GPU's maximum (README.md#L848-L859). Detail: [[globe-scene]].
+The globe reuses the flat map's colours for the same meanings (cyan spacecraft, pink site, pale footprint, orange "in view from the site"); the orbit ring became neutral blue-grey because in the Satellite camera it read as data (README.md#L838-L843). A key in the bottom-left corner names the orbital-elements symbols when that layer is on (README.md#L843-L852). HTML labels are now hidden when the Earth is between camera and point, and the same test gates hover and click on the catalogue (README.md#L854-L860). The photographic map is chosen from a texture ladder by the view's need rather than the GPU's maximum (README.md#L862-L873). Detail: [[globe-scene]].
 
-## More room for the globe (L861–L889)
+## More room for the globe (L875–L903)
 
-Full screen (ledger rows L78, L85), a fold-away answer panel on wide screens, a globe that opens "plain" with every extra layer one press away in Layers (ledger row L80), and a switch for the observer pin and its 5° access circle (ledger row L79) (README.md#L863-L879). The flat map follows the same switches, with a Layers panel and a full screen of its own (ledger row L86) (README.md#L881-L889). Detail: [[globe-scene]], [[ground-track]].
+Full screen (ledger rows L78, L85), a fold-away answer panel on wide screens, a globe that opens "plain" with every extra layer one press away in Layers (ledger row L80), and a switch for the observer pin and its 5° access circle (ledger row L79) (README.md#L877-L893). The flat map follows the same switches, with a Layers panel and a full screen of its own (ledger row L86) (README.md#L895-L903). Detail: [[globe-scene]], [[ground-track]].
 
-## Colouring the catalogue (L891–L923)
+## Colouring the catalogue (L905–L937)
 
-Layers → Catalogue offers One colour (default, the old page's), By orbit, By type and By purpose (ledger row L76), with class counts for the 2,158 objects, colours chosen to stay apart under simulated colour-blindness, and a bit-exact return to the old rendering (README.md#L893-L923). Detail: [[catalogue-colouring]].
+Layers → Catalogue offers One colour (default, the old page's), By orbit, By type and By purpose (ledger row L76), with class counts for the 2,158 objects, colours chosen to stay apart under simulated colour-blindness, and a bit-exact return to the old rendering (README.md#L907-L937). Detail: [[catalogue-colouring]].
 
-## Several spacecraft at once (README.md#L925-L954)
+## Several spacecraft at once (README.md#L939-L968)
 
-Up to eight catalogue spacecraft drawn with the one on screen (ledger row L104), chosen in a dialog from the search's last button, each in its own colour with its orbit and name on the globe and its track, marker and key row on the map, flown on its newest element set, carried by `also=` in the link and by the embed; the one on screen is still the only one analysed. Only the button is in the entry (README.md#L925-L954). Detail: [[spacecraft-shown-together]].
+Up to eight catalogue spacecraft drawn with the one on screen (ledger row L104), chosen in a dialog from the search's last button, each in its own colour with its orbit and name on the globe and its track, marker and key row on the map, flown on its newest element set, carried by `also=` in the link and by the embed; the one on screen is still the only one analysed. Only the button is in the entry (README.md#L939-L968). Detail: [[spacecraft-shown-together]].
 
-## The realistic globe (L956–L1082)
+## The realistic globe (L970–L1096)
 
-An opt-in surface (ledger rows L71, L74, L75) that draws the Earth "the way the owner's Blender renders draw it": Blue Marble Next Generation ground, a cloud shell, single-scattered air, ocean glint, relief, city lights, AgX tone mapping, NASA GIBS tiles close up, a corrected limb, and a full sky with Milky Way, stars, Sun glare and a lit, librating Moon shared with the Moon pages (README.md#L958-L1082). Detail: [[realistic-globe]].
+An opt-in surface (ledger rows L71, L74, L75) that draws the Earth "the way the owner's Blender renders draw it": Blue Marble Next Generation ground, a cloud shell, single-scattered air, ocean glint, relief, city lights, AgX tone mapping, NASA GIBS tiles close up, a corrected limb, and a full sky with Milky Way, stars, Sun glare and a lit, librating Moon shared with the Moon pages (README.md#L972-L1096). Detail: [[realistic-globe]].
 
-## The close-up (L1084–L1131)
+## The close-up (L1098–L1145)
 
-Close-up (ledger row L72) puts the camera a few metres from a 3D model flying in the local-vertical, local-horizontal frame, lit by the real Sun and the Earth's light; three models are listed (KNACKSAT-2, ISS, Tiangong), with a long account of how the KNACKSAT-2 model and its plate image are built reproducibly in Blender (README.md#L1086-L1131). Detail: [[close-up-camera]].
+Close-up (ledger row L72) puts the camera a few metres from a 3D model flying in the local-vertical, local-horizontal frame, lit by the real Sun and the Earth's light; three models are listed (KNACKSAT-2, ISS, Tiangong), with a long account of how the KNACKSAT-2 model and its plate image are built reproducibly in Blender (README.md#L1100-L1145). Detail: [[close-up-camera]].
 
-## How it flies (L1133–L1167)
+## How it flies (L1147–L1181)
 
-A per-model panel (ledger row L77) sets pointing (along track, toward the Sun, fixed among the stars), yaw/pitch/roll offsets and spin rates about the model's own axes, kept in `gt.attitude` (README.md#L1135-L1167). Detail: [[spacecraft-attitude]].
+A per-model panel (ledger row L77) sets pointing (along track, toward the Sun, fixed among the stars), yaw/pitch/roll offsets and spin rates about the model's own axes, kept in `gt.attitude` (README.md#L1149-L1181). Detail: [[spacecraft-attitude]].
 
-## The onboard camera (L1169–L1187)
+## The onboard camera (L1183–L1201)
 
-*Onboard* (ledger row L89) looks through the spacecraft's own camera, turning as the close-up's model flies: KNACKSAT-2's lens in its marked side, 17° across the picture; straight down from the middle for a spacecraft with no camera known. Drag, wheel and pinch do nothing; the marker, orbit, line of sight and key are hidden; the FOV line reads its lens, except at an instant the propagator refuses, where the free camera stands in with no FOV line, as for POV. It flies a reader's kept model if there is one, holds a model fixed among the stars where it first looked (the close-up opened next holds it there too; set any other way, even in another tab, the hold goes, and fixed among the stars again it is held from where it is then), and until the close-up's code is in looks straight down through the ordinary 42° lens (README.md#L1171-L1187). Detail: [[close-up-camera]].
+*Onboard* (ledger row L89) looks through the spacecraft's own camera, turning as the close-up's model flies: KNACKSAT-2's lens in its marked side, 17° across the picture; straight down from the middle for a spacecraft with no camera known. Drag, wheel and pinch do nothing; the marker, orbit, line of sight and key are hidden; the FOV line reads its lens, except at an instant the propagator refuses, where the free camera stands in with no FOV line, as for POV. It flies a reader's kept model if there is one, holds a model fixed among the stars where it first looked (the close-up opened next holds it there too; set any other way, even in another tab, the hold goes, and fixed among the stars again it is held from where it is then), and until the close-up's code is in looks straight down through the ordinary 42° lens (README.md#L1185-L1201). Detail: [[close-up-camera]].
 
-## Your own model (L1189–L1201)
+## Your own model (L1203–L1215)
 
-A reader may supply a self-contained .glb/.gltf (ledger row L73) for any spacecraft; it is validated, kept only in this browser's IndexedDB, and never uploaded (README.md#L1191-L1201). Detail: [[reader-uploaded-models]].
+A reader may supply a self-contained .glb/.gltf (ledger row L73) for any spacecraft; it is validated, kept only in this browser's IndexedDB, and never uploaded (README.md#L1205-L1215). Detail: [[reader-uploaded-models]].
 
-## Finding your way round the page (L1203–L1366)
+## Finding your way round the page (L1217–L1382)
 
-The responsive layout (one-row header from 1100 px, one column below), the Report link and sticky section links, skip links, the Layers popover, the phone layout, the 11 px text floor, the Terms glossary, the footer credits and licence status, the two-press "Forget what this page stored" button, and the `npm run layout` check (README.md#L1205-L1366). Detail: [[page-navigation-and-accessibility]]; the Forget button is covered by [[forget-data]].
+The responsive layout (one-row header from 1100 px, one column below), the Report link and sticky section links, skip links, the Layers popover, the phone layout, the 11 px text floor, the Terms glossary, the footer credits and licence status, the two-press "Forget what this page stored" button, and the `npm run layout` check (README.md#L1219-L1382). Detail: [[page-navigation-and-accessibility]]; the Forget button is covered by [[forget-data]].
 
 ## Where this fits
 

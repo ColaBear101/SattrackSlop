@@ -9,13 +9,13 @@ updated: 2026-12-19
 
 # Brouwer vs. Kozai mean motion
 
-The mean motion printed in a [[tle-two-line-element-set]] is, per the README, a *Kozai* mean motion, while the theory inside [[sgp4-propagation]] runs on *Brouwer's* mean elements. The README describes these as two different mean-element conventions whose mean motions differ by a term of order J2 (README.md#L513-L515). This is why the semi-major axis the console prints for an element set is not the value Kepler's third law gives from the TLE's mean motion.
+The mean motion printed in a [[tle-two-line-element-set]] is, per the README, a *Kozai* mean motion, while the theory inside [[sgp4-propagation]] runs on *Brouwer's* mean elements. The README describes these as two different mean-element conventions whose mean motions differ by a term of order J2 (README.md#L527-L529). This is why the semi-major axis the console prints for an element set is not the value Kepler's third law gives from the TLE's mean motion.
 
 This page states only what the README says. It does not reproduce the conversion formula, which the README does not give; an earlier, retired wiki draft was replaced partly because it explained Kozai mean motion incorrectly (see the wiki's `SCHEMA.md`).
 
 ## What the page shows, and the naive value it rejects
 
-For [[knacksat-2]]'s assignment element set (README.md#L506-L522):
+For [[knacksat-2]]'s assignment element set (README.md#L520-L536):
 
 | Route | How | Value |
 |---|---|---|
@@ -23,31 +23,31 @@ For [[knacksat-2]]'s assignment element set (README.md#L506-L522):
 | Shown on the page | SGP4 converts the Kozai mean motion to Brouwer's during initialisation and recovers the Brouwer semi-major axis from it, on WGS-72 "where the theory is defined" | **6741.908 km** |
 | Difference | naive against shown | −512 m |
 
-The README's point is that the naive route is one "SGP4 does not use" (README.md#L534-L535): the page shows the semi-major axis SGP4 itself works with, and the element table labels its source as "SGP4's Brouwer value, recovered from the Kozai mean motion" (README.md#L494).
+The README's point is that the naive route is one "SGP4 does not use" (README.md#L548-L549): the page shows the semi-major axis SGP4 itself works with, and the element table labels its source as "SGP4's Brouwer value, recovered from the Kozai mean motion" (README.md#L508).
 
 ## How big the difference is, and where
 
-- The difference depends on inclination through a (3cos²i − 1) term. It nearly vanishes at 54.7° and is largest for equatorial and polar orbits (README.md#L524-L525).
-- KNACKSAT-2, at 51.63°, is therefore described as a best case (README.md#L525).
-- Across the 2,158-satellite catalogue, the median difference is 2.95 km and the largest 6.38 km (README.md#L526).
+- The difference depends on inclination through a (3cos²i − 1) term. It nearly vanishes at 54.7° and is largest for equatorial and polar orbits (README.md#L538-L539).
+- KNACKSAT-2, at 51.63°, is therefore described as a best case (README.md#L539).
+- Across the 2,158-satellite catalogue, the median difference is 2.95 km and the largest 6.38 km (README.md#L540).
 
 ## What it is not: mean vs. osculating
 
-The README stresses that neither 6741.908 km nor 6741.396 km is the semi-major axis of the ellipse the spacecraft is actually on at epoch (README.md#L528). All six TLE-derived elements are SGP4 *mean* elements, with periodic terms averaged out, not osculating two-body elements, and that gap, "6 km in a here, outweighs the 512 m correction" from Kozai to Brouwer (README.md#L501-L504).
+The README stresses that neither 6741.908 km nor 6741.396 km is the semi-major axis of the ellipse the spacecraft is actually on at epoch (README.md#L542). All six TLE-derived elements are SGP4 *mean* elements, with periodic terms averaged out, not osculating two-body elements, and that gap, "6 km in a here, outweighs the 512 m correction" from Kozai to Brouwer (README.md#L515-L518).
 
-- Converting SGP4's own position and velocity at epoch to two-body elements, on SGP4's μ = 398 600.8 km³/s², gives an osculating a = 6747.93 km, e = 0.0012452 and ω = 83.03°, against the mean 6741.908 km, 0.0007959 and 152.63° (README.md#L529-L531).
-- The osculating a moves 12.1 km over one revolution (README.md#L531).
-- The page lists the osculating values under the mean elements (README.md#L531-L532).
-- Conclusion as the README puts it: the 512 m is a real correction, but small beside the roughly 6 km between the mean and osculating a (README.md#L534-L535).
+- Converting SGP4's own position and velocity at epoch to two-body elements, on SGP4's μ = 398 600.8 km³/s², gives an osculating a = 6747.93 km, e = 0.0012452 and ω = 83.03°, against the mean 6741.908 km, 0.0007959 and 152.63° (README.md#L543-L545).
+- The osculating a moves 12.1 km over one revolution (README.md#L545).
+- The page lists the osculating values under the mean elements (README.md#L545-L546).
+- Conclusion as the README puts it: the 512 m is a real correction, but small beside the roughly 6 km between the mean and osculating a (README.md#L548-L549).
 
 ## How it is checked
 
-The independent harness re-derives SGP4's un-Kozai step from Spacetrack Report #3 on WGS-72 and compares it with the value `src/lib/core/propagator.ts` hands the page; they agree to 2.7e-16 relative across all 167 element sets in `verification/fixtures/resource.txt` (README.md#L728-L732). The README notes that before this check existed, nothing independent looked at the number on the card, because a naive-against-naive comparison passed whatever SGP4 did (README.md#L732-L733). The harness's own naive Kepler value is kept and deliberately differs from the page's (README.md#L724-L727). See [[independent-reference-checks]].
+The independent harness re-derives SGP4's un-Kozai step from Spacetrack Report #3 on WGS-72 and compares it with the value `src/lib/core/propagator.ts` hands the page; they agree to 2.7e-16 relative across all 167 element sets in `verification/fixtures/resource.txt` (README.md#L742-L746). The README notes that before this check existed, nothing independent looked at the number on the card, because a naive-against-naive comparison passed whatever SGP4 did (README.md#L746-L747). The harness's own naive Kepler value is kept and deliberately differs from the page's (README.md#L738-L741). See [[independent-reference-checks]].
 
 ## Ambiguities in the source
 
-- The naive calculation uses μ = 398600.4418 km³/s² (README.md#L510), while the SGP4 value is "on WGS-72" (README.md#L520) and the osculating conversion names SGP4's μ as 398 600.8 km³/s² (README.md#L530). The README attributes the 512 m gap to "the naive form" as a whole and does not say how much of it comes from the different μ and how much from the Kozai-to-Brouwer step itself.
-- The README names the (3cos²i − 1) dependence but gives no formula for the conversion and no derivation of the "order J2" size; for that it points only to Spacetrack Report #3 as the harness's reference (README.md#L729).
+- The naive calculation uses μ = 398600.4418 km³/s² (README.md#L524), while the SGP4 value is "on WGS-72" (README.md#L534) and the osculating conversion names SGP4's μ as 398 600.8 km³/s² (README.md#L544). The README attributes the 512 m gap to "the naive form" as a whole and does not say how much of it comes from the different μ and how much from the Kozai-to-Brouwer step itself.
+- The README names the (3cos²i − 1) dependence but gives no formula for the conversion and no derivation of the "order J2" size; for that it points only to Spacetrack Report #3 as the harness's reference (README.md#L743).
 
 ## Related
 

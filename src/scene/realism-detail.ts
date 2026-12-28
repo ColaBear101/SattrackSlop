@@ -66,11 +66,23 @@ vec3 dayColor(sampler2D base, vec2 uv){
 
 interface Slot { key: string; ok: boolean }
 
-export function makeDetail(renderer: WebGLRenderer, opts: { small: boolean; wake?: () => void }): Detail {
+/** What a window shows: the ground's 500 m map unless told otherwise. The clouds' tiles (L109) are cut on the same grid. */
+export interface DetailSource {
+  url: (z: number, row: number, col: number) => string;
+  /** the grid's levels there are tiles for, coarsest first */
+  levels: readonly number[];
+  /** a texel of the map under the window, in km: tiles are asked for once a pixel covers less than four fifths of it */
+  baseKm: number;
+  /** one channel: the texture is a quarter of the size */
+  grey: boolean;
+}
+const GROUND: DetailSource = { url: GIBS_TILE, levels: LEVELS, baseKm: BASE_KM, grey: false };
+
+export function makeDetail(renderer: WebGLRenderer, opts: { small: boolean; wake?: () => void }, src: DetailSource = GROUND): Detail {
   const n = opts.small ? 4 : 8;
   const size = n * TILE;
   /* the tiles' texture: allocated on the GPU without a copy in memory (no data), filled tile by tile with copyTextureToTexture */
-  const win = new DataTexture(null as unknown as BufferSource, size, size, RGBAFormat, UnsignedByteType);
+  const win = new DataTexture(null as unknown as BufferSource, size, size, src.grey ? LuminanceFormat : RGBAFormat, UnsignedByteType);
   win.generateMipmaps = false;
   win.minFilter = LinearFilter; win.magFilter = LinearFilter;
   win.flipY = false;
@@ -81,7 +93,7 @@ export function makeDetail(renderer: WebGLRenderer, opts: { small: boolean; wake
   ok.needsUpdate = true;
 
   const uniforms: DetailUniforms = {
-    uDetail: { value: win }, uDetailOk: { value: ok }, uDetailWin: { value: new Vector4(0, 0, n, span(5)) }, uDetailOn: { value: 0 }
+    uDetail: { value: win }, uDetailOk: { value: ok }, uDetailWin: { value: new Vector4(0, 0, n, span(src.levels[0]!)) }, uDetailOn: { value: 0 }
   };
   const slots: Slot[] = Array.from({ length: n * n }, () => ({ key: '', ok: false }));
   const ready: { slot: number; key: string; img: HTMLImageElement }[] = [];
@@ -113,7 +125,7 @@ export function makeDetail(renderer: WebGLRenderer, opts: { small: boolean; wake
     img.decoding = 'async';
     img.onload = () => { pending.delete(t.key); if (!gone) { ready.push({ slot: t.slot, key: t.key, img }); opts.wake?.(); } };
     img.onerror = () => { pending.delete(t.key); failed.add(t.key); };
-    img.src = GIBS_TILE(z, t.row, t.col);
+    img.src = src.url(z, t.row, t.col);
   }
 
   function setOk(slot: number, v: boolean) {
@@ -140,9 +152,9 @@ export function makeDetail(renderer: WebGLRenderer, opts: { small: boolean; wake
       const lon = Math.atan2(-zz, x) * 180 / Math.PI;
       /* what a pixel covers there, in km, and the level whose texel is about that */
       const pixKm = Math.max(dist, 1e-4) * 6378.137 * (cam.fov * Math.PI / 180) / Math.max(pxHeight, 1);
-      if (pixKm * 1.25 >= BASE_KM) { uniforms.uDetailOn.value = 0; return; }
-      let want = LEVELS[LEVELS.length - 1]!;
-      for (const lv of LEVELS) { if (span(lv) / TILE * 111.32 <= pixKm * 1.25) { want = lv; break; } }
+      if (pixKm * 1.25 >= src.baseKm) { uniforms.uDetailOn.value = 0; return; }
+      let want = src.levels[src.levels.length - 1]!;
+      for (const lv of src.levels) { if (span(lv) / TILE * 111.32 <= pixKm * 1.25) { want = lv; break; } }
       /* the window: moved only when its middle tile is more than a tile from where the view now is */
       const s = span(want), cx = Math.floor((lon + 180) / s), cy = Math.floor((90 - lat) / s);
       const midC = col0 + n / 2 - 0.5, midR = row0 + n / 2 - 0.5;

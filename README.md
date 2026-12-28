@@ -969,12 +969,12 @@ its own (`realism`, `src/scene/realism.ts`) and its maps, which no other surface
   `-8192`), the month NASA's tile service serves, so the sharper tiles below match it in colour
   (the other surfaces keep the 2002 Blue Marble, so their pixels do not move);
 - a cloud shell 11.5 km up, NASA's Blue Marble cloud composite (`clouds-2048.jpg`, NASA's own file,
-  `-4096` and `-8192` from NASA's larger one, and on a desktop whose GPU takes it `-16384`, 2.4 km a
-  pixel, from NASA's full-resolution halves, L87), thinned over Thailand so the page's own country
+  `-8192` from NASA's larger one, `clouds-4096.webp` shrunk from `clouds-16384.jpg`, L108, 2.4 km a
+  pixel, from NASA's full-resolution halves, L87, which close up comes as tiles, L109, on phones too), thinned over Thailand so the page's own country
   shows clearly (L84; the credit says so), lit by the Sun as far as a deck that high sees it (3.4° past
   the ground's terminator, L87) and fading out past that, so no dark cloud stands on the night
   limb, red at sunset, thicker toward
-  the limb as a slanting look through it is, its edges broken by noise only where a pixel is small
+  the limb as a slanting look through it is, whiter where it is thicker and shaded by its own slopes (the map read as the deck's height, L108), its edges broken by noise, finer than the map holds, only where a pixel is small
   enough to show it, and casting its shadows a little way towards the Sun;
 - the air: single-scattered sunlight, Rayleigh and aerosol, in an exponential atmosphere, along
   each ray that misses the planet, with the Earth's shadow falling on the air, and the soft blue
@@ -988,7 +988,7 @@ its own (`realism`, `src/scene/realism.ts`) and its maps, which no other surface
 Every map comes at the size the view needs (L98; until then the look's own came at the GPU's
 widest): the narrowest whose width, a quarter to spare, puts a texel under a pixel at the nearest
 ground, a sharper one once the view has stood still for 400 ms, never a coarser one. The opening
-view takes the 2048 clouds and the ground's own 2048 city lights, the Black Marble waiting until the view needs more than a 2048 of the night (L101); POV, the close-up and Onboard take the widest. The first screen so weighs 2,733.5 kB from the page's own origin, 356.1 kB of it JavaScript (6,066 kB before L101), and `npm run visitor` holds it to 5 % over each, the entry to its 92 KB budget. They
+view takes the 4096 clouds (a WebP of 0.93 MB, near the 2048 JPEG's 0.83; the 2048 is for a slow connection, L108) and the ground's own 2048 city lights, the Black Marble waiting until the view needs more than a 2048 of the night (L101); POV, the close-up and Onboard take the widest, and the clouds' tiles (`public/clouds/`, 4,000 of 512 pixels at 2 and at 1 km a pixel, 43 MB of which a view asks for some 64, `scripts/bake-cloud-tiles.py`) come over them for the part of the Earth in view, on the ground's own grid, by the same window (*Closer than the map*, below), from the page's own origin and never on a slow connection (L109). The first screen so weighs 2,846.8 kB from the page's own origin, 338.0 kB of it JavaScript (6,066 kB before L101), and `npm run visitor` holds it to 5 % over the 2,733.5 kB and 336.0 kB it was measured at, the entry to its 92 KB budget. They
 are no wider than 4096 on a phone or a tablet, whose memory the full set would crowd, and the
 narrowest on a slow connection or with Save-Data. The relief and the sharp sea, which come only at
 8192, wait until the view needs more than a 4096 gives, and are left out on both; until then the
@@ -1077,7 +1077,7 @@ bright limb, 48.a; the librations and the axis, 53.a and 53.b), to published ins
 full Moon, and to four total eclipses.
 
 Leaving the surface puts back everything it changed; `verify-realism` holds that, and the ab3d gate
-never sees any of it. The maps are made by `scripts/bake-bmng.py`, `bake-clouds.py`,
+never sees any of it. The maps are made by `scripts/bake-bmng.py`, `bake-clouds.py`, `bake-clouds-full.py`, `bake-clouds-4096.py`, `bake-cloud-tiles.py` (the first and the last of these three on `cloud_halves.py`, which joins NASA's halves),
 `bake-realism.py`, `bake-milkyway.py` and `bake-moon.py` from NASA's own files, which stay outside
 the repository (see *Data provenance*).
 
@@ -4560,7 +4560,7 @@ there from files kept outside the repository, each script's header giving its so
 the Blue Marble Next Generation for August 2004 (NASA Earth Observatory, Reto Stöckli; the 21600 ×
 10800 base map) for the ground, and NASA GIBS's `BlueMarble_NextGeneration` tiles of it close up;
 the Blue Marble cloud composite (Reto Stöckli, NASA GSFC: `clouds-2048.jpg` is NASA's own 2048 ×
-1024 file, and the sharper two come from `cloud_combined_8192.tif`, read from the Internet Archive's
+1024 file, the 16384 and the 4096 shrunk from it come from NASA's full-resolution halves (south of 50° S and north of 65° N from the 8192: the halves lack the polar clouds, and do not match where they meet south of Africa, L108), and the 8192 from `cloud_combined_8192.tif`, read from the Internet Archive's
 copy of NASA's file, whose size and ETag match NASA's, since NASA's own host no longer answers for
 it); the Black Marble 2016 (NASA Earth Observatory, VIIRS); Visible Earth's GEBCO_08 topography;
 the Blue Marble Next Generation for April 2004, for where the open sea is; the Deep Star Maps 2020

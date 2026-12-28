@@ -97,7 +97,7 @@ const probes = () => {
 
   /* ---- before: out of the way ---- */
   const realLoaded = () => got.some(p => /\/assets\/realism-[\w-]{8}\.js$/.test(p));
-  const cloudsLoaded = () => got.some(p => /\/assets\/clouds-\d+-[\w-]{8}\.jpg$/.test(p));
+  const cloudsLoaded = () => got.some(p => /\/assets\/clouds-\d+-[\w-]{8}\.(jpg|webp)$/.test(p));
   chk('a first load fetches neither the realistic look nor its clouds', !realLoaded() && !cloudsLoaded());
   const modes = await page.evaluate(() => Orbit3D.surfaces().map(m => m.key + (m.real ? '*' : '')));
   chk('the surface list offers it last, after the old page\'s four, and only it asks for the look', modes.join(' ') === 'vector marble night clouds real*', modes.join(' '));
@@ -173,7 +173,8 @@ const probes = () => {
      ground, needs more than a 4096 and brings both once it has stood still */
   const maps = () => ({ mw2048: got.filter(p => /\/assets\/milkyway-2048-[\w-]{8}\.jpg$/.test(p)).length,
     mw4096: got.filter(p => /\/assets\/milkyway-4096-[\w-]{8}\.jpg$/.test(p)).length, night: got.filter(p => /\/assets\/blackmarble-\d+-[\w-]{8}\.jpg$/.test(p)).length });
-  const maps0 = maps();
+  const maps0 = maps(), cloudTiles = () => got.filter(p => /^\/clouds\/\d\/\d+\/\d+\.webp$/.test(p));
+  chk('L109: the opening view asks for none of the clouds\' tiles', cloudTiles().length === 0);
   chk('L101: the opening view fetches the Milky Way\'s 2048 once, not its 4096, and no Black Marble', maps0.mw2048 === 1 && maps0.mw4096 === 0 && maps0.night === 0,
     JSON.stringify(maps0));
   await page.evaluate(() => Orbit3D.setPov(true));
@@ -205,8 +206,45 @@ const probes = () => {
   const f2 = await faint();
   chk('...and the fainter stars are not drawn once the lens is wide again (L100)', !!f2 && !f2.on, JSON.stringify(f2));
   const maps1 = maps();
+  /* L109: the clouds' own tiles, on the ground's grid, only where the view is and each once */
+  const ct = cloudTiles();
+  chk('L109: ...and the clouds\' tiles for the window under the view, no more than its 64 a place, each once', ct.length > 0 && ct.length <= 192 && new Set(ct).size === ct.length,
+    ct.length + ' tiles, ' + new Set(ct).size + ' different');
   chk('L101: ...POV, near the ground, brings the Milky Way\'s 4096 and the Black Marble, each once', maps1.mw4096 === 1 && maps1.night === 1 && maps1.mw2048 === 1,
     JSON.stringify(maps1));
+
+  /* L108, L109: the sharp maps are cut from NASA's two halves, which meet at longitude 0 and do not match there from 53 to 62 degrees south
+     (a straight cut about 70 levels of 255 high, 1,000 km long), so the combined map has to have taken over by then. Read off the files the page is
+     sent, the opening map and a row of tiles: across longitude 0 the clouds change no more than across the other meridians a tile ends on. */
+  {
+    const p = await ctx.newPage();
+    await p.goto(new URL('/clouds/5/16/0.webp', srv.page).href);       // a picture of the page's own: same origin, so its pixels can be read
+    const steps = await p.evaluate(async map => {
+      const load = async url => {
+        const b = await createImageBitmap(await (await fetch(url)).blob()), cv = new OffscreenCanvas(b.width, b.height), g = cv.getContext('2d');
+        g.drawImage(b, 0, 0);
+        const d = g.getImageData(0, 0, b.width, b.height).data;
+        return { w: b.width, h: b.height, at: (x, y) => d[4 * (y * b.width + x)] };
+      };
+      const step = (l, lx, r, rx, y0, y1) => {                         // the mean change from the two columns before a meridian to the two after
+        let s = 0;
+        for (let y = y0; y < y1; y++) s += Math.abs(l.at(lx, y) + l.at(lx - 1, y) - r.at(rx, y) - r.at(rx + 1, y)) / 2;
+        return s / (y1 - y0);
+      };
+      const im = await load(map), row = await Promise.all(Array.from({ length: 40 }, (_, c) => load('/clouds/5/16/' + c + '.webp')));
+      const y = lat => Math.round((90 - lat) * im.h / 180), W = im.w / 40, whole = [], tiles = [];
+      for (let c = 0; c < 40; c++) {                                   // 9 degrees apart, from longitude -180: the 20th is longitude 0
+        const x = Math.round(c * W);
+        whole.push(step(im, (x + im.w - 1) % im.w, im, x, y(-54), y(-63)));
+        tiles.push(step(row[(c + 39) % 40], 511, row[c], 0, 0, 512));
+      }
+      return [whole, tiles].map(a => ({ at0: a[20], most: Math.max(...a.filter((_, c) => c !== 20)) }));
+    }, got.find(p => /\/assets\/clouds-4096-[\w-]{8}\.webp$/.test(p)));
+    await p.close();
+    const say = s => s.at0.toFixed(1) + ' at longitude 0, at most ' + s.most.toFixed(1) + ' at the others';
+    chk('L108: the clouds have no straight cut where NASA\'s halves meet, 54 to 63 degrees south: the opening map', steps[0].at0 <= steps[0].most, say(steps[0]));
+    chk('L109: ...nor have their tiles', steps[1].at0 <= steps[1].most, say(steps[1]));
+  }
 
   /* ---- the picture ---- */
   await page.evaluate(() => Orbit3D.setSite(true));

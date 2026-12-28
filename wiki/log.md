@@ -235,3 +235,7 @@ Operations:
 ## [2026-12-28] update | the realistic surface's cloud tiles at 1 km a pixel, from NASA's halves (L109)
 - Sources: changes-from-legacy (rows L87, L108 and L109, CHANGES-FROM-LEGACY.md#L142, #L163-L164), readme-globe-and-views ("The realistic globe", README.md#L991, #L1080; the maps' sources, README.md#L4563).
 - Updated: realistic-globe. No README line moved, so no citation was re-based.
+
+## [2026-12-28] update | the realistic surface's fine cloud without grain in the close-up (L108)
+- Sources: changes-from-legacy (row L108, CHANGES-FROM-LEGACY.md#L163).
+- Updated: realistic-globe. No README line moved, so no citation was re-based.

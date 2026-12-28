@@ -287,12 +287,13 @@ ${LOOK_COMMON}
 ${CLOUD_OPACITY}
 ${CLOUD_MAP}
 ${MEETS}
-float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float vnoise(vec3 x){
-  vec3 i = floor(x), f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
-             mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+/* Gradient noise, about -0.5 to 0.5: a slope at each corner of its lattice, not a value, so no cell shows as a lighter or darker square */
+vec3 slopeAt(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx) * 2.0 - 1.0; }
+float corner(vec3 i, vec3 f, vec3 c){ return dot(slopeAt(i + c), f - c); }
+float gnoise(vec3 x){
+  vec3 i = floor(x), f = x - i, s = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return mix(mix(mix(corner(i, f, vec3(0.0, 0.0, 0.0)), corner(i, f, vec3(1.0, 0.0, 0.0)), s.x), mix(corner(i, f, vec3(0.0, 1.0, 0.0)), corner(i, f, vec3(1.0, 1.0, 0.0)), s.x), s.y),
+             mix(mix(corner(i, f, vec3(0.0, 0.0, 1.0)), corner(i, f, vec3(1.0, 0.0, 1.0)), s.x), mix(corner(i, f, vec3(0.0, 1.0, 1.0)), corner(i, f, vec3(1.0, 1.0, 1.0)), s.x), s.y), s.z);
 }
 /* The map's own value, read half a level sharper than the GPU would (L108): the deck is smooth against the ground's detail, and the level
    the GPU picks is the softer of two. Close up, where a texel spans more than a pixel (uCloudNear), through a Catmull-Rom filter, five
@@ -308,27 +309,44 @@ float cover(vec2 uv){
   return clamp(v / (k + l + m + n + o), 0.0, 1.0);
 }
 /* Close up, the map's texels would show: finer cloud is laid in with noise from 15 km down to 0.15 km, each octave
-   turned against the last so that their lattices do not line up into a weave. Each comes in only once its features span a few pixels here (foot, the
-   footprint of a pixel on the shell), so a whole-globe view draws none of it and a grazing view does not alias,
-   and only where they are finer than the map holds itself (from four of its texels down, whole at two). */
+   turned against the last so that their lattices do not line up into a weave. Each comes in only once its features span several pixels here (foot,
+   the footprint of a pixel on the shell; at the 2 to 4 pixels they came in at first, they read as grain), so a whole-globe view draws none
+   of it and a grazing view does not alias, and only where they are finer than the map holds itself (from four of its texels down, whole at two).
+   puff() is that cloud's own thickness; drift() is how far, in radians east and north, it carries the map's cloud aside, which draws the
+   map's soft edges out into wisps in place of speckling them. */
 const mat3 TURN = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
 float puff(vec3 p, float foot){
   float f = 420.0, amp = 0.5, n = 0.0;
   for (int k = 0; k < 7; k++) {
-    float w = smoothstep(1.6, 3.5, 1.0 / (f * foot));
+    float w = smoothstep(4.0, 8.0, 1.0 / (f * foot));
     if (w <= 0.0) break;
     w *= 1.0 - smoothstep(2.0, 4.0, 1.0 / (f * 2.0 * PI * cloudTexel.x));
-    n += amp * w * (vnoise(p * f + float(k) * 7.3) - 0.5);
+    if (w > 0.0) n += amp * w * gnoise(p * f + float(k) * 7.3);
     p = TURN * p;
-    f *= 2.13; amp *= 0.72;
+    f *= 2.13; amp *= 0.65;
   }
   return n;
+}
+vec2 drift(vec3 p, float foot){
+  float f = 420.0;
+  vec2 d = vec2(0.0);
+  for (int k = 0; k < 7; k++) {
+    float w = smoothstep(3.5, 7.0, 1.0 / (f * foot));
+    if (w <= 0.0) break;
+    w *= 1.0 - smoothstep(3.0, 6.0, 1.0 / (f * 2.0 * PI * cloudTexel.x));
+    if (w > 0.0) d += 0.75 * w / f * vec2(gnoise(p * f + 23.7), gnoise(p * f + 61.3));
+    p = TURN * p;
+    f *= 2.13;
+  }
+  return d;
 }
 void main(){
   float foot = max(length(fwidth(vWP)), 1e-7);
   cloudEye(foot, vUv);
   vec3 O = normalize(vON), So = normalize(uSunO);
-  float v = cover(vUv), n = puff(O, foot);
+  vec2 at = vUv, round = vec2(2.0 * PI * max(length(O.xz), 0.05), PI);   /* radians on the ground to the map's uv */
+  if (uCloudNear > 0.5) at += drift(O, foot) / round;
+  float v = cover(at), n = puff(O, foot);
   /* the noise moves the cloud's edge and thins its veils, and leaves clear sky clear */
   float partial = smoothstep(0.03, 0.3, v) * (1.0 - 0.6 * smoothstep(0.55, 1.0, v));
   float a = cloudOpacity(v + 0.95 * n * partial) * clearSky(vUv) * uCloudOn;
@@ -355,8 +373,8 @@ void main(){
   float low = length(s);                                     /* the sine of the Sun's distance from overhead */
   s /= max(low, 1e-3);
   float run = max(2.0 * PI * cloudTexel.x, foot) * 2.0;     /* Earth radii */
-  vec2 duv = run * s / vec2(2.0 * PI * max(length(O.xz), 0.05), PI);
-  float slope = cloudMap(vUv - duv, -0.5) - cloudMap(vUv + duv, -0.5);
+  vec2 duv = run * s / round;
+  float slope = cloudMap(at - duv, -0.5) - cloudMap(at + duv, -0.5);
   if (uCloudNear > 0.5) {
     float e = max(3.0 * foot, 2e-4);
     slope += 1.6 * partial * (n - puff(normalize(O + (east * s.x + north * s.y) * e), foot));

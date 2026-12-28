@@ -210,3 +210,12 @@ Operations:
 - Sources: changes-from-legacy (row L107, CHANGES-FROM-LEGACY.md#L162), readme-mission-planner ("The orbit you want", its part on the planets, README.md#L3130-L3154; "Not yet built" gone, both its items being built), claude-md-project-instructions (CLAUDE.md#L3, #L19).
 - Updated: mission-planner, readme-mission-planner, changes-from-legacy, change-ledger, claude-md-project-instructions, index.
 - README and ledger citations re-based through the inserted lines. log.md was not re-based. The README pages' own section headings (their line ranges, 49 of 62 off since before this change) were set again from the README's headings.
+
+## [2026-12-28] update | a year half typed into the window's start (L110)
+- Sources: changes-from-legacy (row L110, CHANGES-FROM-LEGACY.md#L163), claude-md-project-instructions (CLAUDE.md#L3).
+- Updated: page-navigation-and-accessibility. The pages that name the ledger's range of rows were brought up to L111 with the next entry.
+
+## [2026-12-28] update | the re-entry forecast's fit mended and measured again (L111)
+- Sources: changes-from-legacy (row L111, CHANGES-FROM-LEGACY.md#L164), readme-decay-and-planner ("Orbital decay and remaining life", README.md#L2143-L2242, #L2386-L2407), claude-md-project-instructions (CLAUDE.md#L15).
+- Updated: orbital-decay-forecast, knacksat-2 (its open question about 2027-06-09 is closed), readme-decay-and-planner, verification-harness (the backtest tool), changes-from-legacy, change-ledger, claude-md-project-instructions, index.
+- README citations re-based through the inserted lines, and with them the README pages' section headings, the index's ranges and the parent page's map, which was older still. The second of two citations in one bracket, where it was written without its `#`, had been skipped by earlier moves: fourteen that pointed to other text were traced to their passages and mended. log.md was not re-based.

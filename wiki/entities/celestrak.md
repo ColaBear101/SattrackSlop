@@ -10,7 +10,7 @@ updated: 2026-12-07
 
 # CelesTrak
 
-CelesTrak (celestrak.org) is the external service the Earth console asks for current element sets and for element-set histories, when the project's own optional cache API is absent (README.md#L94, L110-L111). It is also where the original assignment starts: the brief asks for a satellite from CelesTrak's Earth Resources group (README.md#L400).
+CelesTrak (celestrak.org) is the external service the Earth console asks for current element sets and for element-set histories, when the project's own optional cache API is absent (README.md#L94, L110-L111). It is also where the original assignment starts: the brief asks for a satellite from CelesTrak's Earth Resources group (README.md#L401).
 
 ## What the console asks it for
 
@@ -29,9 +29,9 @@ The README notes that CelesTrak and the other external services see the user's I
 
 ## CelesTrak data inside the project
 
-- `data/` holds "what CelesTrak says each of its objects is" (README.md#L131); the *By type* and *By purpose* catalogue colourings fetch that CelesTrak table (`satcat`) as a chunk of the page (README.md#L913-L915) — see [[catalogue-colouring]] and [[data-provenance]].
-- `verification/fixtures/resource.txt` is a copy of the Earth Resources group's 167 element sets, used by the [[independent-reference-checks]] (README.md#L412, L714).
-- Not every catalogue object comes from a CelesTrak group: [[knacksat-2]] came from SatNOGS, which is why it is outside the assignment's brief (README.md#L411-L414).
+- `data/` holds "what CelesTrak says each of its objects is" (README.md#L131); the *By type* and *By purpose* catalogue colourings fetch that CelesTrak table (`satcat`) as a chunk of the page (README.md#L914-L916) — see [[catalogue-colouring]] and [[data-provenance]].
+- `verification/fixtures/resource.txt` is a copy of the Earth Resources group's 167 element sets, used by the [[independent-reference-checks]] (README.md#L413, #L731-L732).
+- Not every catalogue object comes from a CelesTrak group: [[knacksat-2]] came from SatNOGS, which is why it is outside the assignment's brief (README.md#L412-L415).
 
 ## Related
 

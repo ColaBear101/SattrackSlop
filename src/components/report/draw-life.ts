@@ -81,8 +81,8 @@ export function drawLife(cv: HTMLCanvasElement, st: LifeChartState | null, c: Li
     g.fillText('120 km: re-entry', L + 5, Y(120) - 3);
   }
   /* The band between the two models. It is how far they disagree, and it is labelled so: it was "estimator spread", which
-     reads as an uncertainty band, and at a 180-day range the backtest put the truth about two months past the headline -
-     outside the band, when the atmosphere is thinning. */
+     reads as an uncertainty band, and for a forecast of three to seven months the backtest put the truth 84 days past the headline
+     in the middle (L111) - outside the band, when the atmosphere is thinning. */
   if (r.simpleTrack && r.trendTrack) {
     const a = r.simpleTrack, b = r.trendTrack;
     g.fillStyle = contact; g.globalAlpha = .13; g.beginPath();

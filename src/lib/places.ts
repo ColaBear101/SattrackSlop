@@ -167,7 +167,7 @@ export function toSiteInput(site: Pick<Site, 'tz' | 'zone'>, ms: number): string
 }
 export function fromSiteInput(site: Pick<Site, 'tz' | 'zone'>, v: string): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || '');
-  if (!m) return NaN;
+  if (!m || +m[1]! < 1957) return NaN;       // CHANGED (L110): a year still being typed (0002, 0020, 0202: the field reports each), before there was anything to follow
   const wall = Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!);
   /* The offset belongs to the instant being solved for. Taken first at the wall time read as UTC, then again at that
      first answer, which settles it on whichever side of a summer-time change the instant falls. */

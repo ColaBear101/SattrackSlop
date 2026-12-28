@@ -79,6 +79,13 @@ describe('time zones', () => {
     expect(fromSiteInput({ tz: 7 }, '')).toBeNaN();
     expect(fromSiteInput({ tz: 7 }, 'junk')).toBeNaN();
   });
+  /* L110: a browser's date field reports a value at every digit of the year, so typing 2026 passes through the years 2, 20 and 202, and
+     the page set off to work out the passes of each. Date.UTC reads the first two as 1902 and 1920. */
+  it('a year still being typed is no window start; the finished one is', () => {
+    for (const v of ['0002-09-13T14:00', '0020-09-13T14:00', '0202-09-13T14:00', '1956-12-31T23:59']) expect(fromSiteInput({ tz: 7 }, v), v).toBeNaN();
+    expect(fromSiteInput({ tz: 7 }, '1957-10-05T02:28')).toBe(Date.UTC(1957, 9, 4, 19, 28));
+    expect(fromSiteInput({ tz: 7 }, '2026-09-13T14:00')).toBe(Date.UTC(2026, 8, 13, 7, 0));
+  });
 });
 
 describe('a place from the geocoder', () => {

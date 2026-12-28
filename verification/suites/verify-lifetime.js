@@ -2,8 +2,9 @@
  * The decay forecast: what it refuses, and what it says when it has nothing.
  *
  * The forecast itself is validated against real re-entries (README, "How well
- * it works"); that needs CelesTrak's archive, at anything from seconds to over
- * a minute a request, so it is not in the suite. What is here is the part that can be pinned offline, on
+ * it works"; tools/backtest-decay.js); that needs CelesTrak's archive, at anything from seconds to over
+ * a minute a request, so it is not in the suite, and tests/lib/lifetime-trend.test.ts holds it to
+ * made-up histories whose true date is known. What is here is the part that can be pinned offline, on
  * histories made up in this file:
  *
  *  - An eccentric orbit is refused. The model applies drag at the mean
@@ -23,7 +24,7 @@
  *    or could not be reached" covered a history that had arrived whole.
  *  - A forecast dated before today is not a forecast. ICEYE-X34 read
  *    "2026-09-14 - 0 days from the last element set" eleven days later, over a
- *    blurb about being within three weeks of the truth.
+ *    blurb (as it then read) about being within three weeks of the truth.
  *
  * The first three run against lifetime.js in Node, with fetch replaced; the
  * page is then driven with CelesTrak's history endpoint mocked, to check the

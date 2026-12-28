@@ -2,7 +2,7 @@
 /* PORTED VERBATIM from legacy/earth/lifetime.js (main@4eadd7a), lines 35-376 of that file.
  * The only changes: the IIFE wrapper and 'use strict' are gone (an ES module is already strict and scoped),
  * the export is `export const Lifetime` instead of `global.Lifetime = `.
- * Arithmetic, order and comments are untouched; the Node suites that guard this module run against both the
+ * Arithmetic, order and comments are untouched but at the lines marked CHANGED (L111, two slips in fitTrend); the Node suites that guard this module run against both the
  * old file and the bundle of this one (verification/lib/harness.js, GT_TARGET).
  * One later move (M3): readPlot, parsePlot, SMA_MIN and SMA_MAX (old lines 287-316) now live in shared/plot.ts, imported below, so the API and the browser share one parser.
  */
@@ -141,11 +141,18 @@ function fitTrend(P, winDays){
   const tEnd = P[P.length-1].t;
   const W = P.filter(p => p.t >= tEnd - winDays*DAYMS);
   if(W.length < 30) return null;
-  const t0 = W[0].t, obs = W.map(p => ({x:(p.t-t0)/DAYMS, h:p.sma}));
-  const T = obs[obs.length-1].x;
-  if(T < 60) return null;
-  const k = Math.max(3, Math.floor(W.length/8));
+  if((tEnd - W[0].t)/DAYMS < 60) return null;
+  /* CHANGED (L111): an odd number, so that the middle height and the middle time below are one set's. med() takes the upper of an even
+     number's two middle ones, which for a falling height is the earlier set's and for the time the later's. */
+  const k = Math.max(3, Math.floor(W.length/8) | 1);
   const h1 = med(W.slice(0,k).map(p=>p.sma)), h2 = med(W.slice(-k).map(p=>p.sma));
+  /* CHANGED (L111): the instants h1 and h2 belong to, as calibrate() takes them. They were taken as the window's first and last days, though
+     each is the median of an eighth of the window and so sits a sixteenth in from its end: the drop was read as slower than it was. The
+     curve is fitted between the two, and T, which predict() carries the trend forward by, still runs to the last set. (The -53 d and -9 d
+     above are the old page's; the README's table is the present fit's.) */
+  const t1 = med(W.slice(0,k).map(p=>p.t)), t2 = med(W.slice(-k).map(p=>p.t));
+  const T = (t2-t1)/DAYMS;
+  const obs = W.filter(p => p.t >= t1 && p.t <= t2).map(p => ({x:(p.t-t1)/DAYMS, h:p.sma}));
   if(!(h1 - h2 > 1)) return null;
   const solveB = g => {                     // B reproducing the window's drop
     let lo = 1e-6, hi = 1e6;
@@ -165,9 +172,13 @@ function fitTrend(P, winDays){
     for(const o of obs){
       while(i > 0 && r.track[i].t > o.x) i--;
       while(i < r.track.length-1 && r.track[i].t < o.x) i++;
-      ss += (r.track[i].h - o.h)*(r.track[i].h - o.h);
+      /* CHANGED (L111): the model's height at the set's own time, between the two points of the track around it. It was the next point's, and
+         the track keeps one every 4 km, so the model was read up to 4 km low. */
+      const q = r.track[i], p = r.track[Math.max(0, i-1)];
+      const m = q.t > p.t ? p.h + (q.h-p.h)*(o.x-p.t)/(q.t-p.t) : q.h;
+      ss += (m - o.h)*(m - o.h);
     }
-    if(!best || ss < best.ss) best = {g, B, ss, T, n: obs.length};
+    if(!best || ss < best.ss) best = {g, B, ss, T:(tEnd-t1)/DAYMS, n: obs.length};
   }
   if(best) best.rms = Math.sqrt(best.ss/obs.length);
   return best;
@@ -275,7 +286,10 @@ function predict(P){
   }
   /* Headline the trend model when there is enough history to fit it: it was
      measurably better at the horizons where a forecast is genuinely uncertain.
-     Close in, the two converge anyway. */
+     Close in, the two converge anyway.
+     (L111: that was the old page's check. On the run of 28 December 2026 the trend
+     was nearer at 120 to 180 days out, and the still air at 30 to 90 and at 225 to
+     270; the README has the figures. The choice of headline is left as it was.) */
   const primary = trend || (simple.days !== null ? simple : null);
   return {verdict: primary ? 'decaying' : 'slow',
           hNow, tNow, span, n:P.length, rate, rise,

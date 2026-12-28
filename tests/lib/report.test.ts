@@ -49,16 +49,52 @@ describe('the Decay section\'s durations and axis', () => {
 });
 
 describe('what the backtest says about a forecast, by range', () => {
-  const from = new Date(Date.UTC(2026, 9, 1));
-  const say = (days: number) => plain(markup(lifeAccuracy(days, from)));
-  it('three weeks to 130 days; two months early to 220, with the month it moves to; five months to 330; no forecast after', () => {
-    expect(say(100)).toMatch(/^Backtested against objects that re-entered, a forecast at this range ran within about three weeks of the truth \(median −20 to \+12 d\)\./);
-    expect(say(200)).toMatch(/about two months early \(median −63 d at a 180-day horizon\).*it falls in December 2026\./);
-    expect(say(300)).toMatch(/about five months early \(median −144 d at a 270-day horizon\).*measured at the nearest horizon the backtest has, it falls in February 2027\./);
-    expect(say(400)).toMatch(/^Beyond a year this is not a forecast\./);
+  const now = Date.UTC(2026, 9, 1);
+  const say = (days: number) => plain(markup(lifeAccuracy(days, new Date(now + days * 86_400_000))));      // the date is the forecast's, as the page has it
+  /* L111: by the length of the forecast given, which is what a reader has, and no longer by the lead it was made at; every figure is
+     verification/tools/backtest-decay.js's */
+  it('under two months, and to three: how late and how early half of the forecasts were, and no month to move to', () => {
+    expect(say(59)).toMatch(/^Backtested against objects that re-entered, half of the forecasts this short were between 7 days too late and 15 days too early\./);
+    expect(say(60)).toMatch(/half of the forecasts at this range were between 12 days too late and 75 days too early\./);
+    for (const d of [59, 60, 89]) expect(say(d)).not.toMatch(/\b20\d\d\b/);
   });
-  it('every range carries the one-fortnight caveat', () => {
-    for (const d of [100, 200, 300, 400]) expect(say(d)).toMatch(/Every object in that check re-entered within the same fortnight/);
+  it('three to seven months: early, by how much, and the month each of those figures moves the date to', () => {
+    expect(say(90)).toMatch(/at this range ran early: half of them by 20 to 148 days, the middle one by 84, a quarter by less or not at all, a quarter by more\. The real date is more likely after this one than before it: moved by 20 days it is in January 2027, by 84 in March 2027, by 148 in May 2027\./);
+    expect(say(219)).toMatch(/by 20 to 148 days/);
+  });
+  it('seven to eleven months: early, and no figure, since how early is a matter of how far back the check went', () => {
+    for (const d of [220, 329]) {
+      expect(say(d)).toMatch(/at this range ran early, more than eight in ten of them and often by months\. .*The real date is more likely after this one than before it\./);
+      expect(say(d)).not.toMatch(/\d days|\b20\d\d\b/);
+    }
+  });
+  it('past that, no forecast', () => {
+    expect(say(329)).not.toMatch(/not a forecast/);
+    expect(say(330)).toMatch(/^This far out it is not a forecast\. Half of the dates the backtest gave at this range were wrong by more than 112 days, one way or the other,/);
+  });
+  it('the figures are those of the recorded run, to a day, by a quartile taken here', () => {
+    const lines = fs.readFileSync(path.join(import.meta.dirname, '../../verification/fixtures/decay-backtest.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split(' '));
+    const all = lines.flatMap(([id, , r]) => r!.split(',').filter(x => x.includes('/')).map(x => { const [f, t] = x.split('/').map(Number); return { id: id!, f: f!, late: t! - f! }; }));
+    const quart = (v: number[], q: number) => { const s = v.slice().sort((a, b) => a - b), i = q * (s.length - 1), k = Math.floor(i); return s[k]! + (i - k) * (s[Math.min(k + 1, s.length - 1)]! - s[k]!); };
+    const near = (a: number, b: number) => expect(Math.abs(a - b), `${a} against ${b}`).toBeLessThanOrEqual(1);
+    for (const [from, to] of [[0, 60], [60, 90], [90, 220]] as const) {
+      const late = all.filter(x => x.f >= from && x.f < to).map(x => x.late), words = say((from + to) / 2);
+      const early = /by (\d+) to (\d+) days, the middle one by (\d+)/.exec(words), both = /between (\d+) days too late and (\d+) days too early/.exec(words);
+      const [a, b] = early ? [+early[1]!, +early[2]!] : [-both![1]!, +both![2]!];
+      near(quart(late, 0.25), a); near(quart(late, 0.75), b);
+      if (early) near(quart(late, 0.5), +early[3]!);
+    }
+    const seven = all.filter(x => x.f >= 220 && x.f < 330).map(x => x.late);
+    expect(say(300)).toMatch(/more than eight in ten/);
+    expect(seven.filter(d => d > 0).length / seven.length).toBeGreaterThan(0.8);
+    expect(quart(seven, 0.5), 'often by months').toBeGreaterThan(60);
+    const far = all.filter(x => x.f >= 330).map(x => Math.abs(x.late));
+    near(quart(far, 0.5), +/by more than (\d+) days/.exec(say(400))![1]!);
+    const ids = new Set(all.map(x => x.id)), first = new Set(lines.slice(0, 24).map(l => l[0]!));
+    expect([ids.size, [...ids].filter(i => first.has(i)).length]).toEqual([31, 22]);
+  });
+  it('every range says how many of the objects met the same solar weather', () => {
+    for (const d of [30, 75, 150, 300, 400]) expect(say(d)).toMatch(/Of the 31 objects in that check 22 re-entered within the same fortnight/);
   });
 });
 

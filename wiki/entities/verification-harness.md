@@ -6,7 +6,7 @@ aliases: ["verification/", "run.js", "harness.js"]
 tags: [verification, architecture]
 sources: [claude-md-project-instructions, changes-from-legacy, readme-mission-planner]
 created: 2026-11-24
-updated: 2026-12-23
+updated: 2026-12-28
 ---
 
 # Verification harness (`verification/`)
@@ -24,7 +24,7 @@ As listed in the project instructions (CLAUDE.md#L15):
 | `suites/` | `verify-*.js`, axe, perf, screens |
 | `reference/` | Independent `core.js`/`propagate.js` and `noaa-sun.js`, a pinned `satellite.min.js` |
 | `fixtures/` | `catalog.txt`, WMM, behaviour and mutant lists |
-| `tools/` | Data fetchers and mutation runners |
+| `tools/` | Data fetchers, mutation runners, and the decay forecast's backtest on saved history pages (`npm run backtest:decay`) |
 | `lib/` | The harness proper |
 
 Outputs (`.build/`, `.logs/`, `screens/`, `.ab3d-out/`, `perf-last.json`, `last-run.json`) stay at the `verification/` root (CLAUDE.md#L15). Some baked data files are produced by its tools, e.g. the aliases by `fetch-aliases.js` and the satcat table by `fetch-satcat.js` (CLAUDE.md#L14).
@@ -55,7 +55,7 @@ Several stages are timing-sensitive (pov, ab3d, planner-ui, the AR suite and ar-
 
 ## The embed's stage
 
-`verify-embed.js` (stage `embed`, run alone; `npm run embed`) drives [[embed]] from a host page on another origin. It needs the embed's build (`npm run build:site`), and is in `test:all`, not `test:fast` (README.md#L4676-L4685, README.md#L5814-L5815, CLAUDE.md#L17).
+`verify-embed.js` (stage `embed`, run alone; `npm run embed`) drives [[embed]] from a host page on another origin. It needs the embed's build (`npm run build:site`), and is in `test:all`, not `test:fast` (README.md#L4734-L4743, README.md#L5872-L5873, CLAUDE.md#L17).
 
 ## The mission planner's stages
 

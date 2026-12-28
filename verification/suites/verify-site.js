@@ -254,6 +254,26 @@ const SITE = { name: 'Svalbard', lat: 78.2297, lon: 15.4075, altKm: 0.45, tz: 1 
   const w1 = await p3.evaluate(() => __gt.D.start.toISOString());
   chk('...and a time typed there is read in it', w1 === '2026-09-13T07:00:00.000Z',
       '14:00 typed, window opens ' + w1);
+  /* L110: the year typed by hand, with real key presses. The browser reports a value at every digit (0002, 0020, 0202, 2025), and the page used
+     to take each: it stopped answering while it worked out the passes of 1902 and 1920 (as Date.UTC reads the years 2 and 20) and then of the
+     year 202, for minutes on some spacecraft and for good on a geostationary one. For each value, the year in the field and the year the window then opens in. */
+  await p3.click('#winOpen');
+  await p3.waitForSelector('#winStartIn', { state: 'visible' });
+  await p3.evaluate(() => { window.__typed = []; document.getElementById('winStartIn').addEventListener('change',
+    e => window.__typed.push(e.target.value.slice(0, 4) + ':' + __gt.D.start.toISOString().slice(0, 4))); });
+  const typeYear = async digits => {
+    await p3.focus('#winPrevD'); await p3.focus('#winStartIn');                       // from the field's first part, the month (en-US)
+    await p3.keyboard.press('Tab'); await p3.keyboard.press('Tab');
+    for (const d of digits) await p3.keyboard.press(d);
+  };
+  await typeYear('2025');
+  const typed = (await p3.evaluate(() => window.__typed)).join(' ');
+  chk('...and a year typed digit by digit moves the window once it is whole, not at 0002, 0020 and 0202',
+      typed === '0002:2026 0020:2026 0202:2026 2025:2025', typed);
+  await typeYear('20');
+  await p3.focus('#winPrevD');
+  const left = await p3.evaluate(() => [document.getElementById('winStartIn').value, new Date(__gt.D.start.getTime() + 7 * 3600e3).toISOString().slice(0, 16)]);
+  chk('...and a year left half typed goes back to the window on the page', left[0] === left[1] && /^2025/.test(left[1]), left.join(', window '));
   await ctx3.close();
 
   // ========================================================================

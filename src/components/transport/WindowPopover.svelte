@@ -22,6 +22,8 @@
      read from the element when it changes, not kept in a state of its own, so whatever sets it is what is read. */
   let startEl: HTMLInputElement | undefined = $state();
   $effect(() => { if (startEl && document.activeElement !== startEl) startEl.value = startLocal; });
+  /* and when the focus leaves it: a year left half typed did not move the window (L110) */
+  function left() { if (startEl) startEl.value = startLocal; }
 
   function move(ms: number) { if (a) app.setWindowStart(a.start.getTime() + ms); }
   function commit(e: Event) {
@@ -57,7 +59,7 @@
   <div class="win">
     <p class="eyebrow">Window opens</p>
     <div class="start">
-      <input type="datetime-local" id="winStartIn" step="60" bind:this={startEl} onchangecapture={commit}
+      <input type="datetime-local" id="winStartIn" step="60" bind:this={startEl} onchangecapture={commit} onblur={left}
              aria-label="Start of the analysis window, in the observer’s time ({zoneLabel})">
       <span class="tz mono" id="winTz" aria-hidden="true" title="The observer’s local time, which the window start is read and written in">{zoneLabel}</span>
     </div>

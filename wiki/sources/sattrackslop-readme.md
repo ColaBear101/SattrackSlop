@@ -3,11 +3,11 @@ type: source
 title: "SattrackSlop README (Ground Track Console)"
 authors: ["SattrackSlop project"]
 url: "https://sattrackslop.vercel.app"
-raw: "README.md#L1-L5915"
+raw: "README.md#L1-L5973"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-12-18
+updated: 2026-12-28
 tags: [earth-console, meta]
 entities: [knacksat-2, celestrak, earth-moon-page, lunar-track-console, legacy-earth-console, mission-planner]
 concepts: [regression-gate, sgp4-propagation, data-provenance, forget-data]
@@ -15,7 +15,7 @@ concepts: [regression-gate, sgp4-propagation, data-provenance, forget-data]
 
 # SattrackSlop README (Ground Track Console)
 
-The project's `README.md` is its long account: a short public front page (lines 1–157) followed by a folded "full technical README" of about 3,600 lines (README.md#L153-L158). At 5,564 lines and ~78,000 words it is too large for one source page, so it is ingested as six section pages, listed below. This page is the parent: it summarises the front matter and maps line ranges to section pages.
+The project's `README.md` is its long account: a short public front page (lines 1–157) followed by a folded "full technical README" of about 3,600 lines (README.md#L153-L158). At 5,973 lines and ~78,000 words it is too large for one source page, so it is ingested as six section pages, listed below. This page is the parent: it summarises the front matter and maps line ranges to section pages.
 
 ## Front matter (README.md#L1-L158)
 
@@ -33,12 +33,12 @@ The project's `README.md` is its long account: a short public front page (lines 
 
 | Lines | Section page | Covers |
 |---|---|---|
-| 1–751 | [[readme-overview-and-assignment]] | Intro, the assignment, orbital elements, ground track, Bangkok visibility, how Earth numbers are checked |
-| 752–1325 | [[readme-globe-and-views]] | The 3D globe, catalogue colouring, realistic globe, close-up, attitude, uploaded models, navigation |
-| 1326–2025 | [[readme-ar-and-architecture]] | AR sky view, declination, radar, snap; central-body seam; the gate |
-| 2026–2836 | [[readme-decay-and-planner]] | Decay histories and forecast, comparison, the planner, the Professor |
-| 2837–3946 | [[readme-mission-planner]] | The mission planner: its page and build, panel, Simple mode, craft, nodes, orbit wanted, model, the sky among the planets, Lagrange points, trips, probes, the link, what is checked |
-| 3947–5533 | [[readme-moon-data-and-radio]] | Moon pages, data provenance, forget, embedding a view, observer, radio visibility, shadow, Doppler, staying current, running it |
+| 1–759 | [[readme-overview-and-assignment]] | Intro, the assignment, orbital elements, ground track, Bangkok visibility, how Earth numbers are checked |
+| 760–1367 | [[readme-globe-and-views]] | The 3D globe, catalogue colouring, realistic globe, close-up, attitude, uploaded models, navigation |
+| 1368–2067 | [[readme-ar-and-architecture]] | AR sky view, declination, radar, snap; central-body seam; the gate |
+| 2068–2936 | [[readme-decay-and-planner]] | Decay histories and forecast, comparison, the planner, the Professor |
+| 2937–4138 | [[readme-mission-planner]] | The mission planner: its page and build, panel, Simple mode, craft, nodes, orbit wanted, model, the sky among the planets, Lagrange points, trips, probes, the link, what is checked |
+| 4139–5973 | [[readme-moon-data-and-radio]] | Moon pages, data provenance, forget, embedding a view, observer, radio visibility, shadow, Doppler, staying current, running it |
 
 ## Where this fits
 

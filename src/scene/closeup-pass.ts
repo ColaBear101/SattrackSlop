@@ -34,7 +34,7 @@ import {
 } from '../lib/models/attitude';
 import { earthGlow, sunlight } from '../lib/models/sunlight';
 import type { ModelId, OnboardCamera } from '../lib/models/registry';
-import { AGX_CHUNK, CUSTOM_TONE_PLACEHOLDER, SUN_E } from './look-glsl';
+import { AGX_CHUNK, CUSTOM_TONE_PLACEHOLDER, nearness, SUN_E } from './look-glsl';
 
 /** The models the page ships, by registry id: whatever src/assets/models holds at build time (a Tiangong file added later needs no
  *  code change). Imported by URL, so each is a file of its own on the long cache, fetched only when its close-up is opened. */
@@ -411,7 +411,8 @@ export function makeCraft(o: { renderer: WebGLRenderer; wake?: () => void; lean?
       renderer.autoClear = false;
       renderer.clearDepth();
       renderer.toneMapping = CUSTOM_TONE_MAPPING as typeof renderer.toneMapping;
-      renderer.toneMappingExposure = 1;
+      /* brighter in low orbit, as the Earth behind it is (L112), by less: its white parts are near white already */
+      renderer.toneMappingExposure = 1 + 0.6 * nearness(satPos.length());
       renderer.physicallyCorrectLights = true;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = PCFSoftShadowMap;

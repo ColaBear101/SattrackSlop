@@ -14,7 +14,7 @@
  * are loaded as images with crossOrigin 'anonymous' (GIBS answers Access-Control-Allow-Origin: *, and the page's img-src allows it),
  * six at a time, nearest the window's middle first, and the browser keeps them for the three days GIBS says.
  */
-import { DataTexture, LinearFilter, LuminanceFormat, NearestFilter, RGBAFormat, Texture, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three';
+import { DataTexture, LinearFilter, LuminanceFormat, NearestFilter, RepeatWrapping, RGBAFormat, Texture, UnsignedByteType, Vector2, Vector3, Vector4 } from 'three';
 import type { PerspectiveCamera, WebGLRenderer } from 'three';
 
 export const GIBS_TILE = (z: number, row: number, col: number) =>
@@ -42,8 +42,23 @@ export interface Detail {
   dispose(): void;
 }
 
+/** Where in its slot a point of a tile is read. The window is a torus of tiles, so a slot's neighbour holds the tile that lies beside it
+ *  on the ground, and the texture repeats: once that neighbour has come, the GPU's filter runs on into it and no line shows where two
+ *  tiles meet (L112). Until then the read stops half a texel short of the edge. Included by the ground and by the clouds. */
+export const TILE_GLSL = `
+#ifndef TILE_AT
+#define TILE_AT
+vec2 tileAt(sampler2D okMap, vec2 slot, vec2 g, float n){
+  vec2 h = clamp(g, 0.5 / 512.0, 1.0 - 0.5 / 512.0);
+  vec2 d = sign(g - h);
+  if (d == vec2(0.0)) return g;
+  float there = min(texture2D(okMap, (slot + vec2(d.x, 0.0) + 0.5) / n).r, texture2D(okMap, (slot + vec2(0.0, d.y) + 0.5) / n).r);
+  return min(there, texture2D(okMap, (slot + d + 0.5) / n).r) < 0.5 ? h : g;
+}
+#endif`;
+
 /** The shader's side: the day map's colour at a point of the sphere's uv, from the window where a tile has arrived. */
-export const DETAIL_GLSL = `
+export const DETAIL_GLSL = `${TILE_GLSL}
 uniform sampler2D uDetail;
 uniform sampler2D uDetailOk;
 uniform vec4 uDetailWin;      /* the window's first column and row, its size in tiles, and a tile's span in degrees */
@@ -58,7 +73,7 @@ vec3 dayColor(sampler2D base, vec2 uv){
   vec2 cell = floor(t);
   vec2 slot = mod(cell + uDetailWin.xy, n);
   if (texture2D(uDetailOk, (slot + 0.5) / n).r < 0.5) return c;
-  vec2 f = clamp(t - cell, 0.5 / 512.0, 1.0 - 0.5 / 512.0);
+  vec2 f = tileAt(uDetailOk, slot, t - cell, n);
   vec3 d = texture2D(uDetail, (slot + f) / n).rgb;
   float edge = min(min(t.x, n - t.x), min(t.y, n - t.y));
   return mix(c, d, smoothstep(0.0, 0.6, edge));
@@ -66,22 +81,35 @@ vec3 dayColor(sampler2D base, vec2 uv){
 
 interface Slot { key: string; ok: boolean }
 
-export function makeDetail(renderer: WebGLRenderer, opts: { small: boolean; wake?: () => void }): Detail {
+/** What a window shows: the ground's 500 m map unless told otherwise. The clouds' tiles (L109) are cut on the same grid. */
+export interface DetailSource {
+  url: (z: number, row: number, col: number) => string;
+  /** the grid's levels there are tiles for, coarsest first */
+  levels: readonly number[];
+  /** a texel of the map under the window, in km: tiles are asked for once a pixel covers less than four fifths of it */
+  baseKm: number;
+  /** one channel: the texture is a quarter of the size */
+  grey: boolean;
+}
+const GROUND: DetailSource = { url: GIBS_TILE, levels: LEVELS, baseKm: BASE_KM, grey: false };
+
+export function makeDetail(renderer: WebGLRenderer, opts: { small: boolean; wake?: () => void }, src: DetailSource = GROUND): Detail {
   const n = opts.small ? 4 : 8;
   const size = n * TILE;
   /* the tiles' texture: allocated on the GPU without a copy in memory (no data), filled tile by tile with copyTextureToTexture */
-  const win = new DataTexture(null as unknown as BufferSource, size, size, RGBAFormat, UnsignedByteType);
+  const win = new DataTexture(null as unknown as BufferSource, size, size, src.grey ? LuminanceFormat : RGBAFormat, UnsignedByteType);
   win.generateMipmaps = false;
   win.minFilter = LinearFilter; win.magFilter = LinearFilter;
+  win.wrapS = win.wrapT = RepeatWrapping;
   win.flipY = false;
   win.needsUpdate = true;
   const okData = new Uint8Array(n * n);
   const ok = new DataTexture(okData, n, n, LuminanceFormat, UnsignedByteType);
-  ok.minFilter = NearestFilter; ok.magFilter = NearestFilter; ok.generateMipmaps = false;
+  ok.minFilter = NearestFilter; ok.magFilter = NearestFilter; ok.wrapS = ok.wrapT = RepeatWrapping; ok.generateMipmaps = false;
   ok.needsUpdate = true;
 
   const uniforms: DetailUniforms = {
-    uDetail: { value: win }, uDetailOk: { value: ok }, uDetailWin: { value: new Vector4(0, 0, n, span(5)) }, uDetailOn: { value: 0 }
+    uDetail: { value: win }, uDetailOk: { value: ok }, uDetailWin: { value: new Vector4(0, 0, n, span(src.levels[0]!)) }, uDetailOn: { value: 0 }
   };
   const slots: Slot[] = Array.from({ length: n * n }, () => ({ key: '', ok: false }));
   const ready: { slot: number; key: string; img: HTMLImageElement }[] = [];
@@ -113,7 +141,7 @@ export function makeDetail(renderer: WebGLRenderer, opts: { small: boolean; wake
     img.decoding = 'async';
     img.onload = () => { pending.delete(t.key); if (!gone) { ready.push({ slot: t.slot, key: t.key, img }); opts.wake?.(); } };
     img.onerror = () => { pending.delete(t.key); failed.add(t.key); };
-    img.src = GIBS_TILE(z, t.row, t.col);
+    img.src = src.url(z, t.row, t.col);
   }
 
   function setOk(slot: number, v: boolean) {
@@ -140,9 +168,9 @@ export function makeDetail(renderer: WebGLRenderer, opts: { small: boolean; wake
       const lon = Math.atan2(-zz, x) * 180 / Math.PI;
       /* what a pixel covers there, in km, and the level whose texel is about that */
       const pixKm = Math.max(dist, 1e-4) * 6378.137 * (cam.fov * Math.PI / 180) / Math.max(pxHeight, 1);
-      if (pixKm * 1.25 >= BASE_KM) { uniforms.uDetailOn.value = 0; return; }
-      let want = LEVELS[LEVELS.length - 1]!;
-      for (const lv of LEVELS) { if (span(lv) / TILE * 111.32 <= pixKm * 1.25) { want = lv; break; } }
+      if (pixKm * 1.25 >= src.baseKm) { uniforms.uDetailOn.value = 0; return; }
+      let want = src.levels[src.levels.length - 1]!;
+      for (const lv of src.levels) { if (span(lv) / TILE * 111.32 <= pixKm * 1.25) { want = lv; break; } }
       /* the window: moved only when its middle tile is more than a tile from where the view now is */
       const s = span(want), cx = Math.floor((lon + 180) / s), cy = Math.floor((90 - lat) / s);
       const midC = col0 + n / 2 - 0.5, midR = row0 + n / 2 - 0.5;

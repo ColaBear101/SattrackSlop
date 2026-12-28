@@ -401,7 +401,7 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
          files of the page's own: its 2048 day map (Blue Marble Next Generation), the city lights (a GIBS mosaic the old page fetched at every
          start), the look's chunk and its cloud map; the 500 m tiles from NASA only close up, so nothing from NASA at the opening view */
       const lights = w.reqs.filter(u => /\/assets\/citylights-2048-[A-Za-z0-9_-]{8}\.jpg$/.test(u)), marble = w.reqs.filter(u => /\/assets\/bmng-2048-[A-Za-z0-9_-]{8}\.jpg$/.test(u));
-      const realism = w.reqs.filter(u => /\/assets\/realism-[A-Za-z0-9_-]{8}\.js$/.test(u)), clouds = w.reqs.filter(u => /\/assets\/clouds-\d+-[A-Za-z0-9_-]{8}\.jpg$/.test(u));
+      const realism = w.reqs.filter(u => /\/assets\/realism-[A-Za-z0-9_-]{8}\.js$/.test(u)), clouds = w.reqs.filter(u => /\/assets\/clouds-\d+-[A-Za-z0-9_-]{8}\.(jpg|webp)$/.test(u));
       const surface = await w.page.evaluate(() => { const r = document.querySelector('input[name=globesurf]:checked'); return r ? r.value : null; });
       /* L80: the globe opens plain, as a visitor gets it (the test surface puts the old page's switches back for the other suites) */
       const plain = await w.page.evaluate(() => {
@@ -414,7 +414,7 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
         plain.trail === 'off' && plain.catalogue === false && plain.footprint === false && plain.pin === false && plain.earth === true && plain.inPanel && !plain.overGlobe,
         JSON.stringify(plain));
       chk('the globe opens on the Realistic surface (L98) from files of its own: its chunk once, a cloud map once, the lights once, the 2048 day map once, and nothing from NASA',
-        surface === 'real' && realism.length === 1 && clouds.length === 1 && lights.length === 1 && marble.length === 1 && !w.reqs.some(u => /gibs|nasa/i.test(u)),
+        surface === 'real' && realism.length === 1 && clouds.length === 1 && !w.reqs.some(u => /\/clouds\/\d/.test(u)) && lights.length === 1 && marble.length === 1 && !w.reqs.some(u => /gibs|nasa/i.test(u)),
         'surface ' + surface + ', realism ' + realism.length + ', clouds ' + clouds.length + ', lights ' + lights.length + ', day map ' + marble.length);
       const st = await storeNow(w.page);
       chk('localStorage is empty after the page has settled', Array.isArray(st.keys) && st.keys.length === 0, JSON.stringify(st.keys));

@@ -5,18 +5,18 @@ title: "KNACKSAT-2"
 tags: [earth-console, orbital-mechanics]
 sources: [readme-overview-and-assignment]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-28
 ---
 
 # KNACKSAT-2
 
-KNACKSAT-2 is a Thai CubeSat, NORAD 67683, international designator 1998-067XZ (README.md#L407). It is the Earth console's default spacecraft and the worked example for the whole of the README's assignment section: every figure in parts (a)–(c) is computed for it (README.md#L401-L403, L399).
+KNACKSAT-2 is a Thai CubeSat, NORAD 67683, international designator 1998-067XZ (README.md#L408). It is the Earth console's default spacecraft and the worked example for the whole of the README's assignment section: every figure in parts (a)–(c) is computed for it (README.md#L402-L404, #L416).
 
 ## Orbit
 
-The README reads its origin from the designator: `1998-067` is the ISS, so KNACKSAT-2 was deployed from the station and shares its orbit — 51.63° inclination at roughly 360 km, not sun-synchronous (README.md#L407-L409).
+The README reads its origin from the designator: `1998-067` is the ISS, so KNACKSAT-2 was deployed from the station and shares its orbit — 51.63° inclination at roughly 360 km, not sun-synchronous (README.md#L408-L410).
 
-The assignment element set, epoch 2026-09-12 07:29:09.993 UTC (README.md#L419-L425):
+The assignment element set, epoch 2026-09-12 07:29:09.993 UTC (README.md#L420-L426):
 
 ```
 KNACKSAT-2
@@ -28,34 +28,34 @@ Key figures from that set, window opening at epoch:
 
 | Quantity | Value | Line |
 |---|---|---|
-| Semi-major axis (SGP4 Brouwer mean) | 6741.908 km | README.md#L493 |
-| Naive Kepler-third-law a | 6741.396 km (−512 m) | README.md#L509, L481 |
-| Eccentricity, inclination, RAAN, ω, M | 0.0007959, 51.6258°, 213.5681°, 152.6345°, 207.5073° | README.md#L494-L498 |
-| Osculating a, e, ω at epoch | 6747.93 km, 0.0012452, 83.03° | README.md#L529 |
-| Nodal period | 91.75 min | README.md#L536 |
-| Altitude over one revolution | 358.0–383.8 km | README.md#L537 |
-| Ground-track latitude band | ±51.8° geodetic | README.md#L573 |
-| Visible from Bangkok above 5° | 899.7 s over 2 passes (peaks 45.1° and 40.0°) | README.md#L599-L604 |
+| Semi-major axis (SGP4 Brouwer mean) | 6741.908 km | README.md#L494 |
+| Naive Kepler-third-law a | 6741.396 km (−512 m) | README.md#L510, #L521 |
+| Eccentricity, inclination, RAAN, ω, M | 0.0007959, 51.6258°, 213.5681°, 152.6345°, 207.5073° | README.md#L495-L499 |
+| Osculating a, e, ω at epoch | 6747.93 km, 0.0012452, 83.03° | README.md#L530 |
+| Nodal period | 91.75 min | README.md#L537 |
+| Altitude over one revolution | 358.0–383.8 km | README.md#L538 |
+| Ground-track latitude band | ±51.8° geodetic | README.md#L574 |
+| Visible from Bangkok above 5° | 899.7 s over 2 passes (peaks 45.1° and 40.0°) | README.md#L600-L605 |
 
-The README calls its 51.63° inclination a best case for the Kozai/Brouwer difference, which nearly vanishes at 54.7° (README.md#L523-L524) — see [[brouwer-vs-kozai-mean-motion]]. Its drag term `ndot = .00056149` is three orders of magnitude larger than a sun-synchronous imager's, so its element sets go stale fast (README.md#L562-L563) — see [[tle-two-line-element-set]].
+The README calls its 51.63° inclination a best case for the Kozai/Brouwer difference, which nearly vanishes at 54.7° (README.md#L524-L525) — see [[brouwer-vs-kozai-mean-motion]]. Its drag term `ndot = .00056149` is three orders of magnitude larger than a sun-synchronous imager's, so its element sets go stale fast (README.md#L563-L564) — see [[tle-two-line-element-set]].
 
 ## Outside the brief
 
-The assignment asks for a satellite from [[celestrak]]'s Earth Resources group, and KNACKSAT-2 is not in it: `verification/fixtures/resource.txt`, a copy of that group's 167 element sets, has no entry for it, and it entered the project's catalogue from SatNOGS rather than a CelesTrak group (README.md#L411-L414; see [[data-provenance]]). The README says the figures are correct for KNACKSAT-2 but are not an answer from the named group (README.md#L414-L415). The old page said so above the answer, in a note headed "Outside the brief"; the rebuilt page no longer does, leaving it to the README and to the glossary entry "Earth Resources group, the brief" (README.md#L415-L417).
+The assignment asks for a satellite from [[celestrak]]'s Earth Resources group, and KNACKSAT-2 is not in it: `verification/fixtures/resource.txt`, a copy of that group's 167 element sets, has no entry for it, and it entered the project's catalogue from SatNOGS rather than a CelesTrak group (README.md#L412-L415; see [[data-provenance]]). The README says the figures are correct for KNACKSAT-2 but are not an answer from the named group (README.md#L415-L416). The old page said so above the answer, in a note headed "Outside the brief"; the rebuilt page no longer does, leaving it to the README and to the glossary entry "Earth Resources group, the brief" (README.md#L416-L418).
 
 ## On the page
 
-- Default spacecraft (README.md#L415); found in the picker by `knack` or `knacksat 2` (README.md#L443, L431).
+- Default spacecraft (README.md#L416); found in the picker by `knack` or `knacksat 2` (README.md#L444, #L448).
 - One of two spacecraft with a built-in 3D model in the close-up camera, the other being the ISS (README.md#L22) — see [[close-up-camera]].
-- Its passes and total can be reproduced exactly with [[assignment-snapshot-tle-embedded]] and the observer reset to Bangkok (README.md#L433-L439).
-- The 1 s brute-force check counts 899 s in 2 runs against the page's 899.7 s (README.md#L738-L739) — see [[independent-reference-checks]].
-- The README has a later section on KNACKSAT-2 under orbital decay (README.md#L2333), outside this page's source range; see [[orbital-decay-forecast]].
+- Its passes and total can be reproduced exactly with [[assignment-snapshot-tle-embedded]] and the observer reset to Bangkok (README.md#L434-L440).
+- The 1 s brute-force check counts 899 s in 2 runs against the page's 899.7 s (README.md#L739-L740) — see [[independent-reference-checks]].
+- The README has a later section on KNACKSAT-2 under orbital decay (README.md#L2386), outside this page's source range; see [[orbital-decay-forecast]].
 
 ## Remaining life
 
-From the decay section (README.md#L2333-L2349): mean altitude 362.9 km, decay rate −0.289 km/day, fitted density trend −0.24 %/day, fixed-atmosphere estimate 2027-02-11, and **2027-04-16 with the solar trend**. Because the backtest says such estimates run about two months early, the page moves the date by the 63-day median and gives June 2027 under it. See [[orbital-decay-forecast]] and [[readme-decay-and-planner]].
+From the decay section, on the record to 13 September 2026 (README.md#L2386-L2399): mean altitude 362.9 km, decay rate −0.289 km/day, fitted density trend −0.32 %/day, fixed-atmosphere estimate 2027-02-11, and **2027-05-02 with the solar trend** (2027-04-16 before the fit was mended, ledger row L111). One step of the trend's search moves a date that far out by five weeks (README.md#L2398-L2399). By 27 December 2026 the record had it at 288.0 km, falling 0.97 km a day, and the two models put it down on **19 and 21 January 2027** (README.md#L2403-L2407). See [[orbital-decay-forecast]] and [[readme-decay-and-planner]].
 
-**Open question (`open-question`):** the README cites an independent SGP4 B* run reaching 120 km on **2027-06-09** as "landing within a day of the trend model's figure when both were run on the same element set" (README.md#L2344-L2346). The trend figure in the table directly above is 2027-04-16, about 54 days earlier, and 2027-04-16 + 63 days is 2027-06-18, not within a day either. The sentence may refer to a trend run on a different element set that the README does not show. Unresolved.
+The README's independent SGP4 B* run reaches 120 km on 2027-06-09 (README.md#L2399-L2401). Until L111 the README called that "within a day of the trend model's figure" beside a trend figure of 2027-04-16, an open question of this page's; it now gives the date alone, and says that all three were late.
 
 ## Related
 

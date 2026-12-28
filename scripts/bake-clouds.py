@@ -5,7 +5,7 @@
 # The sharper rungs are made here from NASA's larger file (Visible Earth #57747, "Blue Marble: Clouds", cloud_combined_8192.tif,
 # about 34 MB; or the two 21600 x 21600 halves cloud.W/E.2001210.21600x21600.png set side by side), which is too large for the
 # repository and is kept outside it. Every rung the build finds (src/assets/globe/clouds-<width>.jpg) is offered by
-# src/scene/realism.ts, the widest the GPU and the connection allow, so a baked 4096 needs no code change.
+# src/scene/realism.ts, the widest the GPU and the connection allow, so another needs no code change.
 #
 # Run headless with Blender (it reads TIFF and big PNGs, and is already the owner's tool); nothing is installed, nothing saved
 # but the JPEGs:
@@ -40,7 +40,7 @@ print('source', src, w, 'x', h)
 if w != 2 * h:
     sys.exit('the source is not an equirectangular map (2:1)')
 
-for width in (4096, 8192):
+for width in (8192,):                  # the 4096 is a WebP of the sharpest rung: scripts/bake-clouds-4096.py
     if width > w:
         continue
     rung = img.copy()

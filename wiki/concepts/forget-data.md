@@ -9,38 +9,38 @@ updated: 2026-12-23
 
 # Forget what this page stored
 
-**Forget what this page stored** is the Earth console's button for removing everything the page keeps in the reader's browser. It sits under the footer's credits (README.md#L1311). The README describes it in the *Data and privacy* section and the footer section (README.md#L118, L1290-L1330), outside the range summarised by [[readme-moon-data-and-radio]], which only touches stored items such as the observer site, the uplink box and the element-set cache. Those line references are cited directly here.
+**Forget what this page stored** is the Earth console's button for removing everything the page keeps in the reader's browser. It sits under the footer's credits (README.md#L1312). The README describes it in the *Data and privacy* section and the footer section (README.md#L118, #L1312-L1352), outside the range summarised by [[readme-moon-data-and-radio]], which only touches stored items such as the observer site, the uplink box and the element-set cache. Those line references are cited directly here.
 
 ## What the page stores
 
-Everything the page keeps is in `localStorage` — nothing in session storage, cookies or a service worker — except the 3D models a reader gives the close-up camera, which are files kept in IndexedDB in the database `gt-models` (README.md#L1311-L1316). The `localStorage` keys fall under four namespaces (README.md#L1316-L1328):
+Everything the page keeps is in `localStorage` — nothing in session storage, cookies or a service worker — except the 3D models a reader gives the close-up camera, which are files kept in IndexedDB in the database `gt-models` (README.md#L1312-L1317). The `localStorage` keys fall under four namespaces (README.md#L1317-L1329):
 
 - the old page's `obs-site` and `obs-recent` (the saved site and last six places; see [[observer-value]]);
 - `gt.*`, the page's own preferences and records: theme and tab (`gt.prefs`), globe surface (`gt.surface`), own orbits (`gt.custom`, `gt.custom.bak`), AR lens, aim and radar settings, the pass-list filter, the watchlist (`gt.watch`), the transponder offsets (`gt.xpdr`, L63, counted among the display choices), the decay comparison set, catalogue colouring, close-up model attitude, and the model list (`gt.models`);
 - the element-set cache `tle:<n>` (see [[live-element-refresh]]);
 - the decay-history cache `hist:<n>` (see [[orbital-decay-forecast]]).
 
-Cached copies are used for three or twelve hours and kept until fetched again or forgotten, so the caches double as a list of the objects looked at (README.md#L1325-L1328). The *Data and privacy* summary states that nothing the page keeps leaves the browser, and that a reader's model is never uploaded (README.md#L118).
+Cached copies are used for three or twelve hours and kept until fetched again or forgotten, so the caches double as a list of the objects looked at (README.md#L1326-L1329). The *Data and privacy* summary states that nothing the page keeps leaves the browser, and that a reader's model is never uploaded (README.md#L118).
 
-An [[embed]] (L102) stores nothing: `src/embed/memory.ts` gives it a `localStorage` in memory before any store starts, so it neither reads what the reader saved on the console nor writes over it (README.md#L4645-L4650).
+An [[embed]] (L102) stores nothing: `src/embed/memory.ts` gives it a `localStorage` in memory before any store starts, so it neither reads what the reader saved on the console nor writes over it (README.md#L4703-L4708).
 
-Some state is deliberately not stored: the uplink frequency typed into the tuning line is held in memory for one spacecraft and forgotten on reload (README.md#L5256-L5257).
+Some state is deliberately not stored: the uplink frequency typed into the tuning line is held in memory for one spacecraft and forgotten on reload (README.md#L5314-L5315).
 
 ## How the button works
 
-- **First press reads, writes nothing, and counts.** It states what the second press will remove, e.g. a saved site, recent places, display choices, own orbits and cached element sets, and warns that own orbits cannot be brought back (README.md#L1329-L1332).
-- **The button re-labels** to *Forget and reload*; Escape, losing focus, or a press elsewhere stands it down. Escape is listened for wherever focus is, since Safari and Firefox on macOS do not focus a clicked button (README.md#L1332-L1334).
-- **The second press must be its own press.** One within 0.6 s of the first, or a held Enter's repeats, is ignored, so the first press's text is always shown before anything is removed (README.md#L1334-L1337).
-- **The second press removes every key in the four namespaces and no other key on the origin**, deletes the model database, and reopens the page without the `site` and `tab` query parameters, and without the globe's view in the link (`layers`, `trail`, `cam`, `surface`, `colour`, ledger row L96), so nothing held in memory survives and a forgotten surface or colouring does not come back from the address (README.md#L1337-L1341).
-- With nothing stored it says so and arms nothing; where the browser refuses site data it says there is nothing to forget (README.md#L1341-L1343).
+- **First press reads, writes nothing, and counts.** It states what the second press will remove, e.g. a saved site, recent places, display choices, own orbits and cached element sets, and warns that own orbits cannot be brought back (README.md#L1330-L1333).
+- **The button re-labels** to *Forget and reload*; Escape, losing focus, or a press elsewhere stands it down. Escape is listened for wherever focus is, since Safari and Firefox on macOS do not focus a clicked button (README.md#L1333-L1335).
+- **The second press must be its own press.** One within 0.6 s of the first, or a held Enter's repeats, is ignored, so the first press's text is always shown before anything is removed (README.md#L1335-L1338).
+- **The second press removes every key in the four namespaces and no other key on the origin**, deletes the model database, and reopens the page without the `site` and `tab` query parameters, and without the globe's view in the link (`layers`, `trail`, `cam`, `surface`, `colour`, ledger row L96), so nothing held in memory survives and a forgotten surface or colouring does not come back from the address (README.md#L1338-L1342).
+- With nothing stored it says so and arms nothing; where the browser refuses site data it says there is nothing to forget (README.md#L1342-L1344).
 
 ## Limits
 
-The README names two (README.md#L1343-L1346): a live visit stores the element set fetched for the spacecraft on screen again as soon as the reloaded page fetches it (not under `?tle=embedded`, which fetches nothing; see [[assignment-snapshot-tle-embedded]]); and another open tab keeps what it holds in memory and stores it again when something changes there.
+The README names two (README.md#L1344-L1347): a live visit stores the element set fetched for the spacecraft on screen again as soon as the reloaded page fetches it (not under `?tle=embedded`, which fetches nothing; see [[assignment-snapshot-tle-embedded]]); and another open tab keeps what it holds in memory and stores it again when something changes there.
 
 ## Checks
 
-`tests/lib/forget.test.ts` scans the source for every key passed to `getItem`, `setItem` and `removeItem`, and fails on a key `src/lib/forget.ts` does not cover or on a listed key the code no longer uses (README.md#L1347-L1349). `verify-visitor.js` (group 10) shows that a double-click and a held Enter only arm the button, and forgets a store holding one key of every kind plus one belonging to someone else (README.md#L1349-L1350). The `models` and `catcolour` suites also exercise Forget (README.md#L5809-L5813).
+`tests/lib/forget.test.ts` scans the source for every key passed to `getItem`, `setItem` and `removeItem`, and fails on a key `src/lib/forget.ts` does not cover or on a listed key the code no longer uses (README.md#L1348-L1350). `verify-visitor.js` (group 10) shows that a double-click and a held Enter only arm the button, and forgets a store holding one key of every kind plus one belonging to someone else (README.md#L1350-L1351). The `models` and `catcolour` suites also exercise Forget (README.md#L5867-L5871).
 
 ## Related
 

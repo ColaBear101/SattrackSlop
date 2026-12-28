@@ -15,41 +15,50 @@ export function makeLifeWords({ Lifetime, iso, ymd }) {
   const lifeSet = (big, sub, note, spanTxt) => { view = { big, sub: sub || '', note: note || '', span: spanTxt || '' }; };
   const drawLife = () => {};
 
-  /* What the backtest actually measured, at the horizon being shown. Objects that
+  /* What the backtest actually measured, for a forecast of the length being shown. Objects that
      really re-entered, history truncated at a fixed lead time, prediction compared
-     with the recorded decay date. The bias is one-sided and grows with range, so
+     with the recorded decay date. The bias is one-sided at long range, so
      quoting a single "+/- some days" for every forecast would be a fiction.
-     Where the bias has a direction, the date moved by it is given as a month:
+     Where the bias has a direction, the date moved by it is given as months:
      the headline stays the model's own figure, which the README quotes, and a
-     month is as fine as a median from one fortnight of re-entries will bear.
-     The median is the one measured at the nearest horizon the backtest has, and
-     it is applied across the band around it - a 135-day forecast is moved by the
-     180-day figure - so the note names that horizon rather than implying the
-     shift was measured at this exact range. */
+     month is as fine as so few re-entries will bear.
+     CHANGED (L111): the figures are the mended fit's, and they are taken by the length of the
+     forecast, not by the lead it was made at. A reader has the first and cannot know the
+     second: at nine months out the method gives some four, so a forecast of four months was
+     told it was good to three weeks. Each row: forecasts of fewer days than the first figure;
+     then when half of those objects came down, in days after the date given (minus: before
+     it), and the middle one. verification/tools/backtest-decay.js prints them, and
+     verification/fixtures/decay-backtest.txt keeps the run. From 220 days to 330 there is a
+     direction and no figure: the leads end at 600 days, and with them ended at 450 the middle
+     one is 57 days and not 165. */
   const LIFE_MONTHS = ['January','February','March','April','May','June','July',
     'August','September','October','November','December'];
+  const BACKTEST = [[60, -7, 15, -3], [90, -12, 75, -2], [220, 20, 148, 84], [330]];
   function lifeAccuracy(days, date){
-    const caveat = ' Every object in that check re-entered within the same fortnight, ' +
-      'so they all met the same solar weather, and the spread understates how wrong ' +
+    const caveat = ' Of the 31 objects in that check 22 re-entered within the same fortnight, ' +
+      'so they met the same solar weather, and the spread understates how wrong ' +
       'this can be in a different phase of the cycle.';
     const moved = d => { const m = new Date(date.getTime() + d*86400000);
-      return LIFE_MONTHS[m.getUTCMonth()] + ' ' + m.getUTCFullYear(); };
-    if(days <= 130)
-      return 'Backtested against objects that re-entered, a forecast at this range ' +
-        'ran <b>within about three weeks</b> of the truth (median −20 to +12 d).' + caveat;
-    if(days <= 220)
-      return 'Backtested against objects that re-entered, a forecast at this range ran ' +
-        '<b>about two months early</b> (median −63 d at a 180-day horizon). The real date is ' +
-        'more likely after this one than before it: moved by that median, the one measured at the ' +
-        'nearest horizon the backtest has, it falls in <b>' + moved(63) + '</b>.' + caveat;
-    if(days <= 330)
-      return 'Backtested at this range the method ran <b>about five months early</b> ' +
-        '(median −144 d at a 270-day horizon), so read this as a lower bound rather than ' +
-        'a date. Moved by that median, measured at the nearest horizon the backtest has, it falls in <b>' +
-        moved(144) + '</b>.' + caveat;
-    return 'Beyond a year this is <b>not a forecast</b>. The backtest at a 365-day horizon ' +
-      'scattered by half a year either way, because it depends on solar activity that ' +
-      'nobody can predict that far out.' + caveat;
+      return '<b>' + LIFE_MONTHS[m.getUTCMonth()] + ' ' + m.getUTCFullYear() + '</b>'; };
+    const row = BACKTEST.find(b => days < b[0]);
+    if(!row)
+      return 'This far out it is <b>not a forecast</b>. Half of the dates the backtest gave at this ' +
+        'range were wrong by more than 112 days, one way or the other, because it depends on solar ' +
+        'activity that nobody can predict that far out.' + caveat;
+    const [upTo, from, to, mid] = row;
+    if(from < 0)
+      return 'Backtested against objects that re-entered, half of the forecasts ' +
+        (upTo === 60 ? 'this short' : 'at this range') + ' were <b>between ' + -from +
+        ' days too late and ' + to + ' days too early</b>.' + caveat;
+    const early = 'Backtested against objects that re-entered, forecasts at this range <b>ran early</b>',
+      after = ' The real date is more likely after this one than before it';
+    if(from === undefined)
+      return early + ', more than eight in ten of them and often by months. How early depends on how ' +
+        'far back the check went, so no figure is given.' + after + '.' + caveat;
+    return early + ': half of them by ' + from + ' to ' + to + ' days, the middle one by ' + mid +
+      ', a quarter by less or not at all, a quarter by more.' + after + ': moved by ' + from +
+      ' days it is in ' + moved(from) + ', by ' + mid + ' in ' + moved(mid) + ', by ' + to + ' in ' +
+      moved(to) + '.' + caveat;
   }
   function lifeFmtDays(d){
     if(d < 60) return d.toFixed(0) + ' days';
@@ -218,7 +227,7 @@ export function makeLifeWords({ Lifetime, iso, ymd }) {
     }
     /* The two models are named, not called a bracket. The shading between them
        is how far they disagree, which says nothing about where the truth is: at
-       a 180-day range the backtest put it about two months past the headline. */
+       three to seven months the backtest put it 84 days past the headline in the middle. */
     const both = (r.simple !== null && r.trend !== null);
     lifeSet(ymd(date),
       lifeFmtDays(r.days) + ' from the last element set',

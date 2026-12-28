@@ -28,6 +28,13 @@ export const SUN_E = 4.0;
 /** How much of the Blue Marble's colour a lit surface sends back (the owner's Earth material: (1 - metallic)(1 - transmission)). */
 export const EARTH_DIFFUSE = 0.487;
 
+/** 1 for a camera in low orbit (r in Earth radii: to 950 km up), falling to 0 at half an Earth radius: how far a view is graded as a photograph
+ *  from there is (L112). */
+export const nearness = (r: number): number => {
+  const t = Math.min(Math.max((r - 1.15) / 0.35, 0), 1);
+  return 1 - t * t * (3 - 2 * t);
+};
+
 /** Constants and functions every look shader includes. */
 export const LOOK_COMMON = `
 #define PI 3.141592653589793
@@ -53,12 +60,15 @@ vec3 agxContrast(vec3 x){
   vec3 x2 = x * x; vec3 x4 = x2 * x2;
   return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
 }
-/** AgX, linear sRGB in and out. */
-vec3 agx(vec3 color){
+/** AgX, linear sRGB in and out. near (0 to 1) is the grade of the views from low orbit (L112): as a photographer there would, more light, more
+ *  contrast, and whites that reach white, which AgX alone stops short of; 0 is AgX as the owner's renders have it. */
+vec3 agx(vec3 color, float near){
   const float MIN_EV = -12.47393, MAX_EV = 4.026069;
-  color = AGX_INSET * (AGX_SRGB_TO_2020 * color);
+  color = AGX_INSET * (AGX_SRGB_TO_2020 * (color * (1.0 + 2.0 * near)));
   color = clamp((log2(max(color, 1e-10)) - MIN_EV) / (MAX_EV - MIN_EV), 0.0, 1.0);
-  color = AGX_OUTSET * agxContrast(color);
+  color = agxContrast(color);
+  if (near > 0.0) color = mix(color, min(1.15 * pow(max(color, vec3(0.0)), vec3(1.5)), vec3(1.0)), near);
+  color = AGX_OUTSET * color;
   color = pow(max(color, vec3(0.0)), vec3(2.2));
   return clamp(AGX_2020_TO_SRGB * color, 0.0, 1.0);
 }

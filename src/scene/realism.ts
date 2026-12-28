@@ -27,8 +27,8 @@ import {
   RepeatWrapping, ShaderMaterial, SphereGeometry, Texture, Vector2, Vector3, Vector4, ZeroFactor,
   type BufferGeometry, type Group, type Material, type PerspectiveCamera, type Scene, type WebGLRenderer
 } from 'three';
-import { EARTH_DIFFUSE, LOOK_COMMON, SUN_E } from './look-glsl';
-import { DETAIL_GLSL, makeDetail } from './realism-detail';
+import { EARTH_DIFFUSE, LOOK_COMMON, nearness, SUN_E } from './look-glsl';
+import { DETAIL_GLSL, TILE_GLSL, makeDetail } from './realism-detail';
 import { makeSky, type SkyHandles } from './realsky';
 import { moonState } from '../lib/core/moon';
 
@@ -87,6 +87,8 @@ const DENSITY = 0.75;
 const SLACK = 1.25;
 /** City lights, against the full Sun on the ground. */
 const NIGHT_GAIN = 0.55;
+/** How much of the haze between the ground and the eye is taken out in low orbit, looking down (L112): not at the limb, where the air is the view. */
+const CLEAR = 0.4;
 /** The relief map's top (GEBCO's white), Earth radii, and how much its slopes are steepened to be seen from orbit. */
 const HMAX = 6400 / 6378137;
 const RELIEF_K = 6.0;
@@ -145,7 +147,8 @@ float coverage(float r0, float r){
    country is its first view, so its land is left clear, an ellipse round 13 N 100.8 E (about 5 degrees of longitude and 8.5 of latitude
    across its half-widths, feathered over 4 more) where the deck keeps an eighth of its cover, its shadows with it. The credit says so. */
 const CLOUD_OPACITY = `
-float cloudOpacity(float v){ return smoothstep(0.08, 0.85, v); }
+uniform float uNear;          /* 1 in low orbit, 0 from farther out than half an Earth radius (L112) */
+float cloudOpacity(float v){ return smoothstep(0.08 + 0.04 * uNear, 0.85 - 0.13 * uNear, v); }
 float clearSky(vec2 uv){
   vec2 d = vec2((uv.x * 360.0 - 180.0 - 100.8) / 5.0, (uv.y * 180.0 - 90.0 - 13.0) / 8.5);
   float r = length(d);
@@ -155,7 +158,7 @@ float clearSky(vec2 uv){
 /* The clouds' value at a point of the sphere's uv: the map's, or a tile's where one has arrived (L109; the window is realism-detail.ts's,
    which says how it is addressed). A tile has no coarser levels, so where a pixel's footprint is long, toward the horizon, the map's
    own are read. cloudEye(foot, uv) is called first: what it works out holds for the fragment. */
-const CLOUD_MAP = `
+const CLOUD_MAP = `${TILE_GLSL}
 uniform sampler2D uClouds;
 uniform vec2 uCloudTexel;     /* one over the map's width and height */
 uniform sampler2D uCloudTiles;
@@ -170,7 +173,7 @@ vec2 cloudTile(vec2 uv){      /* a tile's value, and how much of it to take */
   if (t.x < 0.0 || t.y < 0.0 || t.x >= n || t.y >= n) return vec2(0.0);
   vec2 cell = floor(t), slot = mod(cell + uCloudWin.xy, n);
   if (texture2D(uCloudTilesOk, (slot + 0.5) / n).r < 0.5) return vec2(0.0);
-  vec2 f = clamp(t - cell, 0.5 / 512.0, 1.0 - 0.5 / 512.0);
+  vec2 f = tileAt(uCloudTilesOk, slot, t - cell, n);
   return vec2(texture2D(uCloudTiles, (slot + f) / n).r, smoothstep(0.0, 0.6, min(min(t.x, n - t.x), min(t.y, n - t.y))));
 }
 void cloudEye(float foot, vec2 uv){
@@ -218,7 +221,14 @@ void main(){
   if (cover <= 0.0) discard;
   vec3 N = normalize(vWN), L = normalize(uSunW), V = normalize(cameraPosition - vWP);
   float mu = dot(N, L), muv = max(dot(N, V), 0.0);
-  vec3 day = srgbToLinear(dayColor(uDay, vUv));   /* the shipped map, or NASA's 500 m tiles where they have come (realism-detail.ts) */
+  vec3 day = dayColor(uDay, vUv);   /* the shipped map, or NASA's 500 m tiles where they have come (realism-detail.ts) */
+  /* in low orbit a texel of those tiles spans a pixel or two, and they were shrunk soft: sharpened against the four neighbours (L112) */
+  if (uNear > 0.0 && uDetailOn > 0.5) {
+    vec2 e = 1.3 * uDetailWin.w / 512.0 / vec2(360.0, 180.0);
+    vec3 round4 = dayColor(uDay, vUv + vec2(e.x, 0.0)) + dayColor(uDay, vUv - vec2(e.x, 0.0)) + dayColor(uDay, vUv + vec2(0.0, e.y)) + dayColor(uDay, vUv - vec2(0.0, e.y));
+    day = clamp(day + uNear * (day - 0.25 * round4), 0.0, 1.0);
+  }
+  day = srgbToLinear(day);
 
   /* the relief: the slopes of the land's height (two texels apart each way, rise over run in Earth radii, steepened to be seen from
      orbit) tilt the normal the sunlight sees, so mountains are lit on one face and shaded on the other, most of all near the
@@ -263,13 +273,13 @@ void main(){
      landscape; the lights are what is warm in it, so the red channel picks them out and the night side is left black. */
   if (uUseNight > 0.5) {
     vec3 n = uNight2On > 0.5 ? texture2D(uNight2, vUv).rgb : texture2D(uNight, vUv).rgb;
-    c += srgbToLinear(n) * smoothstep(0.08, 0.4, n.r) * ${NIGHT_GAIN} * (1.0 - smoothstep(-0.12, 0.02, mu)) * (1.0 - 0.6 * cloudHere);
+    c += srgbToLinear(n) * smoothstep(0.08, 0.4, n.r) * ${NIGHT_GAIN} / (1.0 + uNear) * (1.0 - smoothstep(-0.12, 0.02, mu)) * (1.0 - 0.6 * cloudHere);
   }
 
   vec3 T, S;
-  aerial(1.0, muv, mu, -dot(V, L), uDensity, T, S);
+  aerial(1.0, muv, mu, -dot(V, L), uDensity * (1.0 - ${CLEAR} * uNear * smoothstep(0.05, 0.4, muv)), T, S);
   c = c * T + SUN_E * S;
-  gl_FragColor = vec4(linearToSrgb(agx(c * uExposure)), cover);
+  gl_FragColor = vec4(linearToSrgb(agx(c * uExposure, uNear)), cover);
 }`;
 
 const CLOUD_FRAG = `
@@ -379,13 +389,26 @@ void main(){
     float e = max(3.0 * foot, 2e-4);
     slope += 1.6 * partial * (n - puff(normalize(O + (east * s.x + north * s.y) * e), foot));
   }
-  float relief = clamp(1.0 + ${CLOUD_RELIEF.toFixed(1)} * (0.35 + 0.65 * low) * slope, 0.45, 1.35);
+  float relief = clamp(1.0 + (${CLOUD_RELIEF.toFixed(1)} + uNear) * (0.35 + 0.65 * low) * slope, 0.45 - 0.1 * uNear, 1.35);
   float white = mix(0.44, 0.95, smoothstep(0.2, 0.95, v + 0.3 * n * partial));
+  /* In low orbit (L112) a deck is seen as the towers and hollows it is: what stands out of the cloud round it (against the map some 15 km
+     soft) is whiter and what lies under it greyer, and taller cloud 1.6 to 13 km towards the Sun throws its shadow on it. The map is no
+     measured height: its whole range is taken as 16 km, about twice the true, so the shadows can be seen. */
+  if (uNear > 0.0) {
+    float climb = max(mu, 0.08) / max(low, 0.05), over = 0.0, d = 1.6 / 6378.0;
+    for (int k = 0; k < 4; k++) {
+      over = max(over, cloudMap(at + d * s / round, 0.0) - v - d * climb * 6378.0 / 16.0);
+      d *= 2.0;
+    }
+    float soft = texture2D(uClouds, at, 1.5 + max(0.0, log2(2.0 * PI * uCloudTexel.x / foot))).r;
+    float near = mix(0.24, 0.86, smoothstep(0.15, 1.0, v + 1.6 * (v - soft) + 0.3 * n)) * (1.0 - 0.6 * smoothstep(0.0, 0.3, over));
+    white = mix(white, near, uNear);
+  }
   vec3 col = white * relief * SUN_E * sunTransmit(1.0 + ${CLOUD_H}, mu, uDensity) * max((mu + 0.06) / 1.06, 0.0) / PI;
   vec3 T, S;
-  aerial(1.0 + ${CLOUD_H}, max(dot(N, V), 0.0), mu, -dot(V, L), uDensity, T, S);
+  aerial(1.0 + ${CLOUD_H}, max(dot(N, V), 0.0), mu, -dot(V, L), uDensity * (1.0 - ${CLEAR} * uNear * smoothstep(0.05, 0.4, dot(N, V))), T, S);
   col = col * T + SUN_E * S;
-  gl_FragColor = vec4(linearToSrgb(agx(col * uExposure)), a);
+  gl_FragColor = vec4(linearToSrgb(agx(col * uExposure, uNear)), a);
 }`;
 
 const SKY_VERT = `
@@ -396,6 +419,7 @@ void main(){
 }`;
 
 const SKY_FRAG = `
+uniform float uNear;
 uniform vec3 uSunW;
 uniform float uDensity;
 uniform float uExposure;
@@ -438,7 +462,7 @@ void main(){
   vec3 limb = normalize(C + D * max(tca, 0.0));
   float h = r0 - 1.0;
   sky += uHalo * vec3(0.316, 0.856, 1.0) * exp(-0.5 * h * h / (sigma * sigma)) * smoothstep(-0.2, 0.35, dot(limb, L));
-  gl_FragColor = vec4(linearToSrgb(agx(sky * uExposure)), 0.0);
+  gl_FragColor = vec4(linearToSrgb(agx(sky * uExposure, uNear)), 0.0);
 }`;
 
 /** The land and ocean mask for the glint: 1 over open water, from the coastlines the flat map is drawn with. */
@@ -469,7 +493,7 @@ export function makeLook(h: LookHandles): Look {
   const steps = h.lean ? 6 : 12;
   /* uniforms the three materials share: one object each, so one write reaches all of them */
   const u = {
-    uSunW: { value: sunW }, uSunO: { value: sunO }, uDensity: { value: DENSITY }, uExposure: { value: 1 },
+    uSunW: { value: sunW }, uSunO: { value: sunO }, uDensity: { value: DENSITY }, uExposure: { value: 1 }, uNear: { value: 0 },
     uClouds: { value: null as Texture | null }, uCloudOn: { value: 0 }, uCloudTexel: { value: new Vector2(1 / 2048, 1 / 1024) },
     uHalo: { value: HALO }, uHaloK: { value: 0.0077 }
   };
@@ -505,7 +529,7 @@ export function makeLook(h: LookHandles): Look {
     uniforms: {
       uDay: { value: null }, uNight: { value: null }, uUseNight: { value: 0 }, uMask: { value: mask },
       uNight2: { value: mask }, uNight2On: { value: 0 }, uRelief: { value: mask }, uReliefOn: { value: 0 }, uReliefTexel: { value: new Vector2(1, 1) },
-      ...cloudU, uCloudOn: u.uCloudOn, uSunW: u.uSunW, uSunO: u.uSunO, uDensity: u.uDensity, uExposure: u.uExposure,
+      ...cloudU, uCloudOn: u.uCloudOn, uSunW: u.uSunW, uSunO: u.uSunO, uDensity: u.uDensity, uExposure: u.uExposure, uNear: u.uNear,
       uInflate: { value: INFLATE }, uA2C: { value: a2c ? 1 : 0 },
       ...(detail ? detail.uniforms : { uDetail: { value: mask }, uDetailOk: { value: mask }, uDetailWin: { value: new Vector4(0, 0, 8, 9) }, uDetailOn: { value: 0 } })
     },
@@ -517,7 +541,7 @@ export function makeLook(h: LookHandles): Look {
   const cloudGeo = new SphereGeometry(1 + CLOUD_H, 160, 96);
   const cloudMat = new ShaderMaterial({
     uniforms: { ...cloudU, uCloudOn: u.uCloudOn, uSunW: u.uSunW, uSunO: u.uSunO, uCloudNear: { value: 0 },
-      uDensity: u.uDensity, uExposure: u.uExposure, uInflate: { value: INFLATE }, uA2C: { value: a2c ? 1 : 0 } },
+      uDensity: u.uDensity, uExposure: u.uExposure, uNear: u.uNear, uInflate: { value: INFLATE }, uA2C: { value: a2c ? 1 : 0 } },
     vertexShader: VERT, fragmentShader: CLOUD_FRAG, transparent: true, depthWrite: false,
     extensions: { derivatives: true }
   });
@@ -527,7 +551,7 @@ export function makeLook(h: LookHandles): Look {
 
   const skyGeo = new SphereGeometry(1.12, 96, 64);
   const skyMat = new ShaderMaterial({
-    uniforms: { uSunW: u.uSunW, uDensity: u.uDensity, uExposure: u.uExposure, uHalo: u.uHalo, uHaloK: u.uHaloK },
+    uniforms: { uSunW: u.uSunW, uDensity: u.uDensity, uExposure: u.uExposure, uNear: u.uNear, uHalo: u.uHalo, uHaloK: u.uHaloK },
     defines: { STEPS: steps },
     vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: BackSide, transparent: true, depthWrite: false,
     /* added to the black of space, and the canvas's alpha left as it is */
@@ -657,6 +681,7 @@ export function makeLook(h: LookHandles): Look {
       /* The compositor's glow stands for air too thin to resolve: once the Rayleigh layer's height spans a few pixels at the limb (close
          up, in POV and the close-up) the march draws it itself, and the glow, a fixed share of the frame, would be a stripe beside it */
       const d2 = cam.position.lengthSq();
+      u.uNear.value = nearness(Math.sqrt(d2));
       if (d2 > 1.0001) {
         const px = h.renderer.domElement.height || 800;
         const hPx = (H_R_RADII / Math.sqrt(d2 - 1)) / ((cam.fov * Math.PI / 180) / px);

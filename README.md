@@ -975,7 +975,7 @@ its own (`realism`, `src/scene/realism.ts`) and its maps, which no other surface
   the ground's terminator, L87) and fading out past that, so no dark cloud stands on the night
   limb, red at sunset, thicker toward
   the limb as a slanting look through it is, whiter where it is thicker and shaded by its own slopes (the map read as the deck's height, L108), its edges broken by noise, finer than the map holds, only where a pixel is small
-  enough to show it, and casting its shadows a little way towards the Sun;
+  enough to show it, and casting its shadows a little way towards the Sun, and from low orbit on lower cloud too (L112);
 - the air: single-scattered sunlight, Rayleigh and aerosol, in an exponential atmosphere, along
   each ray that misses the planet, with the Earth's shadow falling on the air, and the soft blue
   glow the owner's compositor laid outside the limb; over the ground, the haze between it and the
@@ -983,12 +983,12 @@ its own (`realism`, `src/scene/realism.ts`) and its maps, which no other surface
 - the Sun's glint off open water, from NASA's map of the open sea (`ocean-8192.png`);
 - the relief of the land, GEBCO's heights (`relief-8192.jpg`), tilting the normal the sunlight sees;
 - the Black Marble 2016's city lights (`blackmarble-8192.jpg`), fading in through twilight;
-- the sky beyond, below, on black, and AgX, the owner's view transform, over all of it.
+- the sky beyond, below, on black, and AgX, the owner's view transform, over all of it: from low orbit (the close-up, POV, Onboard; none of it from half an Earth radius up) at three times the exposure and with more contrast, the haze looking down up to 40 % thinner, the ground's tiles sharpened and the spacecraft brighter to match (`nearness` in `src/scene/look-glsl.ts`, L112).
 
 Every map comes at the size the view needs (L98; until then the look's own came at the GPU's
 widest): the narrowest whose width, a quarter to spare, puts a texel under a pixel at the nearest
 ground, a sharper one once the view has stood still for 400 ms, never a coarser one. The opening
-view takes the 4096 clouds (a WebP of 0.93 MB, near the 2048 JPEG's 0.83; the 2048 is for a slow connection, L108) and the ground's own 2048 city lights, the Black Marble waiting until the view needs more than a 2048 of the night (L101); POV, the close-up and Onboard take the widest, and the clouds' tiles (`public/clouds/`, 4,000 of 512 pixels at 2 and at 1 km a pixel, 43 MB of which a view asks for some 64, `scripts/bake-cloud-tiles.py`) come over them for the part of the Earth in view, on the ground's own grid, by the same window (*Closer than the map*, below), from the page's own origin and never on a slow connection (L109). The first screen so weighs 2,847.2 kB from the page's own origin, 338.0 kB of it JavaScript (6,066 kB before L101), and `npm run visitor` holds it to 5 % over the 2,733.5 kB and 336.0 kB it was measured at, the entry to its 92 KB budget. They
+view takes the 4096 clouds (a WebP of 0.93 MB, near the 2048 JPEG's 0.83; the 2048 is for a slow connection, L108) and the ground's own 2048 city lights, the Black Marble waiting until the view needs more than a 2048 of the night (L101); POV, the close-up and Onboard take the widest, and the clouds' tiles (`public/clouds/`, 4,000 of 512 pixels at 2 and at 1 km a pixel, 43 MB of which a view asks for some 64, `scripts/bake-cloud-tiles.py`) come over them for the part of the Earth in view, on the ground's own grid, by the same window (*Closer than the map*, below), from the page's own origin and never on a slow connection (L109). The first screen so weighs 2,848.2 kB from the page's own origin, 339.5 kB of it JavaScript (6,066 kB before L101), and `npm run visitor` holds it to 5 % over the 2,733.5 kB and 336.0 kB it was measured at, the entry to its 92 KB budget. They
 are no wider than 4096 on a phone or a tablet, whose memory the full set would crowd, and the
 narrowest on a slow connection or with Save-Data. The relief and the sharp sea, which come only at
 8192, wait until the view needs more than a 4096 gives, and are left out on both; until then the

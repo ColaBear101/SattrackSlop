@@ -111,7 +111,7 @@ void main(){
   float k = smoothstep(${MILKY_SOFT0.toFixed(1)}, ${MILKY_SOFT1.toFixed(1)}, uMag);
   if (k > 0.0) c = mix(c, srgbToLinear(texture2D(uMap, st, log2(max(uMag, 1.0)) + ${MILKY_LOD.toFixed(1)}).rgb), k) * mix(1.0, ${MILKY_DIM.toFixed(2)}, k);
   c = c / ${MILKY_K.toFixed(3)} * ${MILKY_GAIN.toFixed(2)} * uExpo;
-  gl_FragColor = vec4(linearToSrgb(agx(c)), 1.0);
+  gl_FragColor = vec4(linearToSrgb(agx(c, 0.0)), 1.0);
 }`;
 
 const STAR_VERT = `
@@ -207,7 +207,7 @@ void main(){
   /* Lommel-Seeliger: the regolith's single scattering, so the full Moon is evenly bright to its edge as it is; the night side
      faintly lit by the Earth */
   vec3 c = alb * 0.42 * SUN_E * uLight * (m0 / max(m0 + m, 1e-3)) + alb * 0.004;
-  gl_FragColor = vec4(linearToSrgb(agx(c)), 1.0);
+  gl_FragColor = vec4(linearToSrgb(agx(c, 0.0)), 1.0);
 }`;
 
 export function makeSky(h: SkyHandles): Sky {

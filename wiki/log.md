@@ -239,3 +239,7 @@ Operations:
 ## [2026-12-28] update | the realistic surface's fine cloud without grain in the close-up (L108)
 - Sources: changes-from-legacy (row L108, CHANGES-FROM-LEGACY.md#L163).
 - Updated: realistic-globe. No README line moved, so no citation was re-based.
+
+## [2026-12-28] update | the realistic surface from low orbit brighter and clearer, no lines between tiles (L112)
+- Sources: changes-from-legacy (row L112, CHANGES-FROM-LEGACY.md#L167), readme-globe-and-views ("The realistic globe", README.md#L977-L991).
+- Updated: realistic-globe; the pages that name the ledger's range of rows were brought up to L112. No README line moved, so no citation was re-based.

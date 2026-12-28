@@ -38,7 +38,8 @@
  *      ?tle=embedded, with the longest names in the catalogue, and the watchlist's star beside the name, on its row, or on a phone after
  *      the age chip); under 720 px the header's name wraps and never widens the page; the globe and the
  *      map are never slivers (200 x 150 for the globe, 200 x 100 for the 2:1 map); the answer rail is a column / a panel / a sheet and its peek says whether it is open; the AR opener
- *      exists on touch and only there; the Source tab does not widen its rail; with the planner open at 901 px and wider the rail is gone and the
+ *      exists on touch and only there; from 1100 px the globe fills the stage down to the transport and the map what its key and readouts leave
+ *      of it, at a tall monitor's height too, with a long key and in a window taller than wide, and so beside the planner's drawer (L113); the Source tab does not widen its rail; with the planner open at 901 px and wider the rail is gone and the
  *      planner is inside the viewport; the skip links exist and are on screen when focused; the report's sub-navigation is sticky and does not
  *      cover the heading of a section it jumps to; the Moon links are in the report's navigation and the footer.
  *   6  Self-tests. A sweep that cannot see a violator is not a check, so each is shown one: a 9 px label, a 20 px button on the touch screen, a
@@ -581,6 +582,61 @@ async function structureChecks(page, size) {
   await page.evaluate(() => [...document.querySelectorAll('[role=tab]')].find(x => x.textContent.trim() === 'Globe').click());
   await page.waitForTimeout(250);
   chk(5, size.id + ': ...and so is the map', mapOk, (Math.round(mp.w * 10) / 10) + ' x ' + (Math.round(mp.h * 10) / 10) + (mp.shown ? '' : ' (not shown)') + (mapShot ? ' [' + mapShot + ']' : ''));
+  // ---- the stage fills its cell (L113): wide, the globe ends at the stage's padding above the transport, and the map is as large as its key and
+  // readouts leave it, all of it in view; then the same at a tall monitor's height, where the globe once stopped at 880 px
+  if (rm === 'side') {
+    const tab = t => page.evaluate(t => [...document.querySelectorAll('[role=tab]')].find(x => x.textContent.trim() === t).click(), t);
+    const fill = () => page.evaluate(() => {
+      const R = s => { const e = document.querySelector(s), r = e && e.checkVisibility() ? e.getBoundingClientRect() : null; return r && { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; };
+      const z = document.querySelector('.stage-zone');
+      return { ih: innerHeight, beside: z.clientWidth / z.clientHeight >= 1.95 && z.clientHeight >= 520, bar: R('.transport'), globe: R('.viewport'), map: R('#map'), key: R('.legend'), row1: R('.legend li'), btn: R('#maplayers'), ctl: R('.mapctl'), read: R('.readouts'), scroll: z.scrollHeight - z.clientHeight };
+    });
+    for (const vp of [null].concat(size.id === '1440x900' ? [{ width: 1920, height: 1300 }] : [])) {
+      if (vp) { await page.setViewportSize(vp); await page.waitForTimeout(300); }
+      const at = vp ? vp.width + 'x' + vp.height : size.id;
+      for (const hidden of [false, true]) {
+        if (hidden) { await page.click('.railtoggle'); await page.waitForTimeout(250); }
+        const g = await fill();
+        await tab('Map'); await page.waitForTimeout(350);
+        const p = await fill();
+        await tab('Globe'); await page.waitForTimeout(250);
+        const w = hidden ? 'the answer panel folded' : 'the answer panel beside it', under = g.globe ? g.bar.t - g.globe.b : null;
+        chk(5, at + ', ' + w + ': the globe reaches down to the transport, the stage\'s 16 px of padding between them, and the stage does not scroll (L113)',
+            under === 16 && g.scroll === 0, 'left under the globe ' + under + ' px, scroll ' + g.scroll);
+        /* the map's size on the page before L113, when 250 px of the stage's height were kept for its key and readouts: it must be wider,
+           unless it was as wide as the stage already */
+        const all = (vp ? vp.width : size.w) - 32 - (hidden ? 0 : 360), old = Math.min(all, 2 * (p.ih - 394));
+        const boxes = [p.map, p.key, p.ctl, p.read], apart = boxes.every((a, i) => boxes.every((b, j) => i >= j || a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t));
+        chk(5, at + ', ' + w + ': the map is wider than it was before L113 (or the stage\'s whole width) and still 2:1, and it, its key, its controls and its readouts lie apart, above the transport (L113)',
+            (p.map.w > old || p.map.w === all) && Math.abs(p.map.w - 2 * p.map.h) <= 2 && apart && boxes.every(b => b.b <= p.bar.t) && p.scroll === 0,
+            'map ' + p.map.w + ' x ' + p.map.h + ' (was ' + old + '), readouts end ' + (p.bar.t - p.read.b) + ' px above it, scroll ' + p.scroll + (apart ? '' : ', OVERLAP ' + JSON.stringify(boxes)));
+        /* where the stage is 39:20 or wider the three stand at the map's right, and otherwise under it */
+        chk(5, at + ', ' + w + ': the map\'s key, controls and readouts stand ' + (p.beside ? 'at its right, the stage being about twice as wide as tall' : 'under it') + ' (L113)',
+            boxes.slice(1).every(b => p.beside ? b.l >= p.map.r : b.t >= p.map.b), JSON.stringify(boxes));
+        if (hidden) { await page.click('.railtoggle'); await page.waitForTimeout(250); }
+      }
+    }
+    if (size.id === '1440x900') {
+      /* a key grown long (the catalogue's colours by orbit) beside the map: the map keeps its size and the stage scrolls to the key's end */
+      await page.setViewportSize({ width: 1366, height: 650 }); await page.click('.railtoggle'); await tab('Map'); await page.waitForTimeout(400);
+      const k0 = await fill();
+      const cat = async on => { await page.click('#maplayers'); await page.waitForTimeout(150); if (on) { await page.check('#mapcat'); await page.click('input[name=mapcatcolour][value=orbit]'); await page.waitForFunction(() => document.querySelectorAll('.legend li').length > 7, null, { timeout: 20000 }).catch(() => {}); } else { await page.click('input[name=mapcatcolour][value=one]'); await page.uncheck('#mapcat'); } await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(150); };
+      await cat(true);
+      const k1 = await fill(), z = await page.evaluate(() => { const z = document.querySelector('.stage-zone'); z.scrollTop = 9999; const b = document.querySelector('.legend').getBoundingClientRect().bottom, t = document.querySelector('.transport').getBoundingClientRect().top; z.scrollTop = 0; return { end: Math.round(t - b), across: z.scrollWidth - z.clientWidth }; });
+      await cat(false);
+      chk(5, '1366x650, the answer panel folded: with the catalogue coloured by orbit the key is longer than the room under the readouts, the map beside it keeps its size, and the stage scrolls to the key\'s end and not sideways (L113)',
+          k0.beside && k1.key.h > k0.key.h && k1.scroll > 0 && k1.map.w === k0.map.w && k1.map.h === k0.map.h && k1.map.b < k1.bar.t && z.end >= 0 && z.across === 0,
+          'key ' + k0.key.h + ' to ' + k1.key.h + ' px, map ' + k0.map.w + ' x ' + k0.map.h + ' to ' + k1.map.w + ' x ' + k1.map.h + ', scroll ' + k1.scroll + ', key ends ' + z.end + ' px above the transport, sideways ' + z.across);
+      await tab('Globe'); await page.click('.railtoggle');
+      /* a monitor on its end: the lens is fixed up and down (42 degrees, from 4.2 radii), so the Earth is 0.64 of the globe's height across */
+      await page.setViewportSize({ width: 1200, height: 1920 }); await page.waitForTimeout(400);
+      const g = await fill(); await tab('Map'); await page.waitForTimeout(350); const p = await fill(); await tab('Globe');
+      chk(5, '1200x1920, a monitor on its end: the globe stops growing where the Earth\'s sides would be cut off, and the map is as wide as the stage with its key next to it (L113)',
+          g.globe.w > 0.65 * g.globe.h && g.scroll === 0 && p.map.w === 1200 - 32 - 360 && Math.max(p.row1.t, p.btn.t) - p.map.b <= 40 && p.scroll === 0,
+          'globe ' + g.globe.w + ' x ' + g.globe.h + ', map ' + p.map.w + ' x ' + p.map.h + ', its key\'s first row ' + (p.row1.t - p.map.b) + ' px and its buttons ' + (p.btn.t - p.map.b) + ' px under it');
+      await page.setViewportSize({ width: size.w, height: size.h }); await page.waitForTimeout(300);
+    }
+  }
   // ---- the map's own controls (L86): its Layers panel sets the globe's switches, and its figure goes full screen with the timeline bar
   {
     await page.evaluate(() => [...document.querySelectorAll('[role=tab]')].find(x => x.textContent.trim() === 'Map').click());
@@ -621,8 +677,10 @@ async function structureChecks(page, size) {
     await page.evaluate(() => [...document.querySelectorAll('[role=tab]')].find(x => x.textContent.trim() === 'Globe').click());
     await page.waitForTimeout(250);
   }
-  // ---- the AR opener: on a touch screen only
+  // ---- the AR opener: on a touch screen only. From the top of the page: the map's full screen, just before, now leaves the page where the reader
+  // pressed it (its readouts are in its figure since L113; with them outside it the page went to its top), and there a phone's row of tabs is off the screen
   if (size.touch) {
+    await page.evaluate(() => scrollTo(0, 0));
     await waitFor(page, () => { const b = document.getElementById('arbtn'); return !!b && window.__L.shown(b); }, undefined, 12000).catch(() => {});
   }
   const ar = await page.evaluate(() => {
@@ -781,6 +839,17 @@ async function plannerAssert(page, size) {
   else { ok = m.rail && m.rail.shown && m.r.l >= -0.5 && m.r.r <= size.w + 0.5 && m.page <= 0 && m.r.t >= m.stage.b - 1 && m.r.b <= m.tr.t + 1; why = 'panel in the column ' + Math.round(m.r.l) + '..' + Math.round(m.r.r) + ' between the stage (..' + Math.round(m.stage.b) + ') and the transport (' + Math.round(m.tr.t) + '..), rail ' + (m.rail && m.rail.shown ? 'still below it' : 'GONE'); }
   chk(5, size.id + ': with the planner open (' + pm + ' presentation, ' + (size.w >= 901 ? '901 px and wider' : 'under 901 px') + (size.w >= 901 ? ', ' + (size.h >= 561 ? '561 px and taller' : 'under 561 px tall') : '') + ') ' +
         (pm === 'flow' ? 'it is a panel in the column and the rail is still there' : 'the rail is gone and the planner is inside the viewport'), !!ok && m.expanded === 'true', why + ', aria-expanded ' + m.expanded);
+  if (pm === 'drawer') {
+    const f = await page.evaluate(() => { const v = document.querySelector('.viewport'), z = document.querySelector('.stage-zone'); return { under: v.checkVisibility() ? Math.round(document.querySelector('.transport').getBoundingClientRect().top - v.getBoundingClientRect().bottom) : null, scroll: z.scrollHeight - z.clientHeight }; });
+    chk(5, size.id + ': ...and beside the drawer the globe reaches down to the transport too, 16 px of padding between them (L113)', f.under === 16 && f.scroll === 0, 'left under the globe ' + f.under + ' px, scroll ' + f.scroll);
+    /* under 1100 px the map beside the drawer is as wide as the stage, as it was, and the stage scrolls to its readouts; wider it is as large as they leave */
+    const tab = t => page.evaluate(t => [...document.querySelectorAll('[role=tab]')].find(x => x.textContent.trim() === t).click(), t);
+    await tab('Map'); await page.waitForSelector('#map', { state: 'visible', timeout: 10000 }); await page.waitForTimeout(350);
+    const p = await page.evaluate(() => { const z = document.querySelector('.stage-zone'), m = document.getElementById('map').getBoundingClientRect(); return { w: Math.round(m.width), h: Math.round(m.height), all: z.clientWidth - 32, ih: innerHeight, scroll: z.scrollHeight - z.clientHeight, across: z.scrollWidth - z.clientWidth }; });
+    await tab('Globe'); await page.waitForTimeout(250);
+    chk(5, size.id + ': ...and the map beside it is ' + (size.w < 1100 ? 'as wide as the stage' : 'wider than it was before L113 (or as wide as the stage), its readouts in view') + ' (L113)',
+        Math.abs(p.w - 2 * p.h) <= 2 && p.across === 0 && (size.w < 1100 ? p.w === p.all : (p.w === p.all || p.w > 2 * (p.ih - 394)) && p.scroll === 0), 'map ' + p.w + ' x ' + p.h + ', stage ' + p.all + ' px wide inside, scroll ' + p.scroll + ', sideways ' + p.across);
+  }
 }
 /* ...and the same, opening it first and shutting it after (when the walk through the states is not being made) */
 async function plannerChecks(page, size) {
@@ -890,6 +959,19 @@ async function selfTests(browser, srv) {
   await ctx.close();
 }
 
+/* A window zoomed to 125 % can be 1099.2 px wide, which is neither "at most 1099" nor "at least 1100": no emulated size is ever a fraction, so
+   this has a browser of its own at that scale. The globe's box had no height there once its height was the stage's (L113, before it shipped) */
+async function zoomedCheck(chromium, srv) {
+  const browser = await chromium.launch({ args: (H.GL_ARGS || []).concat(['--force-device-scale-factor=1.25', '--window-size=1099,900']) });
+  try {
+    const page = await (await browser.newContext({ viewport: null })).newPage();
+    await page.route(u => u.origin !== new URL(srv.page).origin, r => r.abort());
+    await page.goto(srv.page); await page.waitForSelector('#globe', { state: 'attached' }); await page.waitForTimeout(500);
+    const z = await page.evaluate(() => { const r = document.querySelector('.viewport').getBoundingClientRect(); return { w: visualViewport.width, between: !matchMedia('(max-width: 1099px)').matches && !matchMedia('(min-width: 1100px)').matches, gw: Math.round(r.width), gh: Math.round(r.height), page: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+    chk(5, 'a window zoomed to 125 %, ' + z.w.toFixed(1) + ' px wide, between the two layouts: the globe is there, in one column (L113)', z.between && z.gw >= MIN_STAGE.w && z.gh >= 360 && z.page <= 0, 'globe ' + z.gw + ' x ' + z.gh + (z.between ? '' : ', NOT BETWEEN THEM'));
+  } finally { await browser.close(); }
+}
+
 /* ---- main ---------------------------------------------------------------------------------------------------------------------------- */
 (async () => {
   const t0 = Date.now();
@@ -926,7 +1008,7 @@ async function selfTests(browser, srv) {
         }
       }
       if (want(5)) await timed('header loads', () => headerChecks(browser, srv, size));
-
+      if (want(5) && size.id === '1099x800') await zoomedCheck(chromium, srv);
     } catch (e) { crashes.push(size.id + ': ' + String(e.stack || e.message).split('\n').slice(0, 3).join(' / ')); }
     console.log('  .. ' + size.id + ' measured in ' + ((Date.now() - ts) / 1000).toFixed(1) + ' s');
   }

@@ -245,7 +245,11 @@ Operations:
 - Updated: realistic-globe; the pages that name the ledger's range of rows were brought up to L112. No README line moved, so no citation was re-based.
 
 ## [2026-12-28] update | the AR view as a sky atlas (L115, L116, L117)
-- Sources: changes-from-legacy (rows L115-L117, CHANGES-FROM-LEGACY.md#L168-L170), readme-ar-and-architecture ("The sky atlas", README.md#L1562-L1668), claude-md-project-instructions (CLAUDE.md#L3, #L11, #L16, #L23, #L27).
+- Sources: changes-from-legacy (rows L115-L117, CHANGES-FROM-LEGACY.md#L169-L171), readme-ar-and-architecture ("The sky atlas", README.md#L1562-L1668), claude-md-project-instructions (CLAUDE.md#L3, #L11, #L16, #L23, #L27).
 - Created: ar-sky-atlas.
 - Updated: ar-sky-view, ar-radar, forget-data, lazy-chunks-and-entry-budget, data-provenance, celestrak, verification-harness, project-working-rules, change-ledger, changes-from-legacy, claude-md-project-instructions, readme-ar-and-architecture, index.
 - README citations re-based through the inserted lines, with the README pages' section headings. Citations that were already on the wrong line before this change were moved with the rest and not traced. L113 and L114 are rows of two branches of their own and are not in this ledger yet.
+
+## [2026-12-28] update | the globe and the map fill the stage on a wide screen (L113)
+- Sources: changes-from-legacy (row L113, CHANGES-FROM-LEGACY.md#L168), readme-globe-and-views ("Finding your way round the page", README.md#L1221), claude-md-project-instructions (CLAUDE.md#L3).
+- Updated: page-navigation-and-accessibility, ground-track, globe-scene; the pages that name the ledger's range of rows were brought up to L113. No README line moved, so no citation was re-based.

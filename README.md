@@ -896,7 +896,7 @@ The flat map follows the same switches (L86): the trail (Off draws no track, 30 
 draw that much behind the spacecraft and 8 minutes ahead, fading toward the tail, with the passes in
 orange; 24 h draws the whole window, as the map always did), the pin and its circle, the footprint, and
 the catalogue as dots in the colouring chosen, the one under your pointer or finger named beside it.
-Its own *Layers* under the map holds those switches, so you can set them without going to the globe,
+Its own *Layers* under the map (or at its right, L113) holds those switches, so you can set them without going to the globe,
 and *Full screen* beside it shows the map, its controls and its key over the whole screen, with the
 timeline bar along the foot and the clock over the map. Since the page opens plain, the map opens with
 the spacecraft and the day and night alone. The map is a chunk of its own, fetched the first time its
@@ -1218,7 +1218,7 @@ it for the visit only, and says so.
 
 The console fills the first screen. From 1100 px wide the header is one row, 76 px high, and the
 console takes what is left of the screen: the stage on the left, the answer rail beside it in a
-column 360 px wide, and the transport docked under both. On the old page too the console filled the
+column 360 px wide, and the transport docked under both. The globe fills the stage down to the transport (in a stage much taller than wide it stops where the Earth's sides would be cut off), and the flat map, which is 2:1, is the largest that its controls, key and readouts leave room for; where the stage is about twice as wide as tall they stand beside it (L113). On the old page too the console filled the
 first screen, and at 1440×900 nothing on it said that the analysis the assignment asks for (the
 elements, the ground-track map, the pass table) was underneath. The one pointer was a link at the
 foot of the rail, which scrolls on its own, about 1000 px out of view, and the two Moon pages were

@@ -9,7 +9,7 @@ updated: 2026-12-28
 
 # AR sky atlas
 
-The **AR sky atlas** (ledger rows L115–L117, CHANGES-FROM-LEGACY.md#L168-L170) is what the [[ar-sky-view]] draws besides the spacecraft, and what a reader does with it: named stars, constellations, planets, the Moon, the Milky Way, deep-sky objects, meteor showers and every bright satellite overhead, each of which can be tapped, looked up and followed (README.md#L1562-L1571). It is drawn over the camera's picture at night and on the drawn sky whenever that is dark; over the live camera by day it adds nothing until the reader asks for it (*By day too*), and the radar view has none of it (README.md#L1564-L1571, #L1592-L1600).
+The **AR sky atlas** (ledger rows L115–L117, CHANGES-FROM-LEGACY.md#L169-L171) is what the [[ar-sky-view]] draws besides the spacecraft, and what a reader does with it: named stars, constellations, planets, the Moon, the Milky Way, deep-sky objects, meteor showers and every bright satellite overhead, each of which can be tapped, looked up and followed (README.md#L1562-L1571). It is drawn over the camera's picture at night and on the drawn sky whenever that is dark; over the live camera by day it adds nothing until the reader asks for it (*By day too*), and the radar view has none of it (README.md#L1564-L1571, #L1592-L1600).
 
 ## What a reader does
 

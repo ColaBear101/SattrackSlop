@@ -36,6 +36,7 @@ From the project instructions (CLAUDE.md#L16), with the trigger each is fetched 
 | `realism` (with `realism-detail.ts`, `realsky.ts`) | when the "Realistic" surface is on, which since L98 is the page's default, so on the first screen; fetches GIBS tiles only close up |
 | `RealNote` (the note that suggests a lighter surface, with `lib/text/realnote.ts`; L98) | when the device fails `scene/afford.ts`'s test while Realistic is on |
 | `moon` (`lib/core/moon.ts`) | shared by `realism` and the AR view's drawn sky, which fetches it the first time it paints one (ledger row L92, CHANGES-FROM-LEGACY.md#L147) |
+| `atlas` (the AR view\'s [[ar-sky-atlas]]: `lib/ar/atlas.ts`, `lib/sky/`, `lib/net/visual.ts`, `lib/text/arsky.ts`; 65 kB; L115) | asked for by `arview.ts` as the AR view opens, which goes on without it (CLAUDE.md#L16) |
 | `closeup` (craft's pass, glTF loader, card, `state/attitude.svelte.ts`) | first press of the Close-up camera or of Onboard, whose aim it holds (L89) |
 | `flight` (flight panel) | first press of "How it flies…" |
 | `attitude` (shared pose arithmetic) | shared chunk |
@@ -94,7 +95,7 @@ Figures as each row states them (units as written; the ledger mixes "KB" and "kB
 | L104 (CHANGES-FROM-LEGACY.md#L159) | 91,877 → 91,989 bytes | the picker's *Show other spacecraft with it…* and its loader, everything else in `also-chunk` ([[spacecraft-shown-together]]); first screen 356.81 kB of JavaScript and 2,734.3 kB in all, within their ceilings |
 | L105 (CHANGES-FROM-LEGACY.md#L160) | 91,989 → 91,991 bytes | nothing of the embed's zoom, which is in the embed's build and the builder's chunk: the builder chunk's new hashed name, which the entry imports; first screen 356.80 kB of JavaScript and 2,734.3 kB in all, within their ceilings |
 | L62–L65 on the main line (CHANGES-FROM-LEGACY.md#L120) | 91,991 → 91,546 bytes | the AR view's provider moved into the AR chunk; first screen 336.21 kB of JavaScript, its measurement lowered to 335.98 kB because the downlink table is no longer a chunk, and 2,734.0 kB in all |
-| L114 (CHANGES-FROM-LEGACY.md#L168) | 91,570 → 91,880 bytes | the *Country borders* switch, its note, its word in the link and the address of the one chunk; everything else in `borders-chunk` and `borders3d`; 120 bytes left |
+| L114 (CHANGES-FROM-LEGACY.md#L168) | 91,621 → 91,934 bytes | the *Country borders* switch, its note, its word in the link and the address of the one chunk; everything else in `borders-chunk` and `borders3d`; 66 bytes left |
 
 Small discontinuities between consecutive rows (e.g. 88,776 then 88,778; 89,356 then 89,352) are as written in the ledger.
 

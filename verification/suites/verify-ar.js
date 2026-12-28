@@ -1672,8 +1672,10 @@ async function radarPhone(browser, port){
   for(const [da, de] of [[0, 0], [-20, 15], [-30, 30]]) labelPoses.push({ da, de, r: await labelsAt(da, de) });
   const ownText = (r, l) => r.pointer.includes(l.t);
   const sayL = l => l.t + ' at ' + l.x0.toFixed(0) + '..' + l.x1.toFixed(0) + ',' + l.y0.toFixed(0);
+  /* At least three pieces: it was four until the sky's buttons came (L115), which a tick's label that would lie under them now gives way to, as
+     any label does to the radar. */
   chk('the view\'s own labels (the spacecraft\'s, the pass\'s ends, ticks and top, the compass letters) keep off the radar: in three poses with them near it, none is under its box',
-      labelPoses.every(p => p.r.labels.length >= 4 && !p.r.labels.filter(l => !ownText(p.r, l) && inRadarBox(l, p.r.box)).length),
+      labelPoses.every(p => p.r.labels.length >= 3 && !p.r.labels.filter(l => !ownText(p.r, l) && inRadarBox(l, p.r.box)).length),
       labelPoses.map(p => '(' + p.da + ',' + p.de + '): ' + p.r.labels.length + ' pieces of text, ' + (p.r.labels.filter(l => !ownText(p.r, l) && inRadarBox(l, p.r.box)).map(sayL).join(' | ') || 'none under the box')).join('; '));
   const pointerPoses = [];
   for(const [da, de] of [[-20, 30], [-10, 30], [-20, 40]]) pointerPoses.push({ da, de, r: await labelsAt(da, de) });
@@ -1686,7 +1688,8 @@ async function radarPhone(browser, port){
      sits under it; where it would not, the radar changes nothing. The place it would be is worked out here, from the spacecraft's projection with
      the view's own pose and the page's safe rectangle (the page's own pointer is what is read). The arrow's tip, and with it its two base
      corners, are checked against the radar's box. A direction is the spacecraft's offset from where the phone points, in azimuth and elevation:
-     the first four put it below and to the right, towards the radar, and the last three leave it where the radar is not. */
+     the first four put it below and to the right, towards the radar, and the last three leave it where the radar is not. The sky's buttons (L115)
+     stand at the left edge: where the arrow would be under them it stops in front of them, on the line it was on from the middle. */
   const stP = await satNow(page);
   const dirs = [[-40, 25], [-25, 30], [-12, 38], [-55, 12], [-35, 0], [40, 0], [0, -35]];
   const ptr = [];
@@ -1696,20 +1699,21 @@ async function radarPhone(browser, port){
     const box = q.radar.box, pr = q.pointer;
     if(!(pr && box && pj && pj.front)){ ptr.push({ da, de, bad: 'pointer ' + !!pr + ', box ' + !!box + ', in front ' + !!(pj && pj.front) }); continue; }
     let dx = pj.x - q.cx, dy = pj.y - q.cy; const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
-    const un = S.edgePoint(q.cx, q.cy, dx, dy, q.safe), slides = inBox(un, box, 8);
+    const un = S.edgePoint(q.cx, q.cy, dx, dy, q.safe), slides = inBox(un, box, 8), rail = q.sky && q.sky.rail, stops = !!rail && inBox(un, rail, 8);
     const tri = [pr, { x: pr.x - dx*14 - dy*8, y: pr.y - dy*14 + dx*8 }, { x: pr.x - dx*14 + dy*8, y: pr.y - dy*14 - dx*8 }];
     /* The tip is clear of the box itself, as asked. The corners of the arrow's base reach 14 px back and 8 px aside, and a tilted arrow's can
        cross a corner of the box by a pixel or so (the slide leaves 8 px) where the radar draws nothing: the corners of its square are empty,
        and what it draws is inside the circle of half its side. So the whole arrow is held clear of that circle, which is where it could be hidden. */
     const mid = { x: box.x + box.w/2, y: box.y + box.h/2 };
     const turn = Math.abs(S.wrap180(Math.atan2(pr.x - q.cx, -(pr.y - q.cy))*DEG - Math.atan2(un.x - q.cx, -(un.y - q.cy))*DEG));
-    ptr.push({ da, de, got: !!got, pr, un, slides, outside: !inBox(pr, box, 0) && tri.every(v => dist2(v, mid) > box.w/2), edge: onSafeEdge(pr, q.safe),
-               same: slides ? (near(pr.x, un.x, 0.5) || near(pr.y, un.y, 0.5)) && turn <= 60 : dist2(pr, un) <= 1, turn });
+    ptr.push({ da, de, got: !!got, pr, un, slides, stops, outside: !inBox(pr, box, 0) && tri.every(v => dist2(v, mid) > box.w/2) && !(rail && tri.some(v => inBox(v, rail, 0))),
+               edge: stops ? !inBox(pr, rail, 7) && inBox(pr, rail, 9) : onSafeEdge(pr, q.safe),
+               same: stops ? turn <= 0.5 && dist2(pr, { x: q.cx, y: q.cy }) < dist2(un, { x: q.cx, y: q.cy }) : slides ? (near(pr.x, un.x, 0.5) || near(pr.y, un.y, 0.5)) && turn <= 60 : dist2(pr, un) <= 1, turn });
   }
   const slid = ptr.filter(p => p.slides).length, left = ptr.filter(p => !p.bad && !p.slides).length;
-  chk('the off-screen pointer is never under the radar: where it would be, it slides along the safe rectangle\'s edge to the radar\'s side, its tip outside the box and its base outside what the radar draws; elsewhere it is where it always was',
-      ptr.length === dirs.length && ptr.every(p => !p.bad && p.got && p.outside && p.edge && p.same) && slid >= 2 && left >= 2,
-      ptr.map(p => p.bad ? '(' + p.da + ',' + p.de + ') ' + p.bad : '(' + p.da + ',' + p.de + ') ' + (p.slides ? 'slid from ' + p.un.x.toFixed(0) + ',' + p.un.y.toFixed(0) + ' to ' : 'at ')
+  chk('the off-screen pointer is never under the radar: where it would be, it slides along the safe rectangle\'s edge to the radar\'s side, its tip outside the box and its base outside what the radar draws; under the sky\'s buttons (L115) it stops in front of them, pointing as it did; elsewhere it is where it always was',
+      ptr.length === dirs.length && ptr.every(p => !p.bad && p.got && p.outside && p.edge && p.same) && slid >= 2 && left >= 2 && ptr.some(p => p.stops),
+      ptr.map(p => p.bad ? '(' + p.da + ',' + p.de + ') ' + p.bad : '(' + p.da + ',' + p.de + ') ' + (p.slides ? 'slid from ' + p.un.x.toFixed(0) + ',' + p.un.y.toFixed(0) + ' to ' : p.stops ? 'stopped before ' + p.un.x.toFixed(0) + ',' + p.un.y.toFixed(0) + ' at ' : 'at ')
         + p.pr.x.toFixed(0) + ',' + p.pr.y.toFixed(0) + (p.outside && p.edge && p.same ? '' : ' WRONG')).join('; ') + ' - ' + slid + ' slid, ' + left + ' left alone');
   /* The slide is the radar's doing and nothing else: with the radar hidden the pointer is where it always was, in each direction it had slid in. */
   await page.tap('#ar-radarbtn'); await frames2(page);

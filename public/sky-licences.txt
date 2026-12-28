@@ -1,0 +1,74 @@
+Where the sky in the AR view comes from, and on what terms
+==========================================================
+
+The stars, the names and what is drawn between them are other people's work. This file goes with the two tables the page carries
+(src/scene/sky-data.ts and src/lib/sky/atlas-data.ts), which are not under the licence of the code around them.
+
+The tables as a whole: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+
+- Stars, their letters, numbers, distances and classes: the HYG database, David Nash (astronexus),
+  https://codeberg.org/astronexus/hyg, CC BY-SA 4.0. Changed: cut to magnitude 5.5, letters written as Greek characters, parsecs as
+  light years, 19 classes put right by hand or left out. The fainter stars (stars-faint) are the same database's, cut to magnitude 8.0.
+- Proper names of stars: the International Astronomical Union's Working Group on Star Names, CC BY 4.0,
+  https://creativecommons.org/licenses/by/4.0/
+- Star clusters, nebulae and galaxies: OpenNGC, Mattia Verga, https://github.com/mattiaverga/OpenNGC, CC BY-SA 4.0. Changed: 184
+  objects taken, some completed by hand. The globular clusters' magnitudes: W. E. Harris, 1996, AJ 112, 1487 (edition of 2010).
+- Constellation figures, Messier's magnitudes and sizes: d3-celestial, Olaf Frohn, https://github.com/ofrohn/d3-celestial,
+  BSD 3-Clause (below).
+- Constellation borders: N. G. Roman, 1987, PASP 99, 695 (CDS VI/42), from astropy, https://www.astropy.org, BSD 3-Clause (below).
+- Milky Way: from Deep Star Maps, NASA/Goddard Space Flight Center Scientific Visualization Studio; ESA/Gaia/DPAC.
+- Meteor showers: the International Meteor Organization's 2027 Meteor Shower Calendar, https://www.imo.net, and the published solutions
+  of the IAU Meteor Data Center.
+- Planets: Simon et al., 1994, A&A 282, 663, with the tables of ERFA, https://github.com/liberfa/erfa, BSD 3-Clause (below).
+- Satellites: element sets from CelesTrak, https://celestrak.org.
+
+
+d3-celestial and astropy
+------------------------
+
+Copyright (c) 2015, Olaf Frohn (d3-celestial). All rights reserved.
+Copyright (c) 2011-2026, Astropy Developers. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in
+   the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder (for astropy, of the Astropy Team) nor the names of its contributors may be used to
+   endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+ERFA
+----
+
+Copyright (C) 2013-2023, NumFOCUS Foundation. All rights reserved.
+This library is derived, with permission, from the International Astronomical Union's "Standards of Fundamental Astronomy" library,
+available from http://www.iausofa.org.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions
+are met:
+
+1 Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2 Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the
+  documentation and/or other materials provided with the distribution.
+
+3 Neither the name of the Standards Of Fundamental Astronomy Board, the International Astronomical Union nor the names of its
+  contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

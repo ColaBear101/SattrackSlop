@@ -31,7 +31,7 @@ Outputs (`.build/`, `.logs/`, `screens/`, `.ab3d-out/`, `perf-last.json`, `last-
 
 ## The runner
 
-`verification/run.js` replaced `npm test`: it fails fast only on the numbers, then runs every other stage and prints one table, because the old `&&` chain hid every stage after the first failure (CHANGES-FROM-LEGACY.md#L34). `npm run test:fast` covers types, layers, unit tests and fast browser stages; `npm run test:all` runs every stage; single suites have their own scripts (CLAUDE.md#L23). Stages added over time include `refresh-api` (the refresh suite with the API up) (CHANGES-FROM-LEGACY.md#L38) and `visitor`, `ar-snap`, `realism`, `closeup`, `models` and `catcolour` (CHANGES-FROM-LEGACY.md#L43, CHANGES-FROM-LEGACY.md#L46-L50), and `borders`, which compares the picture with the country borders and without them (README.md#L5872-L5874).
+`verification/run.js` replaced `npm test`: it fails fast only on the numbers, then runs every other stage and prints one table, because the old `&&` chain hid every stage after the first failure (CHANGES-FROM-LEGACY.md#L34). `npm run test:fast` covers types, layers, unit tests and fast browser stages; `npm run test:all` runs every stage; single suites have their own scripts (CLAUDE.md#L23). Stages added over time include `refresh-api` (the refresh suite with the API up) (CHANGES-FROM-LEGACY.md#L38) and `visitor`, `ar-snap`, `realism`, `closeup`, `models` and `catcolour` (CHANGES-FROM-LEGACY.md#L43, CHANGES-FROM-LEGACY.md#L46-L50), and `borders`, which compares the picture with the country borders and without them (README.md#L6016-L6018).
 
 ## Driving either page
 
@@ -51,11 +51,11 @@ Outputs (`.build/`, `.logs/`, `screens/`, `.ab3d-out/`, `perf-last.json`, `last-
 
 ## Operating constraints
 
-Several stages are timing-sensitive (pov, ab3d, planner-ui, the AR suite and ar-snap), so no other browser should run during a full run, and a failure that passes alone counts as a load flake only after it has actually been run alone (CLAUDE.md#L27). Run times support this: `verify-ar-snap` took 53 s alone and 120 s in one run of the whole set (CHANGES-FROM-LEGACY.md#L46).
+Several stages are timing-sensitive (pov, ab3d, planner-ui, the AR suite, ar-snap and ar-sky), so no other browser should run during a full run, and a failure that passes alone counts as a load flake only after it has actually been run alone (CLAUDE.md#L27). Run times support this: `verify-ar-snap` took 53 s alone and 120 s in one run of the whole set (CHANGES-FROM-LEGACY.md#L46).
 
 ## The embed's stage
 
-`verify-embed.js` (stage `embed`, run alone; `npm run embed`) drives [[embed]] from a host page on another origin. It needs the embed's build (`npm run build:site`), and is in `test:all`, not `test:fast` (README.md#L4734-L4743, README.md#L5875-L5876, CLAUDE.md#L17).
+`verify-embed.js` (stage `embed`, run alone; `npm run embed`) drives [[embed]] from a host page on another origin. It needs the embed's build (`npm run build:site`), and is in `test:all`, not `test:fast` (README.md#L4874-L4883, README.md#L6019-L6020, CLAUDE.md#L17).
 
 ## The mission planner's stages
 

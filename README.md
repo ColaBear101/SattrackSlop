@@ -25,7 +25,7 @@ It started as a coursework assignment: read a Two-Line Element set, report the o
 - **Design your own orbit.** *Plan an orbit* lets you type altitude, inclination and the rest, and *the Professor* explains in plain words what that orbit does (sun-synchronous or not, how long it survives, when it sees the Sun). Your orbits stay in your browser.
 - **Fly a craft of your own, in testing.** The *Mission planner* is a page of its own that flies a craft the way Kerbal Space Program does, around the Earth and the Moon: start from a catalogue spacecraft, a lunar orbiter or an orbit you drag into shape, give it a mass, propellant and an engine, and see its path and the Δv its tank holds. Plan its burns as KSP's manoeuvre nodes, or drag the orbit you want and let the page find the burns that get there. Trips to the Moon are being added to it.
 - **Ask when it will come down.** Where an object's history of element sets supports it, the page estimates the remaining life; for boosted, station-kept or too-little-history objects it refuses, and says why. The search marks *decayed now* the ones the orbit model already has down. *Compare with other spacecraft* sets as many as you like beside it on a chart of its own, seven of them in colour and the rest in grey, each history fetched only when you ask.
-- **See it through your phone.** On a phone or tablet (over https), the AR view draws the sky, with the satellite in it, over the camera picture, and a small radar in the corner shows all of the sky with a blue crosshair where the phone points, at the camera or, if you choose, at the phone's top edge. The *Radar* button opens that radar full screen with no camera at all, and *Snap* saves a picture of what the screen shows. The page sends none of it anywhere: the camera's picture is drawn once, into the picture you save, when you press Snap, and where that file goes (your phone's share sheet, or a download) is your choice.
+- **See it through your phone.** On a phone or tablet (over https), the AR view draws the sky, with the satellite in it, over the camera picture, and a small radar in the corner shows all of the sky with a blue crosshair where the phone points, at the camera or, if you choose, at the phone's top edge. After dark it is a star atlas too (and on a computer, without the camera): named stars, constellations, planets, the Moon, galaxies and clusters, meteor showers and every bright satellite overhead. Tap one to learn what it is, find one by name, run the clock, zoom in on Jupiter's moons, or line the sky up on a star when the compass is out. The *Radar* button opens that radar full screen with no camera at all, and *Snap* saves a picture of what the screen shows. The page sends none of it anywhere: the camera's picture is drawn once, into the picture you save, when you press Snap, and where that file goes (your phone's share sheet, or a download) is your choice.
 - **Radio and eyes.** Doppler shift for the satellites that have a published downlink, with the frequency to tune to, to the hertz, now or at the clock's instant (and the one to send on, for an uplink you type in), a calculator for working a linear transponder or an FM repeater (what to send on and where to listen, both legs' Doppler, the passband, the sideband, the tone, your own offset), and a naked-eye verdict for each pass. Under the countdown, the page says whether the spacecraft is in sunlight or in the Earth's shadow, how fast it is approaching or receding, its speed, and the grid square below it.
 
 <p align="center">
@@ -111,11 +111,12 @@ The console loads nothing from anyone else: its fonts, its maths library, the Bl
 | you ask for a remaining-life estimate | the cache API if there is one, otherwise CelesTrak | the object's history of element sets |
 | you type a place name | [Open-Meteo](https://open-meteo.com) | finding its coordinates |
 | you pick *Yesterday's clouds* | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) | yesterday's satellite picture |
+| the sky in the AR view is dark, or you open its *Find* | [CelesTrak](https://celestrak.org) | the element sets of its *visual* group, the 150 or so brightest satellites, in one request (at most every 3 hours; never under `?tle=embedded`) |
 | you come close to the Earth on the *Realistic* surface | [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) | the Blue Marble at 500 m for the ground in view (never on a slow connection or with Save-Data) |
 
 A Maidenhead grid square (such as OK03gs) typed where a place name goes is resolved on the page, and nobody is asked. Text with a grid square's shape is never sent to the place search unasked, even when the page does not read it (a half-typed OK03g, a ten-character OK03gs01ab) or cannot load the code that reads one.
 
-What the page keeps, it keeps in your browser and nowhere else: the site you saved and your last few places, your theme, tab, globe surface and the catalogue's colouring, the AR view's settings, the pass list's filter, the spacecraft you watch, the transponder offsets you set, the orbits you designed, the 3D models you gave the close-up and how you set its models to fly, and the element sets and decay histories it fetched (each is used for a few hours, and kept until it is fetched again or forgotten). A model you add is never uploaded: it is a file in your browser's IndexedDB, the one thing the page keeps outside `localStorage`, because a model is too big for it. *Forget what this page stored*, at the foot of the page, removes all of it: the first press says what will go, the second removes it and reloads the page.
+What the page keeps, it keeps in your browser and nowhere else: the site you saved and your last few places, your theme, tab, globe surface and the catalogue's colouring, the AR view's settings, its layers and red screen, the pass list's filter, the spacecraft you watch, the transponder offsets you set, the orbits you designed, the 3D models you gave the close-up and how you set its models to fly, and the element sets and decay histories it fetched (each is used for a few hours, and kept until it is fetched again or forgotten). A model you add is never uploaded: it is a file in your browser's IndexedDB, the one thing the page keeps outside `localStorage`, because a model is too big for it. *Forget what this page stored*, at the foot of the page, removes all of it: the first press says what will go, the second removes it and reloads the page.
 
 The mission planner (`/mission.html`) asks anyone else for one thing: the current element set of the catalogue spacecraft you start a craft from, the console's own request through the same cache and the same three hours. A probe's state comes from the page's own server, which asks JPL Horizons for it: Horizons sees the server, not you. The planner stores nothing of its own. Your plan is kept in the page's address, after the `#`, which your browser keeps in its history as it keeps any address and never sends to a server; a link you copy carries the plan, and an orbit you designed in it as its element set and name, to whoever you send it to. It reads, and never changes, the orbits you designed in the console, and it loads the lunar orbiters' element sets from the lunar track console's own file. Its two pictures, the Blue Marble and the Moon (the LRO Wide Angle Camera's global mosaic, baked once from NASA Moon Trek), are files of its own.
 
@@ -146,6 +147,9 @@ The code is under the [MIT licence](LICENSE). The data the page carries from oth
 | `data/WMM.COF` (World Magnetic Model 2025) | [NOAA NCEI](https://www.ncei.noaa.gov/products/world-magnetic-model) | public domain |
 | the globe's Blue Marble and city-lights pictures | [NASA](https://visibleearth.nasa.gov) | public domain |
 | `src/assets/sky/stars-faint.bin` (the realistic sky's fainter stars) | the [HYG database](https://codeberg.org/astronexus/hyg) v4.4, David Nash, astronexus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), which the file carries too |
+| `src/scene/sky-data.ts` (the stars and the constellation figures) | the HYG database v4.0, David Nash, astronexus; the figures from [d3-celestial](https://github.com/ofrohn/d3-celestial), Olaf Frohn | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) for the stars; BSD-3-Clause for the figures |
+| `src/lib/sky/atlas-data.ts` (the AR view's sky atlas: names, borders, deep-sky objects, showers) | the HYG database v4.1, [OpenNGC](https://github.com/mattiaverga/OpenNGC) (Mattia Verga), d3-celestial, [astropy](https://www.astropy.org), the IAU's star names, the International Meteor Organization's calendar for 2027 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) as a whole; the file's header has each source, what was changed, and the BSD notices, and so does [`public/sky-licences.txt`](public/sky-licences.txt), which the page links to |
+| the planets' tables in `src/lib/sky/orbits.ts` | [ERFA](https://github.com/liberfa/erfa) (NumFOCUS), from the IAU's SOFA; Simon et al. 1994 | BSD-3-Clause, whose notice the file carries |
 | `data/known-craft.json` (the mission planner's masses and engines) | [GCAT](https://planet4589.org/space/gcat), Jonathan McDowell | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credited as GCAT asks |
 
 The fonts (Archivo, IBM Plex Sans, IBM Plex Mono) are under the SIL Open Font License, and the libraries keep their own licences (`package-lock.json` records each). Every other source of the realistic globe's and the mission planner's data is credited under *Data provenance*, in the full technical README.
@@ -207,7 +211,9 @@ ephemerides ship with the pages. What they fetch, and what happens without it:
   geocoder (a Maidenhead grid square typed into the same box is read on the page and asks
   nobody); and yesterday's VIIRS true colour from NASA GIBS, if *Yesterday's clouds* is picked
   (the drawn coastlines otherwise), and its Blue Marble at 500 m for the ground in view when you
-  come close on the *Realistic* surface (never on a slow connection or with Save-Data). The
+  come close on the *Realistic* surface (never on a slow connection or with Save-Data); and, in the
+  AR view, CelesTrak's list of the brightest satellites, once its sky is dark or its *Find* is opened
+  (never under `?tle=embedded`; the view shows the one spacecraft otherwise). The
   globe as it opens asks nobody for anything: the Blue Marble, the realistic surface's own maps
   and the city lights (`citylights-2048.jpg`, the VIIRS 2012 night-lights mosaic, saved once from
   GIBS on 2026-10-08) ship with the page. On a phone or tablet, the AR view asks the device, not a
@@ -289,6 +295,14 @@ src/                the Earth console's source: Svelte 5 + TypeScript
       arview.ts           the AR view and the radar view: the motion sensors, the rear
                           camera (not in the radar view), and the sky drawn over the
                           picture
+      atlas.ts            the sky atlas's controller in the view: what is drawn, tapped,
+                          found and followed (a chunk of its own, with sky/ below)
+      skypaint.ts         the drawn sky: the air, the ground, the stars, the Moon
+    sky/                the atlas's maths and tables: a direction among the stars as the
+                        observer sees it (frame.ts), the planets (orbits.ts, planets.ts,
+                        jupiter.ts), rising and setting (rise.ts), the satellites overhead and
+                        the night's passes (overhead.ts), names and search (names.ts, find.ts),
+                        the drawing (paint.ts), and the baked tables (atlas-data.ts)
     share.ts            handing a file the page made to the reader: the share sheet
                         where the browser takes it, a download where it does not
     places.ts           finding the observer: place search, this device, timezones
@@ -1317,7 +1331,9 @@ the browser's `localStorage` (nothing is in session storage, a cookie or a servi
 database too, CHANGES-FROM-LEGACY.md L73). The keys are under four namespaces: the old page's `obs-site` and `obs-recent` (the saved site and the
 last six places); `gt.*`, the page's own (the theme and the tab, `gt.prefs`; the globe's surface,
 `gt.surface`; your own orbits, `gt.custom`, and `gt.custom.bak`, a record this version could not
-read; the AR view's lens, aim and radar, `gt.arlens`, `gt.araim` and `gt.arradar`; the pass list's
+read; the AR view's lens, aim, radar and sky layers, `gt.arlens`, `gt.araim`, `gt.arradar` and
+`gt.arsky`; the bright satellites' element sets, `gt.arsats`, counted as one of the cached element
+sets; the pass list's
 filter, `gt.passfilter`; the spacecraft you watch, `gt.watch`, said as "3 watched spacecraft"; the
 transponder offsets you set, `gt.xpdr`, said among "your display choices", which is not quite what
 they are, but a word of their own would weigh on the report's chunk; the spacecraft you compare
@@ -1433,8 +1449,9 @@ is no camera's picture, on a phone and under a mouse alike: the air coloured for
 the observer and the instant shown (blue by day, deepest overhead, pale at the horizon and bright
 round the Sun; the orange and violet of twilight, warm on the Sun's side; night), the ground below
 the horizon lit to match, and once the Sun is well down the page's own star catalogue (the globe's
-sky data, HYG to V 5.5, fetched the first time a dark enough sky is drawn), placed by sidereal time
-without precession (a third of a degree) and faded into the twilight and the murk at the horizon.
+sky data, HYG to V 5.5, fetched the first time a dark enough sky is drawn), faded into the twilight
+and the murk at the horizon. The atlas (below) places them, precession and all; should its chunk not
+come, they are placed by sidereal time alone, a third of a degree out.
 The Moon (L92) is drawn in it too, by day and by night: from the Moon pages' ephemeris
 (`lib/core/moon`, fetched the first time a drawn sky is painted), seen from the observer with its
 parallax (up to a degree), its disc at its true size, its phase the ephemeris's lit share, and its
@@ -1541,6 +1558,114 @@ common, worse near a car, a steel desk or a magnetic phone case, so a sideways d
 sky by hand, divided by the cosine of the elevation so that the sky follows the finger, and the
 *North* line says by how much ("turned +4.0° by hand"). The turn is forgotten on every open,
 because the error changes with the place and with what metal is nearby.
+
+##### The sky atlas
+
+Until L115 the view knew the sky as a backdrop: dots for stars, and the Moon. It is now an atlas a
+reader can ask, drawn over the camera's picture at night and on the drawn sky at any time it is
+dark: the page's 2,865 stars with their names (420 have one of their own, and the rest a letter or a
+number), the 88 constellations with their figures and borders, the Sun, the Moon and seven planets,
+the Milky Way, 184 galaxies, clusters and nebulae (Messier's 110 among them), the radiants of twelve
+meteor showers while each is running, and every bright satellite overhead (below). Four buttons at the
+left edge, five on a phone with a camera, work it, and the radar view has none of them. Over the live
+camera by day nothing is added unless you ask for it: there is no star to match one to.
+
+*Tapping* a thing says what it is, in a card that takes the readout's place: where it is now, when
+it rises, stands highest and sets, how bright and what it takes to see it, and what is particular to
+it (a planet's distance, disc and light time, Saturn's rings and which side of them shows, the
+Moon's phase, a star's distance and class, a constellation's stars and deep-sky objects, a shower's
+rate and peak). For a thing already past its highest that is the time it *was* highest, and a time on
+another day there says so. A planet or a star beside the Sun is said to be too close to it to see. Within 30 px the nearest wins, a bright thing counting as nearer than a faint one;
+where nothing is that near, the constellation the point is in answers, by Roman's table of the
+borders. A finger that moves more than 8 px, or stays longer than 0.6 s, is a drag and chooses nothing.
+
+*Find* looks anything up by name: a star by its name, its letter ("alpha lyrae", "α Lyr") or its
+number, a constellation, a planet, an object by any of its names ("m31", "NGC 224", "Andromeda"), a
+shower, and any spacecraft the page's own picker knows, by name, by number or by SatNOGS's other names
+for it. What people call things works too: "north star", "big dipper", "southern cross", "seven
+sisters", "hubble", and "iss" is the station first. With nothing typed it
+lists what is up now, brightest first, the showers that are running, and the satellites that can be
+seen from the site in the next 24 hours, in its own time. What is chosen is named on the sky, or pointed at with the same words as
+the spacecraft ("turn left 40° · up 12°") when it is off the screen, and *Go to when it rises* moves
+the clock there when it is down. Under a mouse *Centre* turns the view to it.
+
+*Time* moves the page's one clock: ten minutes, an hour or a day at a press, twelve hours either way
+on a slider, and 1×, 60× or 600×. *Go live* undoes it. *Layers* takes any of seven things off the
+sky, and its eighth, *By day too*, draws the stars and the satellites in daylight, over the camera as
+well; at its foot are the sky's sources, with a link to `public/sky-licences.txt`, their terms and
+notices. *Night* turns the whole screen red, the camera's picture and the search with it, which keeps
+the eye's dark adaptation; what is written is then in colours that are full of red, since through the
+glass nothing else is left of them. *Camera* puts the drawn sky in the
+picture's place and back. The layers and the red screen are kept in `gt.arsky`, written when the
+reader changes one, and removed when all are as they came.
+
+*Zoom in*, on the card of the Moon, a planet or a deep-sky object, narrows the lens until it can be
+seen for what it is, up to 3,000 times, on the drawn sky: Jupiter with its belts and four moons,
+Saturn with its rings, Venus as a crescent, the Moon with its own face, turned and lit as it is at
+the instant (the page's map of it, `moon-1024.jpg`, fetched then), and the 38,617 fainter stars of the
+realistic globe, to magnitude 8. On a phone the view is held on the thing while it is zoomed in,
+since a hand cannot hold a twentieth of a degree, and a drag or *Zoom out* gives it back. The wheel
+goes on narrowing past the lens's 45° the same way, and so does a pinch, which on a phone with a camera
+changes the zoom alone: the lens setting belongs to the camera's picture. Over that picture there is no
+zoom, since it has the camera's scale.
+
+*Line up on it* mends the compass. A phone's heading is a few degrees out, and more beside a car or a
+steel rail, and lining the sky up by dragging needs something to line it up with. Over the camera's
+picture, choose the Moon, the Sun, or a planet or a star of magnitude 2.5 or brighter, hold the real one on the cross in the middle of the
+screen, press *Set*, and the sky is turned by the difference: the same turn by hand as *Align*'s,
+said on the North row, and forgotten at the next opening. It is offered between the horizon and 75°
+up (nearer the zenith a sideways turn no longer moves the picture sideways), and says when the tilt is
+out by 2° or more, which it does not change.
+
+**The satellites (L116).** The console follows one spacecraft, and an evening shows many more. The
+first time the sky in the view is dark, or *Find* is opened, the page asks CelesTrak for its *visual*
+group, the 150 or so brightest objects, in one request (`src/lib/net/visual.ts`), and keeps it three
+hours, in `gt.arsats`, after which it is asked for again if the view is still open. It is asked for by
+the page itself, there being no route for it on the cache API; a refusal is not followed by another
+request for ten minutes, and the copy kept before is used meanwhile. Under `?tle=embedded` the catalogue's own are used and nobody is asked. Each one above the
+horizon is drawn where SGP4 has it, a dot with a tail while the Sun is on it and a hollow ring in the
+Earth's shadow, by the console's own engine, shadow cone and magnitude estimate, so nothing here is a
+second opinion about any of them. A set more than a fortnight from the instant shown is not run, but
+the console's own spacecraft is shown where the console has it, with a word on how old its set is.
+Tapping one says how bright, whether it is lit and until when, and when it sets; *Track it* puts it on
+screen in the console, keeping the time, with the set the sky was drawn from where that is newer than
+the console's, so nothing is asked for again, and the address then names it.
+
+The passes *Find* lists are the stretches in which a satellite is at least 10° up, in sunlight, no
+fainter than magnitude 6 by the estimate, and the observer's Sun at least 6° down: from when it comes
+into sight to when it goes, and how it goes (sets, into the shadow, into the dawn). Ten are shown, the
+brightest, in the order of time; a pass that the end of the 24 hours would cut in two is left out. The search is run 5 ms a frame while the list is open, so that the
+sky keeps moving under it. Where the spacecraft on screen in the console goes into the Earth's shadow
+on its pass while the sky is dark, the pass is marked with the time.
+
+**Where things are drawn.** `src/lib/sky/frame.ts` turns a J2000 direction to the observer's east,
+north and up by the IAU 1976 precession, the mean sidereal time and annual aberration. The planets are
+Simon et al.'s mean orbits with their periodic terms (1994, as in ERFA's `plan94`), with light time and
+the observer's parallax, and Mallama and Hilton's magnitudes (2018), as in the Astronomical Almanac;
+Jupiter's moons are Meeus's short method; the Moon is the console's own (L75). A shower's radiant moves
+east by about a degree a day, and is drawn where it is on the day.
+
+| Against | What | Largest difference |
+|---|---|---|
+| Skyfield with JPL's DE421, three sites, six instants from 2012 to 2044 | four stars | 25″ |
+| Skyfield, the same | Jupiter, Saturn, Uranus | 2′ |
+| Skyfield, the same | the other planets | 45″ |
+| Skyfield, the same | the planets' magnitudes | 0.04 |
+| Skyfield's almanac, Bangkok and London | rising and setting of the Moon and the planets | 1 min |
+| SGP4 at every instant | a satellite between two answers 5 s apart | 0.01° |
+
+Left out: nutation (17″), UT1 less UTC (13″ at most), the stars' own motions, and refraction, which
+lifts a star by half a degree at the horizon and a tenth of one 10° up. Nothing else the view draws has
+refraction, and stars lifted past the horizon, the Sun and the spacecraft would be out of step with
+all of them; the rising and setting times do have it, as an almanac's do, so a thing that has just
+risen is drawn a little under the drawn horizon. All of this is far under what a phone's compass gets
+wrong. The satellites' brightness is the console's estimate, which can be wrong by several magnitudes
+(*Lit is not the same as bright*, below), so a listed pass is one worth looking for and not a promise.
+
+The tables (`src/lib/sky/atlas-data.ts`, 104 kB) are baked by `scripts/bake-sky-atlas.py` from files
+kept outside the repository, each held to its sha256; its header says what is whose. With the
+controller (`src/lib/ar/atlas.ts`) and the maths they are one lazy chunk, `atlas`, 65 kB compressed,
+fetched when the view opens and never before. Should it not come, the view is the one it was.
 
 ##### The radar
 
@@ -1863,9 +1988,11 @@ screen is kept awake, since a phone held up to the sky is not being touched. Clo
 *Close*, Escape, the phone's Back or leaving the page, stops the camera and removes every listener
 it added. The view never draws the camera's picture into the sky's canvas or the radar's, reads it
 back or captures it; **Snap** draws it, once, for the one picture the reader asks for, into a
-canvas of its own. The view keeps up to three choices in `localStorage`, each written only when the
+canvas of its own. The view keeps up to four choices in `localStorage`, each written only when the
 reader makes it: the lens (`gt.arlens`, by a pinch, the slider or *Reset lens*), whether the radar
-is shown (`gt.arradar`, by *Radar*) and what its crosshair follows (`gt.araim`, by *Aim*); *Use my
+is shown (`gt.arradar`, by *Radar*), what its crosshair follows (`gt.araim`, by *Aim*) and what the
+atlas draws (`gt.arsky`, by *Layers* and *Night*); beside them it keeps the bright satellites' element
+sets it fetched (`gt.arsats`, used for three hours). *Use my
 location* goes through the console's own path, which saves the observer there as well, and which
 never writes it into the address bar.
 
@@ -4568,6 +4695,19 @@ starless Milky Way (NASA/Goddard Space Flight Center Scientific Visualization St
 ESA/Gaia/DPAC); the fainter stars, the HYG database v4.4 (David Nash, astronexus; from Hipparcos, Yale and Gliese; CC BY-SA 4.0, and so is `stars-faint.bin`, L100); and the CGI Moon Kit's colour map (NASA's Scientific Visualization Studio; LRO LROC
 WAC, NASA/GSFC/Arizona State University). The page names their makers under the surface's choice, short (L99); this is the full list.
 
+**The AR view's sky atlas** (*The sky atlas*) is `src/lib/sky/atlas-data.ts`, written once by
+`scripts/bake-sky-atlas.py` from files kept outside the repository, each at a fixed commit and held to
+its sha256: the stars' letters, numbers, distances and classes from the HYG database v4.1 (David Nash,
+astronexus; CC BY-SA 4.0), their proper names from the IAU's Working Group on Star Names (adopted to
+20 June 2026; CC BY), the borders from N. G. Roman's table (1987, CDS VI/42) as astropy carries it, the
+deep-sky objects' places from OpenNGC (Mattia Verga; CC BY-SA 4.0), with Messier's magnitudes and sizes
+from d3-celestial (Olaf Frohn) and the globular clusters' magnitudes from W. E. Harris's catalogue
+(edition of 2010), the Milky Way's brightness from the page's own map of it (above), and twelve meteor
+showers from the International Meteor Organization's calendar for 2027, their radiants checked
+against the IAU Meteor Data Center's. What was put right by hand is in the script, each with its reason.
+The bright satellites are CelesTrak's *visual* group, fetched when they are wanted and not kept in the
+repository.
+
 **Orbits you design are not in this catalogue.** One made in the planner is built in the page from
 the elements typed and is never added to the 2,158: the catalogue, its count in the regression gate
 and the 3D cloud do not see it, and nothing is requested for it from any host (the suites count the
@@ -5855,6 +5995,10 @@ npm run ar           # the AR view: WMM2025 against NOAA's test values, the sens
 npm run ar-snap      # Snap, the rebuilt page only: the file, its pixels, its caption, the share
                      # sheet, and that the camera's picture is drawn once, for the press; 79
                      # checks, about a minute; the stage `ar-snap` of run.js, in test:fast
+npm run ar-sky       # the AR view's sky atlas, the rebuilt page only: stars and planets where they
+                     # should be, taps, search, time, layers, the red screen, the satellites and
+                     # tonight's passes, a refusal, lining up on a star, eight screen sizes and
+                     # axe; 84 checks, about two minutes; the stage `ar-sky` of run.js, in test:fast
 npm run realism      # the realistic surface, the rebuilt page only: nothing of it fetched by
                      # default, what choosing it fetches and adds, its limb, sea, clouds and night
                      # against their ranges, and leaving it puts the old scene back exactly
@@ -5915,7 +6059,7 @@ GT_TARGET=legacy node verification/suites/verify-site.js
 
 Every suite that was ported takes `GT_TARGET=new` or `GT_TARGET=legacy` (with nothing set it is
 `new`) and runs the same file against either build; `golden` and `ab3d` hold the rebuilt page to what the old one produced (the
-files above), and `perf` measures both. `slice`, `visitor`, `frames`, `axe`, `layout`, `ar-snap` and
+files above), and `perf` measures both. `slice`, `visitor`, `frames`, `axe`, `layout`, `ar-snap`, `ar-sky` and
 `decay-compare` are about the rebuilt page alone, and `doppler` checks its live line (L52) on the rebuilt page only. `npm run extract-data`, which made `data/` from the old page's files, reads
 that checkout too; `data/` is the source of truth now. `git worktree remove legacy` puts it away.
 

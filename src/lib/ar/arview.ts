@@ -55,6 +55,11 @@
  * the same controller with no camera and no sky drawn over it: the radar fills the screen, and the camera is never asked for); the aim, which the
  * radar's crosshair takes from the camera (out of the back) or the phone's head (out of its top edge); and Snap, one picture of what is on the
  * screen (src/lib/ar/snap.ts).
+ *
+ * CHANGED (L115): the sky atlas (atlas.ts, a chunk of its own, asked for when the view opens): named stars, constellations, planets, the
+ * Milky Way, every bright satellite, and what a reader does with them. It is called at the lines so marked, and draws on this file's
+ * canvas with this file's pose. With it come a zoom of the drawn sky past what the lens slider gives, a hold on a direction, and the
+ * camera's picture put away by the reader; each is at rest until the reader asks, and without the chunk the view is what it was.
  */
 import { aimVector, drawRadar, radarSize } from './radar';
 import { composeSnap, deliverSnap, snapName } from './snap';
@@ -172,6 +177,11 @@ let mode = 'ar', radarOpener = null, aimSrc = 'camera', snapping = false;   // C
 let look = false, lookAz = 180, lookEl = 30;
 let airBuf = null, starTab = null, starAsked = false;     // CHANGED (drawn sky): the air's small canvas, and the star table once it is in
 let moonMod = null, moonAsked = false, moonAt = null;     // CHANGED (drawn moon, L92): lib/core/moon once it is in, and its last state
+/* CHANGED (L115): the atlas, once its chunk is in; the zoom of the drawn sky over what the lens gives (1 at rest) and where it is going; a
+   direction the view is held on, whatever the phone does; the move between two poses under way; the camera's picture put away by the
+   reader; and the press that may turn out to be a tap. */
+let atlas = null, atlasAsked = false, zoom = 1, zoomGoal = 1, held = null, swing = null, camShown = true, press = null, F1 = 1;
+const ZOOM = { min: 0.6, hand: 60, max: 3000 };
 const radarCache = { make: (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }, layers: {}, last: null };
 const tickCache = new WeakMap();
 
@@ -217,7 +227,7 @@ function init(o){
     E.sky.addEventListener('pointermove', pMove);
     E.sky.addEventListener('pointerup', pUp);
     E.sky.addEventListener('pointercancel', pUp);
-    root.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.preventDefault(); close(); } });
+    root.addEventListener('keydown', e => { if(e.key === 'Escape'){ e.preventDefault(); if(!(atlas && atlas.escape())) close(); } });     // CHANGED (L115): what the atlas has open is shut first
     E.sky.addEventListener('wheel', onWheel, { passive: false });     // CHANGED (desktop): the wheel fits the lens, as two fingers do
     document.addEventListener('keydown', onLookKey);                   // CHANGED (desktop): the arrow keys turn the view (a press on the sky leaves the focus on <body>, outside root)
     // iOS zooms the page under a two-finger pinch unless told otherwise
@@ -317,6 +327,7 @@ function takeStream(g, stream){
   (p && p.then ? p : Promise.resolve()).then(() => {
     if(g !== gen) return;
     camState = 'live'; say('camera', null); retryShown();
+    if(!held){ zoom = zoomGoal = 1; swing = null; }    // CHANGED (L115): the drawn sky may have been zoomed while it was asked for
   }, () => { if(g === gen){ camState = 'play'; say('camera', MSG.camPlay, 'warn'); } });
 }
 function camFailed(name){
@@ -353,6 +364,7 @@ function retry(){
   if(onMotion){
     say('fatal', null); reason = null;
     addOri(); setState('asking'); say('phase', mode === 'radar' ? MSG.askRadar : MSG.ask, 'info');
+    wantAtlas();                                       // CHANGED (L115): it was put away when the view failed
     settle(g, motion, camera);
   } else if(camera){
     say('camera', null);
@@ -435,6 +447,7 @@ function lookStart(){
   else { lookAz = 180; lookEl = 30; }
 }
 function turnLook(dAz, dEl){
+  if(atlas && !press) atlas.dragged();                 // CHANGED (L115): off what it was kept on
   lookAz = ((lookAz + dAz) % 360 + 360) % 360;
   lookEl = S.clamp(-30, 89, lookEl + dEl);
   handUsed();
@@ -442,14 +455,80 @@ function turnLook(dAz, dEl){
 function onWheel(e){
   if(!look || state === 'closed') return;
   e.preventDefault();
-  setLens(fov*Math.exp(e.deltaY*0.0015));
+  fit(fov*Math.exp(e.deltaY*0.0015), Math.exp(-e.deltaY*0.0015));     // CHANGED (L115): it was setLens alone
+}
+/* CHANGED (L115): the lens and then the zoom. Over the camera's picture there is only the lens, which has to match the camera's; a sky that is
+   all drawn may go on, in past the narrowest lens and out past the widest, and comes back the way it went. `v` is the lens asked for, `k`
+   how many times larger that makes things. */
+function fit(v, k){
+  if(!picture()){
+    if(lensed()){ setZoom(zoom*k); return; }
+    if(zoom > 1 || (v < LENS.min && fov <= LENS.min)){ setZoom(Math.max(1, zoom*k)); return; }
+    if(zoom < 1 || (v > LENS.max && fov >= LENS.max)){ setZoom(Math.min(1, Math.max(ZOOM.min, zoom*k))); return; }
+  }
+  setLens(v);
+}
+function setZoom(z){ zoom = zoomGoal = S.clamp(ZOOM.min, Math.max(ZOOM.hand, zoomGoal), z); swing = null; handUsed(); }
+/* CHANGED (L115): is the camera's picture what the reader sees? */
+const picture = () => mode === 'ar' && camState === 'live' && camShown && !held;
+/* CHANGED (L115): is there a camera whose lens the setting is for? Then only its own picture may change it: the sky drawn in the picture's
+   place, or held close up, is zoomed and nothing is kept, or everything over the picture would be at the wrong scale when it came back. */
+const lensed = () => !look && ['live', 'asking', 'restarting', 'play', 'ended'].includes(camState);
+/* CHANGED (L115): the frame looking along (az, el) with a level horizon: lookCam()'s, for any direction. */
+function levelCam(az, el){
+  const fwd = S.enu(az, el), up = S.enu(az, el + 90);
+  return { fwd, up, right: [fwd[1]*up[2] - fwd[2]*up[1], fwd[2]*up[0] - fwd[0]*up[2], fwd[0]*up[1] - fwd[1]*up[0]] };
+}
+/* CHANGED (L115): from the pose the view has to the one it is going to, and the zoom with it, in 0.6 s of frames; at once for a reader who
+   has asked for less motion. */
+function startSwing(){
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(still || !cam){ zoom = zoomGoal; swing = null; return; }
+  swing = { cam: { fwd: cam.fwd.slice(), up: cam.up.slice() }, z: zoom, t: 0 };
+}
+function swung(to){
+  const k = swing.t*swing.t*(3 - 2*swing.t), mix = (a, b) => a.map((x, i) => x + (b[i] - x)*k);
+  const unit = v => { const n = Math.hypot(v[0], v[1], v[2]); return n > 1e-6 ? v.map(x => x/n) : null; };
+  const fwd = unit(mix(swing.cam.fwd, to.fwd));
+  if(!fwd) return to;
+  const u = mix(swing.cam.up, to.up), c = u[0]*fwd[0] + u[1]*fwd[1] + u[2]*fwd[2], up = unit([u[0] - c*fwd[0], u[1] - c*fwd[1], u[2] - c*fwd[2]]);
+  if(!up) return to;
+  return { fwd, up, right: [fwd[1]*up[2] - fwd[2]*up[1], fwd[2]*up[0] - fwd[0]*up[2], fwd[0]*up[1] - fwd[1]*up[0]] };
+}
+/* CHANGED (L115): the atlas, asked for when the view opens (never by the radar view, which draws no sky), and what it is handed. */
+function wantAtlas(){
+  if(mode !== 'ar') return;
+  if(atlas){ atlas.opened(); return; }
+  if(atlasAsked || !P.sky) return;
+  atlasAsked = true;
+  import('./atlas').then(m => { atlas = m.makeAtlas(atlasHost()); if(state !== 'closed' && mode === 'ar') atlas.opened(); }, () => { atlasAsked = false; });
+}
+function atlasHost(){
+  return {
+    root, P, S, moonTopo, paintMoon, starsShow,
+    get cam(){ return cam; }, get view(){ return view; }, get W(){ return W; }, get H(){ return H; }, get F(){ return F; }, get F1(){ return F1; },
+    get dpr(){ return dpr; }, get safe(){ return safe; }, get pal(){ return pal; }, get state(){ return state; }, get look(){ return look; },
+    get picture(){ return picture(); }, get hasCamera(){ return camState === 'live'; }, get zoom(){ return zoomGoal; }, get held(){ return !!held; },
+    get finding(){ return source === 'ios' && fusion.offset === null && !held; },
+    project: v => PJ(v), inSafe: q => inSafe(q), keepOut: b => { keepOut.push(b); },
+    turn: d => { trim += d; handUsed(); }, zoomTo: z => { zoomGoal = S.clamp(ZOOM.min, ZOOM.max, z); startSwing(); },
+    hold: v => {
+      if(look){ if(v){ lookAz = ((v.az - trim) % 360 + 360) % 360; lookEl = v.el; } return; }
+      if(!v !== !held){ held = v; startSwing(); } else held = v;
+    },
+    swing: startSwing,
+    showCamera: on => { camShown = on; root.toggleAttribute('data-nocam', !on); if(on){ held = null; zoom = zoomGoal = 1; swing = null; } measure(); },
+    unfollow: () => { follow = false; }, readout, repaint: () => { readPal(); radarCache.layers = {}; radarCache.last = null; measure(); },
+    shutAlign: () => { E.align.hidden = true; E.alignbtn.setAttribute('aria-expanded', 'false'); },
+    point: guide
+  };
 }
 function onLookKey(e){
   if(!look || state === 'closed' || e.altKey || e.ctrlKey || e.metaKey) return;
-  if(e.key === 'Escape' && !root.contains(e.target)){ e.preventDefault(); close(); return; }     // root's own listener has the rest
+  if(e.key === 'Escape' && !root.contains(e.target)){ e.preventDefault(); if(!(atlas && atlas.escape())) close(); return; }     // root's own listener has the rest; CHANGED (L115): as there
   const t = e.target, tag = t && t.tagName;
   if(tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;     // the lens slider keeps its own arrows
-  const step = e.shiftKey ? 1 : 5;
+  const step = (e.shiftKey ? 1 : 5)/Math.max(1, zoom);     // CHANGED (L115): zoomed in, a press moves the view as far across the screen, not the sky
   const d = e.key === 'ArrowLeft' ? [-step, 0] : e.key === 'ArrowRight' ? [step, 0] : e.key === 'ArrowUp' ? [0, step] : e.key === 'ArrowDown' ? [0, -step] : null;
   if(!d) return;
   e.preventDefault();
@@ -481,8 +560,19 @@ function declNow(){
   } catch(e){ decl = { ok: false, D: 0, zone: 'ok', expired: false }; }
 }
 
+/* CHANGED (L115): the colours, from the style sheet: they were read inside show() */
+function readPal(){
+  const cs = getComputedStyle(root), tok = (n, d) => cs.getPropertyValue(n).trim() || d;
+  pal = { ink: tok('--ar-ink', '#EAF2F6'), ink2: tok('--ar-ink2', '#AFC3CE'), halo: tok('--ar-halo', '#05090C'),
+          grid: tok('--ar-grid', 'rgba(234,242,246,.30)'), horizon: tok('--ar-horizon', 'rgba(234,242,246,.85)'),
+          mask: tok('--ar-mask', '#F29CBB'), pass: tok('--ar-pass', '#E8BC5A'), craft: tok('--ar-craft', '#55D1E7'),
+          sun: tok('--ar-sun', '#FFE7A8'), warn: tok('--ar-warn', '#D69A5C'),
+          aim: tok('--ar-aim', '#3D8BFF') };     // CHANGED (radar): the phone's crosshair
+}
+
 /* ---- showing and closing ---------------------------------------------------------------------- */
 function show(){
+  zoom = zoomGoal = 1; held = swing = press = null; camShown = true; root.removeAttribute('data-nocam');     // CHANGED (L115)
   root.hidden = false; root.dataset.state = '';
   root.dataset.mode = mode;                            // CHANGED (radar view): the style sheet lays the two views out from this
   root.dataset.look = look ? 'mouse' : '';             // CHANGED (desktop): and the mouse-look sky's from this
@@ -503,12 +593,7 @@ function show(){
   global.addEventListener('popstate', onPop);
   global.addEventListener('pagehide', onHide);
   document.addEventListener('visibilitychange', onVis);
-  const cs = getComputedStyle(root), tok = (n, d) => cs.getPropertyValue(n).trim() || d;
-  pal = { ink: tok('--ar-ink', '#EAF2F6'), ink2: tok('--ar-ink2', '#AFC3CE'), halo: tok('--ar-halo', '#05090C'),
-          grid: tok('--ar-grid', 'rgba(234,242,246,.30)'), horizon: tok('--ar-horizon', 'rgba(234,242,246,.85)'),
-          mask: tok('--ar-mask', '#F29CBB'), pass: tok('--ar-pass', '#E8BC5A'), craft: tok('--ar-craft', '#55D1E7'),
-          sun: tok('--ar-sun', '#FFE7A8'), warn: tok('--ar-warn', '#D69A5C'),
-          aim: tok('--ar-aim', '#3D8BFF') };     // CHANGED (radar): the phone's crosshair
+  readPal();                                           // CHANGED (L115): a function of its own, since the night colours change it
   let stored = null;
   try { stored = parseFloat(localStorage.getItem(LENS.key)); } catch(e){}
   fov = isFinite(stored) ? S.clamp(LENS.min, LENS.max, stored) : LENS.def;
@@ -540,6 +625,7 @@ function show(){
   readout();
   E.close.focus();
   requestWake();
+  wantAtlas();                                         // CHANGED (L115)
 }
 function requestWake(){
   try {
@@ -565,6 +651,7 @@ function close(){
   for(const el of inerted) el.inert = false;
   inerted = [];
   P.onClose && P.onClose();
+  if(atlas) atlas.closed();                            // CHANGED (L115)
   if(pushed && history.state && history.state.ar){ pushed = false; try { history.back(); } catch(e){} }
   pushed = false;
   fusion.reset(); smooth.reset(); headSm.reset(); trim = 0; ptrs.clear(); pinch = null; pinched = false;
@@ -608,6 +695,7 @@ function fail(key, extra){
              : key === 'tilt' ? MSG.tilt : MSG.noReading, 'warn');
   if(ctx){ ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, E.sky.width, E.sky.height); }
   cam = view = null;
+  if(atlas) atlas.closed();                            // CHANGED (L115): nothing is drawn, so nothing is to be asked about
   radarBox = null; radarSeen = null; E.radar.hidden = true;     // CHANGED (radar): nothing to point with
   retryShown();
 }
@@ -685,9 +773,10 @@ function pDown(e){
   if(mode === 'radar') return;                         // CHANGED (radar view): there is no picture to turn or lens to fit
   try { E.sky.setPointerCapture(e.pointerId); } catch(_){}
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  press = ptrs.size === 1 ? { x: e.clientX, y: e.clientY, t: now(), trim, lookAz, lookEl } : null;     // CHANGED (L115): a tap, if it comes up here and soon
   if(ptrs.size === 2){
     const [a, b] = [...ptrs.values()];
-    pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, fov0: fov };
+    pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, fov0: fov, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };     // CHANGED (L115): d, the last spread, for a zoom
     pinched = true;
   }
 }
@@ -697,6 +786,7 @@ function pMove(e){
   if(!p) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y;     // CHANGED (desktop): dy, for the mouse-look sky
   p.x = e.clientX; p.y = e.clientY;
+  if(press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) press = null;     // CHANGED (L115)
   /* CHANGED (desktop): one pointer drags the sky, both ways: the point under it stays under it, near enough (a turn about the vertical moves a
      point at elevation el by cos(el) as much across the screen, as below) */
   if(look && ptrs.size === 1){
@@ -705,10 +795,14 @@ function pMove(e){
   }
   if(ptrs.size >= 2 && pinch){
     const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-    setLens(2*Math.atan(Math.tan(pinch.fov0*S.RAD/2)*pinch.d0/d)*S.DEG);
+    /* CHANGED (L115): it was setLens alone; a drawn sky's lens ends where its zoom begins, so there the change is taken a step at a time */
+    if(picture() || (!lensed() && zoom === 1 && fov > LENS.min && fov < LENS.max)) setLens(2*Math.atan(Math.tan(pinch.fov0*S.RAD/2)*pinch.d0/d)*S.DEG);
+    else { const k = d/pinch.d; fit(2*Math.atan(Math.tan(fov*S.RAD/2)/k)*S.DEG, k); pinch.d0 = d; pinch.fov0 = fov; }
+    pinch.d = d;
     return;
   }
   if(pinched || !dx) return;
+  if(held){ if(!press) atlas.dragged(); return; }      // CHANGED (L115): a drag lets a held view go, back to where the phone points
   // the drawn sky follows the finger; turning about the vertical moves a point at
   // elevation el by cos(el) as much across the screen, hence the division
   const el = view ? view.el : 0;
@@ -716,6 +810,13 @@ function pMove(e){
   handUsed();
 }
 function pUp(e){
+  /* CHANGED (L115): a finger that came up where it went down, and soon, was a tap: what it moved on the way is put back */
+  if(press && atlas && e.type === 'pointerup' && ptrs.size === 1 && now() - press.t < 600){
+    trim = press.trim;
+    if(look){ lookAz = press.lookAz; lookEl = press.lookEl; }
+    atlas.tap(press.x, press.y);
+  }
+  press = null;
   ptrs.delete(e.pointerId);
   if(ptrs.size < 2) pinch = null;
   if(ptrs.size === 0) pinched = false;
@@ -746,6 +847,7 @@ function measure(){
     if(al.width && al.left > read.right - 1) keepOut.push({ x: al.left, y: al.top, w: al.width, h: al.height });
   }
   layoutRadar(read, beside, barsBottom);
+  if(atlas && mode === 'ar') atlas.layout(read, beside, barsBottom);     // CHANGED (L115): its buttons, and what they cover
 }
 /* CHANGED (radar): where the radar sits and whether it is there. Above the readout at the right, whatever height the readout has
    (the Align panel makes it taller); held sideways, the foot of the screen at the right, which is where the Align panel is, so the
@@ -766,8 +868,8 @@ function layoutRadar(read, beside, barsBottom){
     if(H - up - s < barsBottom) up = want;                      // a height held for steadiness must not cost it its room
   }
   radarUp = beside ? 0 : up;
-  const show = !!cam && radarOn && state !== 'failed' && state !== 'closed'
-            && !(beside && !E.align.hidden) && H - up - s >= barsBottom;
+  const show = !!cam && radarOn && !held && state !== 'failed' && state !== 'closed'     // CHANGED (L115): held close up on a thing, the radar would lie over it, and the phone points nowhere
+            && !(beside && !E.align.hidden) && !((beside || H < 640) && atlas && atlas.panel) && H - up - s >= barsBottom;     // CHANGED (L115): the atlas's panels are where Align's is, and a small screen has no room for both
   if(E.radar.hidden === show) E.radar.hidden = !show;
   if(!show){ radarBox = null; return; }
   const css = s + 'px ' + (beside ? 'calc(env(safe-area-inset-bottom) + 12px)' : up + 'px');
@@ -839,7 +941,7 @@ function snap(){
   const held = document.activeElement === E.snap;      // a disabled button drops the focus to <body>, where Escape no longer reaches the view
   snapping = true; E.snap.disabled = true;
   const g = gen, ms = P.now(), o = P.site(), f = P.fmt, tgt = P.target(), st = tgt ? P.at(ms) : null;
-  const live = mode === 'ar' && camState === 'live' && E.video.videoWidth > 0 && E.video.videoHeight > 0;
+  const live = picture() && E.video.videoWidth > 0 && E.video.videoHeight > 0;     // CHANGED (L115): put away, the camera's picture is not in it; it was mode === 'ar' && camState === 'live'
   const a = aimNow(), finding = source === 'ios' && fusion.offset === null;
   const lines = [
     !tgt ? 'No spacecraft' : !st ? tgt.name + ' · no position at this instant'
@@ -909,6 +1011,17 @@ function awayFromRadar(e){
   ok.sort((p, q) => Math.hypot(p.x - e.x, p.y - e.y) - Math.hypot(q.x - e.x, q.y - e.y));
   return ok[0];
 }
+/* CHANGED (L115): the sky's buttons stand at the other side, and on a wide screen a panel beside them. The pointer stops in front of them
+   rather than slide along them, on the line from the middle that it was on, so that it still points the way it did. */
+const beforeRail = e => atlas ? before(atlas.panelBox, before(atlas.box, e)) : e;
+function before(b, e){
+  const m = 8;
+  if(!b || e.x < b.x - m || e.x > b.x + b.w + m || e.y < b.y - m || e.y > b.y + b.h + m) return e;
+  const dx = e.x - cx, dy = e.y - cy;
+  const at = (c, d, lo, hi) => Math.abs(d) < 1e-9 ? -Infinity : Math.min((lo - c)/d, (hi - c)/d);
+  const t = Math.max(at(cx, dx, b.x - m, b.x + b.w + m), at(cy, dy, b.y - m, b.y + b.h + m));      // where that line comes to them
+  return t > 0 && t < 1 ? { x: cx + dx*t, y: cy + dy*t } : e;
+}
 function loop(ts){
   raf = requestAnimationFrame(loop);
   const t = now(), dt = lastTs ? Math.min((t - lastTs)/1000, 0.5) : 0;
@@ -916,7 +1029,9 @@ function loop(ts){
   if(state === 'failed' || state === 'closed') return;
   measure();
   const v = E.video;
-  F = S.focal(W, H, camState === 'live' ? v.videoWidth : 0, camState === 'live' ? v.videoHeight : 0, fov);
+  if(swing){ swing.t = Math.min(1, swing.t + dt/0.6); zoom = Math.exp(Math.log(swing.z) + (Math.log(zoomGoal) - Math.log(swing.z))*swing.t*swing.t*(3 - 2*swing.t)); }     // CHANGED (L115)
+  F1 = S.focal(W, H, camState === 'live' ? v.videoWidth : 0, camState === 'live' ? v.videoHeight : 0, fov);
+  F = picture() ? F1 : F1*zoom;                        // CHANGED (L115): the camera's picture has the camera's scale; a drawn sky may be zoomed
   // what the status line and the readout say changes with the source and the
   // state, so those are said at once rather than at the next quarter-second tick
   let changed = pickSource(t);
@@ -928,8 +1043,9 @@ function loop(ts){
        the camera's axis hardly moves when the phone is laid flat and spun, which is when the head sweeps like a compass needle. Its
        'up' is the camera's axis, which is square to the head. */
     const headT = { fwd: aimVector(target, th, 'head'), up: target.fwd };
-    if(look || th !== theta){ theta = th; smooth.snap(target); headSm.snap(headT); } else { smooth.step(target, dt); headSm.step(headT, dt); }     // CHANGED (desktop): look - a hand on a mouse needs no smoothing
-    cam = { fwd: smooth.fwd, right: smooth.right, up: smooth.up };
+    if(look || th !== theta){ theta = th; smooth.snap(target); headSm.snap(headT); } else { smooth.step(target, dt/Math.sqrt(picture() ? 1 : Math.max(1, zoom))); headSm.step(headT, dt); }     // CHANGED (desktop): look - a hand on a mouse needs no smoothing; CHANGED (L115): a zoomed sky is steadied, since it shows the hand's shake as many times over
+    cam = held && !look ? levelCam(held.az, held.el) : { fwd: smooth.fwd, right: smooth.right, up: smooth.up };     // CHANGED (L115): held
+    if(swing){ cam = swung(cam); if(swing.t >= 1) swing = null; }     // CHANGED (L115)
     view = S.azEl(cam.fwd);
     const finding = source === 'ios' && fusion.offset === null;
     const next = finding ? 'finding' : 'running';
@@ -941,7 +1057,7 @@ function loop(ts){
         foundAgain = false;
         if(!firstRunning){
           firstRunning = true;
-          if(!hinted && mode === 'ar'){ say('hint', look ? MSG.hintMouse : MSG.hint, 'info'); hintTimer = setTimeout(() => say('hint', null), 8000); }     // CHANGED (radar view): no sky to drag there
+          if(!hinted && mode === 'ar'){ say('hint', look ? MSG.hintMouse : MSG.hint, 'info'); hintTimer = setTimeout(() => { say('hint', null); if(atlas && atlas.hint) say('hint', atlas.hint, 'info', 8000); }, 8000); }     // CHANGED (radar view): no sky to drag there; CHANGED (L115): then that it can be tapped
         }
       }
     }
@@ -985,10 +1101,10 @@ function paintBackdrop(){
   if(!sun || !isFinite(sun.el)) return;
   if(!airBuf){ const c = document.createElement('canvas'); airBuf = { cv: c, ctx: c.getContext('2d') }; }
   if(!airBuf.ctx) return;
-  paintAir(ctx, airBuf, { W, H, dpr, cam, F, cx, cy, sun: S.enu(sun.az, sun.el), sunEl: sun.el, unproject: S.unproject });
+  paintAir(ctx, airBuf, { W, H, dpr, cam, F, cx, cy, sun: S.enu(sun.az, sun.el), sunEl: sun.el, unproject: S.unproject, extra: atlas && atlas.milkyOn ? atlas.milky : null });     // CHANGED (L115): extra, the Milky Way
   const show = starsShow(sun.el);
   let stars = 0;
-  if(show > 0.01){
+  if(show > 0.01 && !(atlas && atlas.ready)){           // CHANGED (L115): the atlas draws the stars once it is in, with their names
     if(!starTab && !starAsked && P.stars){ starAsked = true; P.stars().then(s => { starTab = parseStars(s); }, () => { starAsked = false; }); }
     if(starTab){ const o = P.site(); stars = paintStars(ctx, starTab, { dpr, lat: o.lat, lon: o.lon, ms, show, W, H, project: PJ }); }
   }
@@ -996,7 +1112,7 @@ function paintBackdrop(){
      its state is taken again once a sim-second has passed */
   let moon = null;
   if(!moonMod && !moonAsked){ moonAsked = true; import('../core/moon').then(m => { moonMod = m; }, () => { moonAsked = false; }); }
-  if(moonMod){
+  if(moonMod && !(atlas && atlas.moonDrawn)){          // CHANGED (L115): close up, the atlas has the Moon's face to draw
     if(!moonAt || Math.abs(moonAt.ms - ms) >= 1000){ try { moonAt = { ms, st: moonMod.moonState(new Date(ms)) }; } catch(e){ moonAt = null; } }
     const o = P.site(), m = moonAt && moonTopo(moonAt.st.eci, ms, o.lat, o.lon);
     if(m && m.el > -1){
@@ -1022,13 +1138,17 @@ function draw(){
                   sun: false, pass: false, craft: false, pointer: false };
   probeDraw = { drawn, marker: null, aim: null, pointer: null, sun: null, pass: null };
   if(!cam) return;
-  if(camState !== 'live') paintBackdrop();             // CHANGED (drawn sky): no camera's picture - the sky painted behind the lines, not black
-  const finding = source === 'ios' && fusion.offset === null;
+  const finding = source === 'ios' && fusion.offset === null && !held;     // CHANGED (L115): a view held on something needs no compass
+  const sky = atlas && atlas.ready ? atlas : null;     // CHANGED (L115)
+  if(sky) sky.begin();                                 // CHANGED (L115)
+  if(!picture()) paintBackdrop();                      // CHANGED (drawn sky): no camera's picture - the sky painted behind the lines, not black; CHANGED (L115): or it is put away
   const labels = [];
   const label = (text, x, y, o) => labels.push(Object.assign({ text, x, y, pri: 9, color: pal.ink, w: 500 }, o));
   { const mn = probeDraw.backdrop && probeDraw.backdrop.moon;      // CHANGED (drawn moon, L92): the Moon's name beside its disc
     if(mn && inSafe(mn)) label('Moon', mn.x + mn.r + 2, mn.y, { pri: 4, color: pal.ink2 }); }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if(sky && !finding){ sky.under(ctx, label); if(probeDraw.backdrop) probeDraw.backdrop.stars = sky.stars; }     // CHANGED (L115): the atlas, behind the horizon and the pass
+  const grid = !sky || sky.grid, gridA = sky ? sky.gridAlpha : 1;     // CHANGED (L115): the rings and the meridians can be put away, and step back behind the figures
 
   // 1. the ground, below the horizon
   const g = S.groundPolygon(cam, F, cx, cy, W, H);
@@ -1039,7 +1159,7 @@ function draw(){
     drawn.ground = true;
   }
   // 2. elevation rings, labelled where the view is looking
-  for(const el of RINGS){
+  for(const el of grid ? RINGS : []){                  // CHANGED (L115)
     ctx.beginPath();
     let pen = false;
     for(let az = 0; az <= 360; az += 2){
@@ -1048,12 +1168,12 @@ function draw(){
       if(pen) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
       pen = true;
     }
-    ctx.lineWidth = 1; ctx.strokeStyle = pal.grid; ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = pal.grid; ctx.globalAlpha = gridA; ctx.stroke(); ctx.globalAlpha = 1;     // CHANGED (L115): gridA
     const q = PJ(S.enu(view.az, el));
     if(inSafe(q)){ label(el + '°', q.x - 6, q.y, { pri: 7, color: pal.ink2, align: 'right' }); drawn.rings = true; }
   }
   // 3. meridians every 30°, and the zenith
-  if(!finding){
+  if(!finding && grid){                                // CHANGED (L115)
     for(let az = 0; az < 360; az += 30){
       ctx.beginPath(); let pen = false;
       for(let el = 0; el <= 80; el += 2){
@@ -1063,7 +1183,7 @@ function draw(){
         pen = true;
         if(onScreen(p)) drawn.meridians = true;
       }
-      ctx.lineWidth = 1; ctx.strokeStyle = pal.grid; ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = pal.grid; ctx.globalAlpha = gridA; ctx.stroke(); ctx.globalAlpha = 1;     // CHANGED (L115): gridA
     }
   }
   const z = PJ([0, 0, 1]);
@@ -1137,9 +1257,10 @@ function draw(){
     probeDraw.aim = aim ? aim.kind : null;
     if(aim){
       const a = PJ(S.enu(aim.az, aim.el));
-      if(!inSafe(a)) drawn.pointer = drawPointer(a, aim, tgt.name, ms, label);
+      if(!inSafe(a) && !(sky && sky.chosen)) drawn.pointer = drawPointer(a, aim, tgt.name, ms, label);     // CHANGED (L115): one pointer at a time, to what the reader chose
     }
   }
+  if(sky) sky.over(ctx, label);                        // CHANGED (L115)
   reticle();
   placeLabels(labels);
 }
@@ -1223,21 +1344,7 @@ function drawPass(p, ms, label){
   return any;
 }
 function drawPointer(a, aim, name, ms, label){
-  // the screen direction towards it: along the projection when it is in front,
-  // otherwise along its offset in the view's own axes
-  let dx, dy;
-  if(a.front){ dx = a.x - cx; dy = a.y - cy; }
-  else if(Math.hypot(a.xc, a.yc) > 1e-6){ dx = a.xc; dy = -a.yc; }
-  else { dx = S.wrap180(aim.az - view.az) >= 0 ? 1 : -1; dy = 0; }
-  const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
-  const e = awayFromRadar(S.edgePoint(cx, cy, dx, dy, safe));      // CHANGED (radar): it was S.edgePoint(...) alone
-  const col = aim.kind === 'aos' ? pal.pass : pal.craft;
-  ctx.beginPath();
-  ctx.moveTo(e.x, e.y);
-  ctx.lineTo(e.x - dx*14 - dy*8, e.y - dy*14 + dx*8);
-  ctx.lineTo(e.x - dx*14 + dy*8, e.y - dy*14 - dx*8);
-  ctx.closePath();
-  ctx.lineWidth = 3; ctx.strokeStyle = pal.halo; ctx.stroke(); ctx.fillStyle = col; ctx.fill();
+  const { e, dx, dy } = arrow(a, aim, aim.kind === 'aos' ? pal.pass : pal.craft), col = aim.kind === 'aos' ? pal.pass : pal.craft;     // CHANGED (L115): the arrow is a function of its own, below
   const how = S.steer(view, aim, P.fmt.compass);
   const text = aim.kind === 'aos'
     ? name + ' rises here at ' + P.fmt.hm(aim.at) + ', in ' + P.fmt.hhmmss(aim.at - ms)
@@ -1246,6 +1353,40 @@ function drawPointer(a, aim, name, ms, label){
                                           pointer: true, align: 'center' });
   probeDraw.pointer = { x: e.x, y: e.y, text: how, title: text };
   return true;
+}
+/* CHANGED (L115): the arrow at the edge of the sky, drawPointer's own, moved out of it so that the atlas can point at what the reader chose */
+function arrow(a, aim, col){
+  // the screen direction towards it: along the projection when it is in front,
+  // otherwise along its offset in the view's own axes
+  let dx, dy;
+  if(a.front){ dx = a.x - cx; dy = a.y - cy; }
+  else if(Math.hypot(a.xc, a.yc) > 1e-6){ dx = a.xc; dy = -a.yc; }
+  else { dx = S.wrap180(aim.az - view.az) >= 0 ? 1 : -1; dy = 0; }
+  const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+  const e = beforeRail(awayFromRadar(S.edgePoint(cx, cy, dx, dy, safe)));      // CHANGED (radar): it was S.edgePoint(...) alone
+  ctx.beginPath();
+  ctx.moveTo(e.x, e.y);
+  ctx.lineTo(e.x - dx*14 - dy*8, e.y - dy*14 + dx*8);
+  ctx.lineTo(e.x - dx*14 + dy*8, e.y - dy*14 - dx*8);
+  ctx.closePath();
+  ctx.lineWidth = 3; ctx.strokeStyle = pal.halo; ctx.stroke(); ctx.fillStyle = col; ctx.fill();
+  return { e, dx, dy };
+}
+function guide(v, name, lines, col, label){
+  const at = S.azEl(v), { e, dx, dy } = arrow(PJ(v), at, col), how = S.steer(view, at, P.fmt.compass);
+  ctx.font = FONT(600);                                  // off the arrow, however wide: behind it, not on it
+  const w = Math.max(...[name, how || ''].concat(lines).map(s => ctx.measureText(s).width)), back = 22 + Math.abs(dx)*w/2;
+  label(name, e.x - dx*back, e.y - dy*back, { pri: 0, w: 600, color: col, lines: (how ? [how] : []).concat(lines), keep: true, pointer: true, align: 'center' });
+}
+/* CHANGED (L115): the free place nearest to where a label would stand, and off the mark it is the name of */
+function nearest(L, c, w, h, fits, hit){
+  const x0 = S.clamp(safe.left, Math.max(safe.left, safe.right - w), c.x), y0 = S.clamp(safe.top, Math.max(safe.top, safe.bottom - h), c.y), g = L.pointer ? 0 : 14;
+  let best = null, score = 200;                          // further than that it would name nothing
+  for(let y = safe.top; y + h <= safe.bottom; y += 6) for(let x = safe.left; x + w <= safe.right; x += 6){
+    const d = Math.hypot(x - x0, y - y0), r = { x, y, w, h };
+    if(d < score && fits(r) && !(g && r.x < L.x + g && r.x + w > L.x - g && r.y < L.y + g && r.y + h > L.y - g) && !hit(r)){ best = r; score = d; }
+  }
+  return best;
 }
 /* Labels are placed greedily in priority order, each trying the right, the
    left, above and below its anchor, and dropped if it would still overlap one
@@ -1271,7 +1412,17 @@ function placeLabels(list){
         : [{ x: L.x + gap, y: L.y - h/2 }, { x: L.x - gap - w, y: L.y - h/2 },
            { x: L.x - w/2, y: L.y - gap - h }, { x: L.x - w/2, y: L.y + gap }];
     let at = null;
+    /* CHANGED (L115): the atlas's buttons take the room at the left that the spacecraft's name had, so it may stand at a corner of its mark too,
+       which is better than over it */
+    if(L.keep && !L.pointer && atlas && atlas.box) for(const y of [L.y - gap - h, L.y + gap]) cands.push({ x: L.x - w - 2, y }, { x: L.x + 2, y });
     for(const c of cands){ const r = { x: c.x, y: c.y, w, h }; if(fits(r) && !hit(r)){ at = r; break; } }
+    if(!at && L.keep && atlas && atlas.box){              // CHANGED (L115): between the buttons, a panel and the radar: the nearest place that is free
+      at = nearest(L, cands[0], w, h, fits, hit);
+      /* no place as wide as its first line, as on a small phone: broken in two */
+      const k = at ? -1 : Math.max(L.text.lastIndexOf(' at '), L.text.lastIndexOf(', below'));
+      if(k > 0){ list.splice(list.indexOf(L) + 1, 0, Object.assign({}, L, { text: L.text.slice(0, k), lines: [L.text.slice(k).replace(/^[ ,]+/, '')].concat(L.lines || []) })); continue; }
+      if(!at && L.pointer) continue;                     // nor so: the arrow alone, which the readout's Target row has the words of
+    }
     if(!at && L.keep){
       const c = cands[0];
       at = { x: S.clamp(safe.left, Math.max(safe.left, safe.right - w), c.x),
@@ -1318,6 +1469,7 @@ function readout(){
     else vt = (finding ? '— (finding north)' : Math.round(view.az) % 360 + '° ' + f.compass(view.az)) + ' · ' +
               Math.round(Math.abs(view.el)) + '° ' + (view.el >= 0 ? 'up' : 'down');
     if(mode === 'ar') vt += ' · ' + lensTxt;               // CHANGED (radar view): the radar view has no lens
+    if(mode === 'ar' && !picture() && Math.abs(zoom - 1) > 0.01) vt += ' · zoom ×' + (zoom < 10 ? zoom.toFixed(1) : Math.round(zoom).toLocaleString('en-US'));     // CHANGED (L115)
   }
   /* CHANGED (radar view, aim): in the radar view the row says where the phone is aimed; in the AR view, with the head chosen, it adds where the
      head points, since the picture and the sky are still the camera's. */
@@ -1345,6 +1497,7 @@ function readout(){
   const cm = compassMessage();
   slots.compass = cm ? { text: cm.text, kind: cm.kind, until: 0 } : null;
   paintStatus();
+  if(atlas && mode === 'ar' && state !== 'failed') atlas.tick();     // CHANGED (L115)
 }
 function northText(){
   let t;
@@ -1429,7 +1582,8 @@ const ARView = {
       view: view ? { az: view.az, el: view.el } : null, frames, stream: camStream, listening,
       radar: { on: radarOn, box: radarBox ? Object.assign({}, radarBox) : null, draw: radarSeen },     // CHANGED (radar)
       mode, aimSource: aimSrc, aimView: aimNow(), snapping,                                             // CHANGED (radar view, aim, snap)
-      look, lookAz, lookEl                                                                              // CHANGED (desktop)
+      look, lookAz, lookEl,                                                                             // CHANGED (desktop)
+      zoom, held: held ? Object.assign({}, held) : null, picture: picture(), sky: atlas ? atlas.probe : null     // CHANGED (L115)
     }, probeDraw);
   }
 };

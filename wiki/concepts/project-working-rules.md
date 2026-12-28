@@ -4,7 +4,7 @@ title: "Project working rules"
 tags: [meta, verification]
 sources: [claude-md-project-instructions, changes-from-legacy]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-28
 ---
 
 # Project working rules
@@ -17,7 +17,7 @@ SattrackSlop's **working rules** are the operating instructions given to anyone,
 
 ## The rules learned the hard way
 
-1. **Don't load the machine during a full run.** No other browsers while a full run is going: pov, ab3d, planner-ui, the AR suite and ar-snap are timing-sensitive. A failure that passes alone may be called a load flake only after it has actually been run alone (CLAUDE.md#L27). The ledger's figures illustrate the sensitivity: `verify-ar-snap` ran in 53 s alone and 120 s within a run of the whole set (CHANGES-FROM-LEGACY.md#L46), and `verify-ar` once failed a pointer check under load with the drawn text right (CHANGES-FROM-LEGACY.md#L44).
+1. **Don't load the machine during a full run.** No other browsers while a full run is going: pov, ab3d, planner-ui, the AR suite, ar-snap and ar-sky are timing-sensitive. A failure that passes alone may be called a load flake only after it has actually been run alone (CLAUDE.md#L27). The ledger's figures illustrate the sensitivity: `verify-ar-snap` ran in 53 s alone and 120 s within a run of the whole set (CHANGES-FROM-LEGACY.md#L46), and `verify-ar` once failed a pointer check under load with the drawn text right (CHANGES-FROM-LEGACY.md#L44).
 2. **Same-commit bookkeeping.** A new fact the page states goes into `src/lib/text`; a difference from the old page goes into the ledger in the same commit; a suite that asserted the old behaviour is changed in that commit, with the reason (CLAUDE.md#L28). See [[change-ledger]].
 3. **Edit verbatim ports only at `CHANGED` lines,** keeping the old arithmetic order and comments (CLAUDE.md#L29). See [[verbatim-ports]].
 4. **No unrequested outward actions.** Do not push, deploy, merge or install system software without being asked; stage specific paths, never `git add -A` (CLAUDE.md#L30).
@@ -34,7 +34,7 @@ The instructions' layout section also contains rules phrased as facts:
 
 ## Commands referenced by the rules
 
-From CLAUDE.md#L23: `npm run dev` (Vite plus the API), `build`, `preview`; `test:fast` (types, layers, unit, fast browser stages) and `test:all` (every stage, one table); single suites such as `gate`, `visitor`, `custom`, `planner-ui`, `ar`, `ar-snap`, `ab3d`, `golden`, `layout`, `axe`, `perf`, `realism`, `closeup`, `models`, `catcolour`. `GT_TARGET=new|legacy` picks the page a suite drives and `GT_DIST` the build folder. See [[verification-harness]].
+From CLAUDE.md#L23: `npm run dev` (Vite plus the API), `build`, `preview`; `test:fast` (types, layers, unit, fast browser stages) and `test:all` (every stage, one table); single suites such as `gate`, `visitor`, `custom`, `planner-ui`, `ar`, `ar-snap`, `ar-sky`, `ab3d`, `golden`, `layout`, `axe`, `perf`, `realism`, `closeup`, `models`, `catcolour`. `GT_TARGET=new|legacy` picks the page a suite drives and `GT_DIST` the build folder. See [[verification-harness]].
 
 ## Owner approval in practice
 

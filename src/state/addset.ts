@@ -85,3 +85,13 @@ export async function lookUp(satnum: string, still: () => boolean = () => true):
   if (!still()) { added.put(entry); live.take(satnum, null, prov, got.at); return { ok: true, said: '' }; }
   return put(entry, null, prov, got.at, got.src);
 }
+
+/** Put on screen an object by a set the page already has and the store does not (L116: one of CelesTrak's bright satellites, which the AR
+ *  view holds): for a catalogue spacecraft it is taken as its live set, as if the page had fetched it for that one; one the catalogue
+ *  does not have is added for this visit, as a number looked up is. Nothing is asked for twice. */
+export function showHeld(o: { name: string; satnum: string; l1: string; l2: string; omm?: CatalogueEntry['omm'] }, at: number): AddDone {
+  const cat = app.embedded(o.satnum);
+  if (cat) return put(cat, { l1: o.l1, l2: o.l2, src: 'CelesTrak', at, ...(o.omm ? { omm: o.omm } : {}) }, { src: 'CelesTrak', at, updated: true }, at, 'CelesTrak');
+  const entry: CatalogueEntry = { name: o.name, satnum: o.satnum, l1: o.l1, l2: o.l2, ...(o.omm ? { omm: o.omm } : {}), added: true };
+  return put(entry, null, { src: 'CelesTrak', at }, at, 'CelesTrak');
+}

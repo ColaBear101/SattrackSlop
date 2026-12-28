@@ -114,6 +114,7 @@ const LONDON = { lat: 51.5, lon: -0.12, altKm: 0.02, name: 'London', tz: 0, zone
 const SEED_ALL = {
   'obs-site': JSON.stringify(LONDON), 'obs-recent': JSON.stringify([LONDON]), 'gt.prefs': JSON.stringify({ theme: 'dark', tab: 'map' }), 'gt.surface': 'vector',
   'gt.custom': SEED, 'gt.arlens': '60', 'gt.araim': 'head', 'gt.arradar': '0', 'gt.watch': '["25544"]', 'gt.xpdr': '{"24278":400}',
+  'gt.arsky': '{"grid":false}', 'gt.arsats': '{"at":0,"s":[["ISS (ZARYA)","25544","",""]]}',
   'tle:25544': JSON.stringify({ l1: '', l2: '', src: 'celestrak', at: 0 }), 'hist:25544': JSON.stringify({ at: 0, P: [] }), 'someone-else': 'keep me'
 };
 const PAGE_KEY = /^(gt\.|obs-|tle:|hist:)/;
@@ -888,7 +889,7 @@ if (!process.env.GT_TARGET) process.env.GT_TARGET = 'new';
       await w.page.click('#forgetbtn');
       const armed = await labelIs(w.page, ARMED);
       const s1 = await state(w.page);
-      const WANT = 'Press again to forget these and reload the page: your saved site, 1 recent place, your display choices, 1 watched spacecraft, 1 orbit of your own, 1 cached element set and 1 cached decay history. Your own orbits cannot be brought back.';
+      const WANT = 'Press again to forget these and reload the page: your saved site, 1 recent place, your display choices, 1 watched spacecraft, 1 orbit of your own, 2 cached element sets and 1 cached decay history. Your own orbits cannot be brought back.';
       chk('[everything stored] the first press arms it: the label becomes "' + ARMED + '" and it says what the second press will forget, counted from the store, and that orbits of your own do not come back',
         armed && !!s1 && s1.said === WANT, JSON.stringify(s1));
       const st1 = await storeNow(w.page);

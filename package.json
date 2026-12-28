@@ -70,6 +70,7 @@
     "decay-compare": "node verification/suites/verify-decay-compare.js",
     "ar": "node verification/suites/verify-ar.js",
     "ar-snap": "node verification/suites/verify-ar-snap.js",
+    "ar-sky": "node verification/suites/verify-ar-sky.js",
     "layout": "node verification/suites/verify-layout.js",
     "axe": "node verification/suites/axe.js",
     "perf": "node verification/suites/perf.js",

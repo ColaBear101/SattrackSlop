@@ -89,6 +89,12 @@ describe('survey', () => {
     expect(survey(st)!.parts).toEqual([{ kind: 'choices', n: 2 }]);
     expect(forget(st)).toEqual({ removed: ['gt.catcolour', 'gt.surface'], left: [] });
   });
+  it('counts the AR view\'s layers among the display choices, and its bright satellites among the cached element sets (L115, L116)', () => {
+    const st = new FakeStore({ 'gt.arsky': '{"night":true}', 'gt.arsats': '{"at":1,"s":[["A","25544","",""],["B","20580","",""]]}', 'tle:25544': '{}' });
+    expect(survey(st)!.parts).toEqual([{ kind: 'choices', n: 1 }, { kind: 'tle', n: 3 }]);
+    expect(survey(new FakeStore({ 'gt.arsats': 'not json' }))!.parts).toEqual([{ kind: 'tle', n: 1 }]);      // there, if not to be read: never "nothing stored"
+    expect(forget(st)).toEqual({ removed: ['gt.arsky', 'gt.arsats', 'tle:25544'], left: [] });
+  });
   it('does not call an empty list of orbits nothing to lose while a record this version could not read is kept beside it', () => {
     /* restore() moves an unreadable record to .bak; an orbit made and deleted afterwards leaves {v, next:2, items:[]} (an empty list keeps
        the counter). The second press removes the .bak, the only copy of those orbits, so the warning stays. */

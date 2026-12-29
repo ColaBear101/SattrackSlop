@@ -152,11 +152,10 @@
 </div>
 
 <style>
-  .viewport {
-    position: relative; overflow: hidden; border-radius: var(--r-3); background: var(--void); color: #EAF2F6;
-    height: clamp(340px, calc(100dvh - var(--bar-h) - var(--transport-h) - 132px), 880px);
-  }
-  @media (max-width: 1099px) { .viewport { height: clamp(360px, 78vw, 620px); } }
+  /* its height: in one column, these; in the wide layout, and beside the planner's drawer, the stage's, which gives it all there is down to the
+     transport (Stage.svelte, L113). The first is under no width's condition: a zoomed window can be 1099.2 px wide, between the two layouts,
+     and everything in the box is placed absolutely, so with no height it would not be seen at all */
+  .viewport { position: relative; overflow: hidden; border-radius: var(--r-3); background: var(--void); color: #EAF2F6; height: clamp(360px, 78vw, 620px); }
   /* a phone: tall, but not taller than leaves the strip along the globe's foot above the answer sheet's peek on the first screen (the header and
      the tabs above it are about 230 px, the peek 56-73 px) */
   @media (max-width: 719px) { .viewport { height: clamp(280px, min(130vw, calc(100dvh - 316px)), 600px); } }

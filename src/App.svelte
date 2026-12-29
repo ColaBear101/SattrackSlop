@@ -55,7 +55,7 @@
       grid-template-columns: minmax(0, 1fr) var(--rail-w); grid-template-rows: minmax(0, 1fr) auto;
       grid-template-areas: 'stage rail' 'transport transport';
     }
-    .stage-zone { grid-area: stage; min-height: 0; overflow: auto; }
+    .stage-zone { grid-area: stage; min-height: 0; overflow: auto; container: stage / size; }   /* a cell of a set size: the stage fills it (Stage.svelte, L113) */
     .rail-zone { grid-area: rail; min-height: 0; overflow: hidden; }
     .transport-zone { grid-area: transport; }
     /* the answer panel folded away (L78): the stage takes the width; the planner's drawer, below, still takes the rail's cell when open */
@@ -81,11 +81,10 @@
       grid-template-columns: minmax(0, 1fr) clamp(372px, 31vw, 456px); grid-template-rows: minmax(0, 1fr) auto;
       grid-template-areas: 'stage planner' 'transport transport';
     }
-    .app:global([data-planning]) .stage-zone { grid-area: stage; min-height: 0; overflow: auto; }
+    /* below 1100 px the globe is sized for a one-column page; here it is in a cell, and fills it as the wide layout's does (L113) */
+    .app:global([data-planning]) .stage-zone { grid-area: stage; min-height: 0; overflow: auto; container: stage / size; }
     .app:global([data-planning]) .planner-zone { grid-area: planner; overflow: hidden; }
     .app:global([data-planning]) .transport-zone { grid-area: transport; }
-    /* below 1100 px the globe is sized for a one-column page; here it is in a cell, so it takes the wide layout's height */
-    .app:global([data-planning]) .stage-zone :global(.viewport) { height: clamp(340px, calc(100dvh - var(--bar-h) - var(--transport-h) - 132px), 880px); }
     /* The stage keeps its gutters, so the narrowest drawer (901 px) leaves the globe 497 px, and the clock on its left meets the camera row on its
        right ("UTC" ran into "CAMERA"). The fifth camera (Close-up, L72) made the row 66 px longer, and the observer's button is as long as the
        observer's name (up to 24 letters). So, in the drawer: up to 1100 px the captions go, as they do on a phone (the buttons say what they
@@ -104,7 +103,7 @@
     /* the sixth camera (Onboard, L89) made the row 64 px longer again, more than it cleared the clock by up to 1024 px (a scrollbar
        counted): there the controls go under the clock, clear of it with the two lines it adds in POV (the lens and the ground's resolution) */
     @media (max-width: 1024px) { .app:global([data-planning]) .stage-zone :global(.controls) { top: calc(var(--space-3) + 104px); } }
-    /* ...where the key, which grows up from the globe's foot, met them in a window up to 800 px tall (the globe is 340 to 524 px there)
+    /* ...where the key, which grows up from the globe's foot, met them in a window up to 800 px tall (the globe is 341 to 592 px there)
        with Orbital elements or a colouring on: there it keeps only the rows of the layer that asked for it, the elements' five or else
        the catalogue's colours, as a short screen's key does (Globe.svelte) */
     @media (max-width: 1024px) and (max-height: 800px) {

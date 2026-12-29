@@ -4,7 +4,7 @@ title: "Globe scene"
 tags: [globe, earth-console]
 sources: [readme-globe-and-views]
 created: 2026-11-24
-updated: 2026-12-18
+updated: 2026-12-28
 ---
 
 # Globe scene
@@ -63,7 +63,7 @@ Zooming in fetches the sharper rung once the view has held still for 400 ms, alo
 - On a wide screen an arrow at the stage's top right folds the answer panel away so the globe takes the width; nothing is stored (README.md#L883-L885).
 - **The globe opens plain** (ledger row L80): Earth, spacecraft and orbit only — no trail, catalogue dots, footprint or observer pin. Each is one press away in Layers, which also holds the trail length (Off, 30 m, 1 orbit, 6 h, 24 h); nothing is stored, so each visit opens plain (README.md#L887-L889).
 - **Layers → Observer pin & circle** (ledger row L79) hides the pink pin and the dashed 5° access circle round the chosen place (README.md#L891-L893).
-- **The flat map follows the same switches** (ledger row L86): trail, pin and circle, footprint and the catalogue's dots in their colouring, held in the globe's own state, with a Layers panel and a Full screen of its own under the map (README.md#L895-L903). See [[ground-track]].
+- **The flat map follows the same switches** (ledger row L86): trail, pin and circle, footprint and the catalogue's dots in their colouring, held in the globe's own state, with a Layers panel and a Full screen of its own under the map, or at its right in a wide stage (row L113) (README.md#L895-L903). See [[ground-track]].
 
 The Layers control itself — a button on the globe opening a scrolling popover — is described under [[page-navigation-and-accessibility]].
 

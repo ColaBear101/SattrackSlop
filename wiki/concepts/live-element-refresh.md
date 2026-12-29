@@ -68,7 +68,7 @@ The embedded catalogue remains the offline fallback and the source of the first 
 
 ## Checks
 
-`npm run refresh` exercises the refresh against mocked sources; `run.js` also runs it as `refresh-api` with a mock cache API (README.md#L5962-L5963). Phase 3b adds a newer set served as an OMM, adopted with its lines written from it and the lines not asked for; every other phase refuses the OMM request uncounted (CHANGES-FROM-LEGACY.md#L152). Phases 6–8 of `verify-refresh.js` cover the three special answers (README.md#L5846). The suites' offline profile answers anything under `/api/` with 503 so the client falls back to mocked paths (README.md#L6063-L6067). See [[verification-harness]].
+`npm run refresh` exercises the refresh against mocked sources; `run.js` also runs it as `refresh-api` with a mock cache API (README.md#L5962-L5963). Phase 3b adds a newer set served as an OMM, adopted with its lines written from it and the lines not asked for; every other phase refuses the OMM request uncounted (CHANGES-FROM-LEGACY.md#L152). Phases 6–8 of `verify-refresh.js` cover the three special answers (README.md#L5846). The suites' offline profile answers anything under `/api/` with 503 so the client falls back to mocked paths (README.md#L6066-L6070). See [[verification-harness]].
 
 ## Related
 

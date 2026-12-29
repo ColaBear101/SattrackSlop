@@ -60,7 +60,7 @@ An independent second implementation cross-checks element parsing, SGP4's un-Koz
 
 ## Notes on the source
 
-- The `<details>` summary calls the technical README "about 3,600 lines" (README.md#L162), but it runs from README.md#L162 to README.md#L6117, about 5,800 lines; the label looks stale.
+- The `<details>` summary calls the technical README "about 3,600 lines" (README.md#L162), but it runs from README.md#L162 to README.md#L6120, about 5,800 lines; the label looks stale.
 - README.md#L751 says the visibility total is stable "to 10 milliarcseconds" across scan steps. A total of time is not measured in arcseconds; the unit looks like a slip (milliseconds is the likely intent, though the README does not say so).
 - README.md#L727-L728 calls the 5° analysis "radio visibility, not naked-eye", while the page also gives a per-pass naked-eye verdict (README.md#L29, #L679-L681). The two are consistent — the total is geometric; the verdict is a separate test — but a reader of the first alone could miss the verdict.
 

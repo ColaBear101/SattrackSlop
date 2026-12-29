@@ -16,8 +16,8 @@ Keep summaries to one line. When this file passes ~300 lines or the wiki passes 
 - [[readme-ar-and-architecture]] — README L1384–2194: AR sky view, declination, radar, snap; central-body seam; the gate.
 - [[readme-decay-and-planner]] — README L2195–3063: decay history, model, backtest, refusals, comparison, planner, Professor, checks.
 - [[readme-mission-planner]] — README L3064–4265: the mission planner, its build, panels, maths, trips, probes, link, checks.
-- [[readme-moon-data-and-radio]] — README L4266–6117: Moon pages (the Earth–Moon page as a record), provenance, exports, embedding a view, observer, optics, Doppler, refresh, decayed objects, running it.
-- [[changes-from-legacy]] — The ledger: three tables, row ids vs file lines, themed map of rows 1–11, A–X, L1–L113, L115–L117.
+- [[readme-moon-data-and-radio]] — README L4266–6120: Moon pages (the Earth–Moon page as a record), provenance, exports, embedding a view, observer, optics, Doppler, refresh, decayed objects, running it.
+- [[changes-from-legacy]] — The ledger: three tables, row ids vs file lines, themed map of rows 1–11, A–X, L1–L117.
 - [[claude-md-project-instructions]] — CLAUDE.md: the one rule, layout, commands, working rules, each linked to concept pages.
 - [[llm-wiki-idea-file]] — The LLM Wiki pattern this wiki follows, and how it is adapted here.
 

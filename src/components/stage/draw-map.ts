@@ -1,5 +1,6 @@
 import type { Analysis, Sample, Site } from '../../lib/types';
 import type { WorldData } from '../../state/app.svelte';
+import type { Border } from '../../lib/data/borders';
 import type { MapAlsoSat } from './map-layers.svelte';
 import { hms } from '../../lib/text/fmt';
 
@@ -7,7 +8,7 @@ import { hms } from '../../lib/text/fmt';
    expensive, unchanging parts are painted once and kept. In the map's chunk since L86 (the Map tab is not the first screen), where the
    observer, the track and the catalogue follow the Layers panel's switches, which the old map did not have.
  *
- *   ocean + land           painted once per size, theme and world           (cached)
+ *   ocean + land + borders painted once per size, theme, world and borders  (cached; the borders since L114)
  *   day/night              moves with the clock                              (every frame)
  *   graticule, observer's footprint, spacecraft's footprint                  (every frame, a few hundred points)
  *   the 24 h track and its in-view arcs, 8,641 points                        (cached per analysis)
@@ -46,6 +47,8 @@ export interface MapInput {
   siteOn: boolean; trail: 'all' | readonly Sample[] | null; dots: MapDots | null;
   /** the spacecraft shown with the one on screen (L104), each in its own colour, on the same trail */
   also: readonly MapAlsoSat[];
+  /** the borders between countries (L114), or null while their switch is off */
+  borders: readonly Border[] | null;
 }
 
 const RAD = Math.PI / 180, DEG = 180 / Math.PI;
@@ -55,7 +58,7 @@ type Pt = { lat: number; lon: number };
 export class MapPainter {
   private ctx: Ctx;
   private w = 0; private h = 0; private dpr = 1;
-  private base: HTMLCanvasElement | null = null; private baseKey = '';
+  private base: HTMLCanvasElement | null = null; private baseKey = ''; private baseBorders: readonly Border[] | null = null;
   private trackLayer: HTMLCanvasElement | null = null; private trackKey: unknown = null; private trackColors = '';
   /** where each dot was last drawn, in CSS pixels (NaN: not drawn), for the pointer */
   private dx = new Float32Array(0); private dy = new Float32Array(0);
@@ -89,7 +92,7 @@ export class MapPainter {
     return { c, g };
   }
 
-  private paintBase(world: WorldData | null, col: MapColors) {
+  private paintBase(world: WorldData | null, borders: readonly Border[] | null, col: MapColors) {
     const { c, g } = this.layer();
     g.fillStyle = col.ocean; g.fillRect(0, 0, this.w, this.h);
     if (world) {
@@ -107,7 +110,25 @@ export class MapPainter {
       g.fillStyle = col.land; g.fill();
       g.strokeStyle = col.landline; g.lineWidth = 0.6; g.stroke();
     }
+    if (borders) this.borders(g, borders, col);
     return c;
+  }
+
+  /* the borders (L114), on the land and under the night: the page's ink, thinned, so they are darker than the coast by day and lighter by
+     night; one path for the settled and one, dashed, for the disputed */
+  private borders(g: Ctx, lines: readonly Border[], col: MapColors) {
+    g.save();
+    g.strokeStyle = col.ink; g.globalAlpha = .5; g.lineWidth = .7; g.lineJoin = 'round';
+    for (const dashed of [false, true]) {
+      g.setLineDash(dashed ? [2.5, 2] : []);
+      g.beginPath();
+      for (const b of lines) if (b.dashed === dashed) for (let i = 0; i < b.at.length; i += 2) {
+        const x = this.px(b.at[i]!), y = this.py(b.at[i + 1]!);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+    }
+    g.restore();
   }
 
   /* a polyline that breaks at the antimeridian */
@@ -201,7 +222,9 @@ export class MapPainter {
     g.clearRect(0, 0, this.w, this.h);
 
     const baseKey = [this.w, this.h, this.dpr, col.ocean, col.land, col.landline, world ? 'w' : '-'].join('|');
-    if (!this.base || this.baseKey !== baseKey) { this.base = this.paintBase(world, col); this.baseKey = baseKey; }
+    if (!this.base || this.baseKey !== baseKey || this.baseBorders !== inp.borders) {
+      this.base = this.paintBase(world, inp.borders, col); this.baseKey = baseKey; this.baseBorders = inp.borders;
+    }
     g.drawImage(this.base, 0, 0, this.w, this.h);
 
     if (cur) this.terminator(cur.t, inp.subsolar, col);

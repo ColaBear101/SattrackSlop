@@ -547,6 +547,10 @@ export function makeLook(h: LookHandles): Look {
   });
   const clouds = new Mesh(cloudGeo, cloudMat);
   clouds.name = 'realism-clouds';
+  /* before the country borders (L114, scene/borders3d.ts), which lie on them, and the catalogue's dots, which are above them; after the sky,
+     which is added to what is there and would wash out the clouds along the limb */
+  clouds.renderOrder = -.5;
+  h.atmo.renderOrder = -.6;
   h.earthGroup.add(clouds);
 
   const skyGeo = new SphereGeometry(1.12, 96, 64);
@@ -691,6 +695,7 @@ export function makeLook(h: LookHandles): Look {
     remove() {
       gone = true;
       if (h.earth.material === earthMat) h.earth.material = h.photoMat;
+      h.atmo.renderOrder = 0;
       h.atmo.geometry = atmoGeo0;
       h.atmo.material = atmoMat0;
       h.earthGroup.remove(clouds);

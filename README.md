@@ -18,7 +18,7 @@ It started as a coursework assignment: read a Two-Line Element set, report the o
 
 - **Search 2,158 spacecraft** by name (its words in any order), NORAD number, or another name it goes by (AO-7, SO-50, RS-44), and see the answer straight away: how many minutes it is above 5° from your place in the next 24 hours, when the next pass starts, and the passes one by one, the selected one with its sky plot. Star the ones you follow, and they head the list when you open the search.
 - **Read the passes by your own day.** They come under each date at your place, with that day's sunrise, sunset and hours of darkness; the passes already flown turn grey, and while the selected pass is flown, its sky plot shows where the spacecraft is on it. *Filter* can keep only the passes that peak high enough, that the naked eye can see, or that rise in the hours you choose.
-- **Watch it move.** A 3D globe and a flat map, a clock you can run up to 3,600× or scrub, trails, the footprint on the ground, and a camera that can ride on the satellite or look from your site. *Layers → Catalogue* colours the catalogue's dots by orbit, by type or by purpose. *Full screen*, beside Layers, puts the globe over the whole screen, and on a wide screen the arrow at the stage's top right folds the answer panel away so the globe takes the width. *Show other spacecraft with it…*, at the foot of the search, draws up to eight others with it on the globe and the map, each in a colour of its own; press one's name on the globe to analyse it instead.
+- **Watch it move.** A 3D globe and a flat map, a clock you can run up to 3,600× or scrub, trails, the footprint on the ground, and a camera that can ride on the satellite or look from your site. *Layers → Catalogue* colours the catalogue's dots by orbit, by type or by purpose, and *Layers → Country borders* draws the borders between countries. *Full screen*, beside Layers, puts the globe over the whole screen, and on a wide screen the arrow at the stage's top right folds the answer panel away so the globe takes the width. *Show other spacecraft with it…*, at the foot of the search, draws up to eight others with it on the globe and the map, each in a colour of its own; press one's name on the globe to analyse it instead.
 - **See the real Earth, and the spacecraft itself.** The globe opens on *Realistic: clouds & atmosphere*, which draws it the way a camera in orbit would see it: NASA's Blue Marble, down to half a kilometre when you come close, NASA's clouds and their shadows, a blue scattering sky, red sunsets along the terminator, the Sun's glint off the sea, mountains in relief and the Black Marble's city lights at night, and behind it the Milky Way, the stars in their colours, the Sun's glare and the Moon in its phase. The *Close-up* camera puts you a few metres from the spacecraft, lit by the real Sun (it goes red, then dark, as the spacecraft enters the Earth's shadow), with a 3D model of KNACKSAT-2 or the ISS, flying as it does or as you set it (where it points, and how fast it spins); for any other spacecraft you can give it a model of your own (.glb), which stays in your browser.
 - **Set your own place.** Bangkok is the default; search for a town, use your location, type coordinates, or type a Maidenhead grid square such as OK03gs, which the page reads itself and sends nowhere. The form names your site's own square too. Times are shown in UTC and in the observer's local time (exact for a town or your device's location; for typed coordinates or a grid square, the nearest hour of solar time unless you enter an offset).
 - **Take it with you.** Download the passes as a spreadsheet (CSV) or add them to your calendar, every pass at once or the selected one alone (on a phone, offered to the share sheet); the address carries the spacecraft, the window length, the place and the tab, so a link opens what you were looking at.
@@ -49,7 +49,7 @@ Links open the console already set up:
 | [`/?tle=embedded`](https://sattrackslop.vercel.app/?tle=embedded) | the *assignment snapshot*: the element sets that ship with the page, each window opening at its set's epoch, and no element-set requests at all (the planner is switched off) |
 
 The globe's view travels in the link too, as the page writes it while you change it (L96): `layers=` the Layers panel's switches that
-are on (`earth`, `catalogue`, `pin`, `footprint`, `frame`, `elements`, `constellations`; `layers=` alone is every one off), `trail=`
+are on (`earth`, `catalogue`, `pin`, `footprint`, `frame`, `elements`, `constellations`, `borders` (L114); `layers=` alone is every one off), `trail=`
 `30m`, `orbit`, `6h` or `24h`, `cam=` `free`, `site`, `close`, `onboard` or `pov`, `surface=` a surface's key and `colour=` `orbit`,
 `type` or `purpose`. What the page opens with is left out, so a plain page keeps a plain address, and a linked surface or colouring is
 taken for that visit without being saved over your own. `also=`, one word a NORAD number (`also=48274&also=20580`), names the spacecraft drawn with the one on screen (L104).
@@ -129,7 +129,7 @@ The camera, motion sensors and your location are used only when you tap the butt
 | `src/` | the console: `lib/` the maths and the sentences, `state/` the stores, `components/` the screens, `scene/` the 3D globe |
 | `mission.html`, `src/mission/`, `src/lib/mission/` | the mission planner: a page of its own with a build of its own (`vite.mission.config.ts`), and its maths; its Moon in `src/assets/mission/`, baked by `npm run moon:map` |
 | `server/`, `shared/` | the optional cache API |
-| `data/` | the catalogue, what CelesTrak says each of its objects is, the coastlines, the radio tables, the magnetic model |
+| `data/` | the catalogue, what CelesTrak says each of its objects is, the coastlines, the country borders, the radio tables, the magnetic model |
 | `public/` | the lunar track console, as it always was, and the Earth–Moon page's address, a stub to the planner now |
 | `verification/`, `tests/` | the checks |
 | [`CHANGES-FROM-LEGACY.md`](CHANGES-FROM-LEGACY.md) | every difference from the original page, with its reason |
@@ -143,7 +143,7 @@ The code is under the [MIT licence](LICENSE). The data the page carries from oth
 |---|---|---|
 | `data/transmitters.json`, `data/aliases.json`, and the 1,437 element sets in `data/catalogue.txt` that came from SatNOGS DB | [SatNOGS DB](https://db.satnogs.org/), Libre Space Foundation | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): credit SatNOGS DB, link the licence, say what was changed, and share what is made from them under the same licence. The MIT licence does not cover them. |
 | the other 721 element sets in `data/catalogue.txt` | [CelesTrak](https://celestrak.org) | orbital data published by CelesTrak |
-| `data/world.json` (coastlines) | [Natural Earth](https://www.naturalearthdata.com), 1:110m | public domain |
+| `data/world.json` (coastlines), `data/borders-110m.json` and `data/borders-10m.json` (country borders) | [Natural Earth](https://www.naturalearthdata.com), 1:110m, and 1:10m for the second borders file | public domain |
 | `data/WMM.COF` (World Magnetic Model 2025) | [NOAA NCEI](https://www.ncei.noaa.gov/products/world-magnetic-model) | public domain |
 | the globe's Blue Marble and city-lights pictures | [NASA](https://visibleearth.nasa.gov) | public domain |
 | `src/assets/sky/stars-faint.bin` (the realistic sky's fainter stars) | the [HYG database](https://codeberg.org/astronexus/hyg) v4.4, David Nash, astronexus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), which the file carries too |
@@ -267,7 +267,7 @@ src/                the Earth console's source: Svelte 5 + TypeScript
     data/               the downlink table's lookups (the table is data/transmitters.json), the
                         loader of the other names (data/aliases.json), and the uplink and
                         transponder table's (data/transponders.json, which the transponder
-                        calculator's store fetches)
+                        calculator's store fetches); the country borders' (data/borders-*.json)
     shims/              the entries scripts/build-shims.mjs bundles for the Node suites
     planner/            the planner, the Professor and the decay model, moved from the old page's
                         files with their arithmetic untouched
@@ -351,7 +351,7 @@ serve.ts            runs the API on a port (3001 unless PORT says otherwise)
 data/               catalogue.txt (+ .meta.json): the 2,158 element sets; world.json: the
                     coastlines; transmitters.json: downlink frequencies; transponders.json:
                     uplinks, passbands and tones; aliases.json: the spacecraft's other names
-                    (all three from SatNOGS DB); WMM.COF: NOAA's magnetic model
+                    (all three from SatNOGS DB); WMM.COF: NOAA's magnetic model; borders-*.json: the country borders
 
 scripts/            extract-data (the data files, from what the old page carried inline),
                     build-shims (esbuild bundles of the library for the Node suites),
@@ -890,11 +890,11 @@ trail's length (Off, 30 m, 1 orbit, 6 h, 24 h); nothing is stored, so each visit
 
 *Layers → Observer pin & circle* (L79) switches off the pink pin standing on your chosen place and the
 dashed 5° access circle round it, when they are in the way of what you are looking at; on, they are as
-they always were.
+they always were. *Layers → Country borders* (L114), off as the page opens, draws the land borders between countries on the globe, over whichever surface it wears and under the track and the dots: a pale line with a dark edge, so it reads over snow, cloud and night, dashed where Natural Earth calls the border disputed or not settled, and the note under the switch says so. They are Natural Earth's of May 2022 (see *Data provenance*), whose stated policy is to draw who controls the ground, not what any one government claims; what has moved since, or what it does not draw, is not on the page either. On *Coastlines* they are its 1:110m lines, which end on the coast drawn there; on the photographs its 1:10m ones, which follow the rivers. The code (`borders-chunk`, `borders3d`) and the file for the surface (12.5 or 101 kB gzipped) are fetched the first time the switch is on, and nothing of them before.
 
 The flat map follows the same switches (L86): the trail (Off draws no track, 30 m, 1 orbit and 6 h
 draw that much behind the spacecraft and 8 minutes ahead, fading toward the tail, with the passes in
-orange; 24 h draws the whole window, as the map always did), the pin and its circle, the footprint, and
+orange; 24 h draws the whole window, as the map always did), the pin and its circle, the footprint, the country borders (named in the key, L114), and
 the catalogue as dots in the colouring chosen, the one under your pointer or finger named beside it.
 Its own *Layers* under the map (or at its right, L113) holds those switches, so you can set them without going to the globe,
 and *Full screen* beside it shows the map, its controls and its key over the whole screen, with the
@@ -4670,7 +4670,7 @@ table made for another catalogue is not read, and the note under the choice says
 matched to SATCAT by its number only where its designator names the same launch.
 `node verification/tools/fetch-satcat.js` re-bakes it, one request per file with a pause between
 (`--save <folder>` keeps the answers, `--from <folder>` bakes from kept answers with no request);
-since it describes the catalogue it was made with, it is re-baked whenever the catalogue is.
+since it describes the catalogue it was made with, it is re-baked whenever the catalogue is. **The country borders** (L114) are `data/borders-110m.json` and `data/borders-10m.json`, which `verification/tools/fetch-borders.js` makes from Natural Earth 5.1.2's `admin_0_boundary_lines_land` at the two scales, each source file held to its SHA-256: the lines it calls international boundaries, and apart from them, to be dashed, the ones it calls disputed, indefinite, indeterminate, unrecognized, a line of control or a claim boundary. Its two files do not agree on which those are (Halaib between Egypt and Sudan, Belize, and Syria and Lebanon are disputed in the 1:10m file alone), so the 1:110m lines take their standing from the 1:10m ones they lie along, for each stretch of 50 km or more, and a border does not change it with the globe's surface. That leaves 304 settled lines and 33 dashed at 1:110m, 443 and 66 at 1:10m. The limits of a lease or a buffer zone inside a country are left out, and so are three disputed lines at sea. The 1:10m lines are thinned to within 300 m of the original, and both are kept to a thousandth of a degree. `--save` and `--from` work as for the others.
 
 **The magnetic model** the AR view corrects a compass with is WMM2025, from NOAA's National
 Centers for Environmental Information and the British Geological Survey: epoch 2025.0, degree and
@@ -6013,6 +6013,9 @@ npm run models       # a reader's own model, the rebuilt page only: every refusa
                      # taking the database
 npm run catcolour    # the catalogue's colours, the rebuilt page only: the default's colours value
                      # for value, each colouring, its key and hover, a reload and Forget
+npm run borders      # the country borders, the rebuilt page only: nothing fetched until they are
+                     # on, then each border in view drawn where it is, and no other pixel changed,
+                     # on three surfaces and the map; the link, off again, a file that fails
 npm run embed        # the embed page in a frame on another origin's page, from the builder's
                      # own code (it needs the embed's build: npm run build:site)
 npm run layout       # the rebuilt console at twelve sizes, light and dark: nothing scrolls

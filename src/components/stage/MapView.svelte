@@ -12,7 +12,7 @@
   import { tzAt, tzLabelAt } from '../../lib/places';
   import { isCustom } from '../../lib/planner/custom';
   import { CATCOL_CHOICES, CATCOL_GROUP } from '../../lib/text/catcolour';
-  import { FULL, FULL_EXIT, SITE_LAYER } from '../../lib/text/view';
+  import { BORDERS_LAYER, FULL, FULL_EXIT, SITE_LAYER } from '../../lib/text/view';
   import { MAP_CATALOGUE, MAP_FOOTPRINT, MAP_FULL_TITLE, MAP_LAYERS, MAP_TRAIL, MAP_TRAILS, mapAlsoSay, mapCatSay } from '../../lib/text/map';
   import Segmented from '../ui/Segmented.svelte';
   import Popover from '../ui/Popover.svelte';
@@ -20,13 +20,13 @@
   import Icon from '../ui/Icon.svelte';
   import { globe, type TrailKey } from './globe-state.svelte';
   import { MapPainter, readColors, type MapColors, type MapDots } from './draw-map';
-  import { ONE_COLOUR, mapalso, mapcat } from './map-layers.svelte';
+  import { ONE_COLOUR, mapalso, mapborders, mapcat } from './map-layers.svelte';
 
   /* The flat ground-track map (the Map tab), a chunk of its own since L86, fetched the first time the tab is shown: the track, the passes
      above the mask in orange, the day/night line, the observer and where the spacecraft is now, painted on a canvas, so the picture is
      described in words beside it (the pass table and the readouts carry the same facts). Under it, its own Layers panel and full screen
-     (CHANGES-FROM-LEGACY.md, L86): the globe's switches that a flat map can draw - the trail, the catalogue's dots and their colours, the
-     observer's pin and circle, the footprint - held in the globe's own state, so the two views show the same layers and a switch set in
+     (CHANGES-FROM-LEGACY.md, L86): the globe's switches that a flat map can draw - the trail, the country borders (L114), the
+     catalogue's dots and their colours, the observer's pin and circle, the footprint - held in the globe's own state, so the two views show the same layers and a switch set in
      one is set in the other. */
   let canvas: HTMLCanvasElement;
   let wrap: HTMLDivElement | undefined;
@@ -97,9 +97,13 @@
   });
   const tint = $derived(globe.catColour !== 'one' ? mapcat.tint : null);
 
+  /* the borders between countries (L114), fetched the first time they are on while the map is showing */
+  $effect(() => { if (globe.layers.borders && prefs.tab === 'map') mapborders.want(); });
+
   $effect(() => {
     resized; frame; const col = colors, a = app.analysis, h = hover, t = tint, sk = skip;
     const site = globe.layers.site, fp = globe.layers.footprint, tr = globe.trail, on = dotsOn, more = mapalso.items;
+    const borders = globe.layers.borders ? mapborders.lines : null;
     const ms = untrack(() => clock.tick.ms);
     /* the map is drawn while it is showing: a tab not chosen is hidden, and has no size to draw into */
     if (!painter || !col || !a || prefs.tab !== 'map') return;
@@ -113,7 +117,7 @@
     painter.draw({
       analysis: a, site: app.site, mask: MASK, world: app.world, cur: app.sampleAt(ms),
       subsolar: sun.subsolar(new Date(ms)), footprint: fp, colors: col,
-      siteOn: site, trail: trailOf(a, tr, ms), dots, also: more.length ? mapalso.at(more, a, tr, ms) : []
+      siteOn: site, trail: trailOf(a, tr, ms), dots, also: more.length ? mapalso.at(more, a, tr, ms) : [], borders
     });
   });
 
@@ -187,6 +191,9 @@
                     onchangecapture={e => globe.setLayer('site', e.currentTarget.checked)}> {SITE_LAYER}</label>
       <label><input type="checkbox" id="mapfov" checked={globe.layers.footprint}
                     onchangecapture={e => globe.setLayer('footprint', e.currentTarget.checked)}> {MAP_FOOTPRINT}</label>
+      <label><input type="checkbox" id="mapborders" checked={globe.layers.borders}
+                    onchangecapture={e => globe.setLayer('borders', e.currentTarget.checked)}> {BORDERS_LAYER}</label>
+      {#if globe.layers.borders && mapborders.note}<p class="layernote sub" id="mapbordernote">{mapborders.note}</p>{/if}
     </div>
   </Popover>
 </div>

@@ -6,7 +6,7 @@ raw: "README.md#L774-L1383"
 snapshot: "34a23be (2026-12-07)"
 ingested: 2026-11-24
 created: 2026-11-24
-updated: 2026-12-20
+updated: 2026-12-28
 tags: [globe, earth-console]
 entities: [knacksat-2, celestrak, legacy-earth-console]
 concepts: [globe-scene, catalogue-colouring, spacecraft-shown-together, realistic-globe, close-up-camera, spacecraft-attitude, reader-uploaded-models, page-navigation-and-accessibility]
@@ -26,7 +26,7 @@ The globe reuses the flat map's colours for the same meanings (cyan spacecraft, 
 
 ## More room for the globe (L875–L903)
 
-Full screen (ledger rows L78, L85), a fold-away answer panel on wide screens, a globe that opens "plain" with every extra layer one press away in Layers (ledger row L80), and a switch for the observer pin and its 5° access circle (ledger row L79) (README.md#L877-L893). The flat map follows the same switches, with a Layers panel and a full screen of its own (ledger row L86) (README.md#L895-L903). Detail: [[globe-scene]], [[ground-track]].
+Full screen (ledger rows L78, L85), a fold-away answer panel on wide screens, a globe that opens "plain" with every extra layer one press away in Layers (ledger row L80), a switch for the observer pin and its 5° access circle (ledger row L79), and the land borders between countries, from Natural Earth, off as the page opens (ledger row L114) (README.md#L877-L893). The flat map follows the same switches, with a Layers panel and a full screen of its own (ledger row L86) (README.md#L895-L903). Detail: [[globe-scene]], [[ground-track]], [[data-provenance]].
 
 ## Colouring the catalogue (L905–L937)
 

@@ -21,7 +21,7 @@
 
   /* the globe's state in the link's words (state/url.ts, L96) */
   const LAYER_KEY: Record<EmbedLayer, string> =
-    { earth: 'earth', catalogue: 'catalogue', pin: 'site', footprint: 'footprint', frame: 'frame', elements: 'elements', constellations: 'constellations' };
+    { earth: 'earth', catalogue: 'catalogue', pin: 'site', footprint: 'footprint', frame: 'frame', elements: 'elements', constellations: 'constellations', borders: 'borders' };
   const TRAIL_WORD: Record<string, EmbedChoice['trail']> = { off: 'off', '1800000': '30m', orbit: 'orbit', '21600000': '6h', all: '24h' };
   const GLOBE_ONLY: EmbedLayer[] = ['earth', 'frame', 'elements', 'constellations'];
 

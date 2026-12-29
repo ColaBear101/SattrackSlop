@@ -44,7 +44,7 @@ export const EMBED_MODEL = 'Model:';
 export const EMBED_LAYERS_HEAD = 'Drawn';
 export const EMBED_LAYER_WORDS: Record<string, string> = {
   earth: 'Earth', catalogue: 'Other satellites', pin: 'Observer\'s pin and range', footprint: 'Access footprint',
-  frame: 'ECI frame', elements: 'Orbital elements', constellations: 'Constellations'
+  frame: 'ECI frame', elements: 'Orbital elements', constellations: 'Constellations', borders: 'Country borders'
 };
 export const EMBED_GLOBE_ONLY = 'globe only';
 export const EMBED_TRAIL = 'Trail';

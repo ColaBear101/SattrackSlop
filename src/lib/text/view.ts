@@ -14,6 +14,9 @@ export const TIME_HIDE = 'Hide the timeline';
 export const TIME_SHOW = 'Show the timeline';
 /** The Layers switch for the observer's pin on the globe and its 5-degree access circle (L79). */
 export const SITE_LAYER = 'Observer pin & circle';
+/** The Layers switch for the borders between countries, on the globe and the map (L114). */
+export const BORDERS_LAYER = 'Country borders';
+export const BORDERS_FAILED = 'The borders could not be loaded. Reload the page to try again.';
 /** The globe's key, shorter (L94): each row a few words, the observer's name and the mask in the two rows that need them. The
  *  catalogue's row is the one "By type" and "By purpose" replace with the classes (L76). */
 export const KEY_ORBIT = 'Orbit';

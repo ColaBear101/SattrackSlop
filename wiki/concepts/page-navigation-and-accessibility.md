@@ -19,6 +19,8 @@ The console fills the first screen (README.md#L1219). On the old page at 1440×9
 
 From 1100 px wide the header is one row, 76 px high; the console takes the rest of the screen, with the stage on the left, the answer rail in a 360 px column beside it, and the transport docked under both (README.md#L1219-L1221).
 
+**The stage is filled** (ledger row L113, CHANGES-FROM-LEGACY.md#L168). The globe ends at the stage's 16 px of padding above the transport, and beside the planner's drawer too; until then it stopped 84 px short, and at 880 px at most. In a stage much taller than wide it stops at 1.4 times the stage's width, where the Earth is still whole. The flat map, which is 2:1, is the largest that fits what its key, controls and readouts leave; where the stage is about twice as wide as tall, as with the answer rail folded away, those stand beside it (README.md#L1221). `App.svelte` makes the stage's cell a CSS container named `stage`, and `Stage.svelte`'s rules for it apply only there, so one column is untouched.
+
 **Finding the report.** The stage's row of tabs carries a **Report ↓** link at its right, and the report opens with a sticky line of section links — Elements, Ground track, Passes, Decay, Method, Terms — with both Moon pages at its right end and again in the footer (README.md#L1231-L1234; see [[earth-moon-page]], [[lunar-track-console]]). Two skip links come before everything else, "Skip to the page" and "Skip to the written analysis", and a link into the report lands 56 px below the top of the screen to clear the sticky line (README.md#L1234-L1236).
 
 ## The Layers popover

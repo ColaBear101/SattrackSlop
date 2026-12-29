@@ -95,7 +95,7 @@ Figures as each row states them (units as written; the ledger mixes "KB" and "kB
 | L104 (CHANGES-FROM-LEGACY.md#L159) | 91,877 → 91,989 bytes | the picker's *Show other spacecraft with it…* and its loader, everything else in `also-chunk` ([[spacecraft-shown-together]]); first screen 356.81 kB of JavaScript and 2,734.3 kB in all, within their ceilings |
 | L105 (CHANGES-FROM-LEGACY.md#L160) | 91,989 → 91,991 bytes | nothing of the embed's zoom, which is in the embed's build and the builder's chunk: the builder chunk's new hashed name, which the entry imports; first screen 356.80 kB of JavaScript and 2,734.3 kB in all, within their ceilings |
 | L62–L65 on the main line (CHANGES-FROM-LEGACY.md#L120) | 91,991 → 91,546 bytes | the AR view's provider moved into the AR chunk; first screen 336.21 kB of JavaScript, its measurement lowered to 335.98 kB because the downlink table is no longer a chunk, and 2,734.0 kB in all |
-| L114 (CHANGES-FROM-LEGACY.md#L168) | 91,621 → 91,934 bytes | the *Country borders* switch, its note, its word in the link and the address of the one chunk; everything else in `borders-chunk` and `borders3d`; 66 bytes left |
+| L114 (CHANGES-FROM-LEGACY.md#L169) | 91,622 → 91,943 bytes | the *Country borders* switch, its note, its word in the link and the address of the one chunk; everything else in `borders-chunk` and `borders3d`; 57 bytes left |
 
 Small discontinuities between consecutive rows (e.g. 88,776 then 88,778; 89,356 then 89,352) are as written in the ledger.
 

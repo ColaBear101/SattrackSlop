@@ -5,7 +5,7 @@
 export const REAL_LABEL = 'Realistic: clouds & atmosphere';
 
 /* CHANGED (L99): the note and the credit cut short, since they sit under the list in a narrow panel; every map's own source, with its
-   date and who made it, is in the README's "The realistic globe" (the imagery's credits). */
+   date and who made it, is in docs/globe-and-page.md, "The realistic globe" (the imagery's credits). */
 export const REAL_NOTE = 'Clouds, air and city lights on NASA’s Blue Marble, with the Milky Way, the stars, the Moon and the Sun. The clouds are a still picture, thinned over Thailand, not today’s weather.';
 
 /* CHANGED (L100): and the HYG database, whose fainter stars a narrow lens draws (CC BY-SA 4.0, which asks for the credit) */

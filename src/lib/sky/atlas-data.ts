@@ -1,4 +1,4 @@
-/* The sky atlas's tables (CHANGES-FROM-LEGACY.md, L115), written by scripts/bake-sky-atlas.py: do not edit by hand. lib/sky/names.ts reads
+/* The sky atlas's tables (CHANGES-FROM-LEGACY.md, L115), written by scripts/bake/bake-sky-atlas.py: do not edit by hand. lib/sky/names.ts reads
  * them. This file as a whole is CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) and not MIT like the code round it, since two of
  * its sources are share-alike.
  *

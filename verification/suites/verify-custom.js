@@ -436,7 +436,7 @@ const paintedPixels = async page => {
     const before = errs.length;
     /* STARLINK-2342 (47883), not ODIN (26702): the window here opens now, and ODIN's set, which SGP4 refused from August, is propagated again for
        part of a 72 h window opened on 2026-12-07 and of a 24 h one from 2026-12-08 (SGP4 far past a decay). STARLINK-2342's is refused with
-       error 1 from 2026-08-11 and, measured at 30 s steps, for at least five years from 2026-12-07 (README, "When the object is no longer there"). */
+       error 1 from 2026-08-11 and, measured at 30 s steps, for at least five years from 2026-12-07 (docs/staying-current.md, "When the object is no longer there"). */
     await pick(page, '47883', () => !document.getElementById('loadnote').hidden);
     s = await state(page);
     chk('a refused catalogue pick leaves the custom orbit on screen and the picker naming it (M11)',

@@ -6,7 +6,7 @@
 # Simple cylindrical, longitude 0 (the near side's middle, Sinus Medii) in the middle, east to the right, north up. The Moon is half a
 # degree across, so even a narrow POV lens shows it a few tens of pixels wide: 2048 is the top rung, and 1024 the phone's.
 #
-#   blender --background --factory-startup --python scripts/bake-moon.py -- <lroc_color_poles_4k.tif> src/assets/sky
+#   blender --background --factory-startup --python scripts/bake/bake-moon.py -- <lroc_color_poles_4k.tif> src/assets/sky
 #
 # Credit: NASA's Scientific Visualization Studio; LRO LROC WAC (NASA/GSFC/Arizona State University). NASA imagery is not under copyright.
 import os
@@ -16,7 +16,7 @@ import bpy
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if len(argv) != 2:
-    sys.exit('usage: blender --background --factory-startup --python scripts/bake-moon.py -- <lroc_color_poles_4k.tif> <output folder>')
+    sys.exit('usage: blender --background --factory-startup --python scripts/bake/bake-moon.py -- <lroc_color_poles_4k.tif> <output folder>')
 src, out = argv
 os.makedirs(out, exist_ok=True)
 

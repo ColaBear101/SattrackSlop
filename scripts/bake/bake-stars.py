@@ -6,7 +6,7 @@
 #   https://codeberg.org/astronexus/hyg/media/branch/main/data/hyg/CURRENT/hyg_v44.csv.gz   (13,636,362 bytes,
 #   sha256 00b349893b9a53106dd488d8371e8d2fa586043e500bb3cdb8bff3931682197d)
 #
-#   python -I scripts/bake-stars.py <hyg_v44.csv.gz> src/scene/sky-data.ts src/assets/sky/stars-faint.bin
+#   python -I scripts/bake/bake-stars.py <hyg_v44.csv.gz> src/scene/sky-data.ts src/assets/sky/stars-faint.bin
 #
 # A star the page's own catalogue already has (within 0.03 degree and half a magnitude, the two releases differing a little at the
 # V 5.5 edge) is left out, so none is drawn twice. The file is little-endian, six bytes a star, brightest first:
@@ -27,7 +27,7 @@ LIMIT = 8.0
 FLOOR = 5.5
 
 if len(sys.argv) != 4:
-    sys.exit('usage: python -I scripts/bake-stars.py <hyg_v44.csv.gz> <src/scene/sky-data.ts> <output .bin>')
+    sys.exit('usage: python -I scripts/bake/bake-stars.py <hyg_v44.csv.gz> <src/scene/sky-data.ts> <output .bin>')
 src, skydata, out = sys.argv[1:]
 
 # the page's own stars: right ascension and declination in hundredths of a degree, V in tenths, B-V in hundredths

@@ -12,7 +12,7 @@
 # light linear up to a scale: each is the map times MILKY_K, sRGB-encoded, so that the brightest 0.1 % of it reaches white and the 8 bits
 # go to the band and not to the clusters' clipped cores. The scale is printed (10.012); src/scene/realsky.ts divides it out.
 #
-#   blender --background --factory-startup --python scripts/bake-milkyway.py -- <milkyway_2020_8k.exr> src/assets/sky
+#   blender --background --factory-startup --python scripts/bake/bake-milkyway.py -- <milkyway_2020_8k.exr> src/assets/sky
 #
 # Credit: NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC. NASA imagery is not under copyright.
 import math
@@ -24,7 +24,7 @@ import numpy as np
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if len(argv) != 2:
-    sys.exit('usage: blender --background --factory-startup --python scripts/bake-milkyway.py -- <milkyway_2020_8k.exr> <output folder>')
+    sys.exit('usage: blender --background --factory-startup --python scripts/bake/bake-milkyway.py -- <milkyway_2020_8k.exr> <output folder>')
 src, out = argv
 os.makedirs(out, exist_ok=True)
 

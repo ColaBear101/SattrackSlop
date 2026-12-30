@@ -1,7 +1,7 @@
 /*
  * The decay forecast: what it refuses, and what it says when it has nothing.
  *
- * The forecast itself is validated against real re-entries (README, "How well
+ * The forecast itself is validated against real re-entries (docs/orbital-decay.md, "How well
  * it works"; tools/backtest-decay.js); that needs CelesTrak's archive, at anything from seconds to over
  * a minute a request, so it is not in the suite, and tests/lib/lifetime-trend.test.ts holds it to
  * made-up histories whose true date is known. What is here is the part that can be pinned offline, on

@@ -31,7 +31,7 @@
 #           [--plaque scripts/models/knacksat2-plate.png]
 # The plate's image is the marked plate seen square on, the forward end up, from rail to rail across and from the cells on one side
 # of it to the cells on the other along (81.4 x 120 mm: 814 x 1200 pixels at ten a millimetre). scripts/models/plate-from-photo.py
-# makes it from a photograph; knacksat2-plate.png beside this script is the one the page's model wears, and README.md ("The
+# makes it from a photograph; knacksat2-plate.png beside this script is the one the page's model wears, and docs/globe-and-page.md ("The
 # close-up", the paragraph after its table of models) gives the command that made it. Without it the plate is bare but for the name.
 import math
 import os

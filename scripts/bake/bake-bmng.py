@@ -10,7 +10,7 @@
 #
 # Run headless with Blender (already the owner's tool); nothing is installed, nothing saved but the JPEGs:
 #
-#   blender --background --factory-startup --python scripts/bake-bmng.py -- <world.200408.3x21600x10800.jpg> src/assets/globe
+#   blender --background --factory-startup --python scripts/bake/bake-bmng.py -- <world.200408.3x21600x10800.jpg> src/assets/globe
 #
 # Credit: NASA Earth Observatory, Blue Marble Next Generation, Reto Stoeckli. NASA imagery is not under copyright.
 import os
@@ -20,7 +20,7 @@ import bpy
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if len(argv) != 2:
-    sys.exit('usage: blender --background --factory-startup --python scripts/bake-bmng.py -- <source image> <output folder>')
+    sys.exit('usage: blender --background --factory-startup --python scripts/bake/bake-bmng.py -- <source image> <output folder>')
 src, out = argv
 
 scene = bpy.context.scene

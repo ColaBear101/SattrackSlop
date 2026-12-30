@@ -6,7 +6,7 @@ import { vecOf } from '../../src/lib/sky/frame';
 import { constellationAt, showerAt, showerPeak, showers } from '../../src/lib/sky/names';
 import { STAR_DATA } from '../../src/scene/sky-data';
 
-/* The sky atlas's tables (L115), which scripts/bake-sky-atlas.py writes, held to facts that do not come from the bake: the places of
+/* The sky atlas's tables (L115), which scripts/bake/bake-sky-atlas.py writes, held to facts that do not come from the bake: the places of
    famous stars and objects (J2000), the counts of the catalogues, and the calendar. A name on the wrong row would be shown over the
    wrong star, and nothing else in the page would notice. */
 const RAD = Math.PI / 180;

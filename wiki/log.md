@@ -258,3 +258,9 @@ Operations:
 - Sources: changes-from-legacy (row L114, CHANGES-FROM-LEGACY.md#L169), readme-globe-and-views ("More room for the globe", README.md#L893, #L897), readme-moon-data-and-radio ("Data provenance", README.md#L4673), claude-md-project-instructions (CLAUDE.md#L3, #L14, #L16).
 - Updated: globe-scene, ground-track, data-provenance, lazy-chunks-and-entry-budget, verification-harness, readme-globe-and-views, changes-from-legacy, change-ledger, claude-md-project-instructions, index.
 - README citations past the three lines added to its list of suites (README.md#L6016) and ledger citations past row L114 re-based. log.md was not re-based.
+
+## [2026-12-30] update | the README split into a front page and docs/
+- Sources: sattrackslop-readme and the six readme-* pages (README.md, docs/), claude-md-project-instructions (CLAUDE.md#L3, #L23, #L35).
+- README.md kept its front page, with an answer to the assignment and an index; the "full technical README" under it moved, text unchanged, to fifteen pages in docs/. The Python scripts that baked the pictures moved from scripts/ to scripts/bake/.
+- Every README citation was re-based by a line-by-line map from the old file to the new ones, which was checked against the text. Citations that were already on the wrong line were moved with the rest and not traced. log.md was not re-based: its earlier entries cite the old README.
+- Updated: SCHEMA, index, sattrackslop-readme; citations only on the rest.

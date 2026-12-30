@@ -38,7 +38,7 @@
  *     old and the dead. They are "other or unknown": the colours say what CelesTrak's lists say, no more.
  *
  * Shape: { built, source, n, sum, type: "PPRP...", purpose: "cneo..." } (one letter per catalogue entry, in its order).
- * The data is CelesTrak's (Dr T.S. Kelso), as the README's provenance section says.
+ * The data is CelesTrak's (Dr T.S. Kelso), as docs/data-provenance.md says.
  *
  *   node verification/tools/fetch-satcat.js                    fetch, write data/satcat.json
  *   node verification/tools/fetch-satcat.js --save <folder>    ...and keep each answer in <folder> (satcat.csv, <list>.csv)

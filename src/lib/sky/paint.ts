@@ -46,7 +46,7 @@ export function star(ctx: Ctx, q: Pt, mag: number, bv: number, alpha: number, ga
   }
 }
 
-/** The fainter stars' file (scripts/bake-stars.py, L100): J2000 unit vectors, magnitude and B-V, five numbers a star, brightest first. */
+/** The fainter stars' file (scripts/bake/bake-stars.py, L100): J2000 unit vectors, magnitude and B-V, five numbers a star, brightest first. */
 export function readFaint(buf: ArrayBuffer): Float32Array {
   const dv = new DataView(buf), n = Math.floor(buf.byteLength / 6), out = new Float32Array(n * 5);
   for (let i = 0; i < n; i++) {

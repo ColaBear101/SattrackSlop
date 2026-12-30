@@ -1,21 +1,31 @@
+# Installed, built or written by the tools
 node_modules/
-.vercel/
-.DS_Store
-
-.vercel
-verification/.regress-current.json
-verification/.regress-snap.js
-
-# Build output and tool scratch
 dist/
-/legacy/
-verification/.build/
-verification/last-run.json
-verification/perf-last.json
+dist-*/
+*.tsbuildinfo
+coverage/
 test-results/
 playwright-report/
-coverage/
-*.tsbuildinfo
+.vercel/
+.DS_Store
+__pycache__/
+
+# Secrets
+.env*
+
+# The old page, when it is checked out for a comparison (git worktree add legacy legacy-earth-console)
+/legacy/
+
+# What the checks write
+.logs/
+verification/.build/
+verification/.logs/
+verification/.ab3d-out/
+verification/.regress-current.json
+verification/.regress-snap.js
+verification/screens/
+verification/last-run.json
+verification/perf-last.json
 
 # Out of git because the token this repository is pushed with has no "workflow"
 # scope, so GitHub refuses any push that touches .github/workflows outright.
@@ -24,11 +34,3 @@ coverage/
 # with a token that has the scope, or create it in GitHub under Actions -> New
 # workflow, which needs no token at all.
 .github/workflows/
-
-.vercel
-.env*
-verification/.logs/
-verification/screens/
-.logs/
-verification/.ab3d-out/
-dist-*/

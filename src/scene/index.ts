@@ -5,7 +5,7 @@ import { makeOrbitViz } from './orbitviz';
 import day2048 from '../assets/globe/bluemarble-2048.jpg?url';
 import day4096 from '../assets/globe/bluemarble-4096.jpg?url';
 import day8192 from '../assets/globe/bluemarble-8192.jpg?url';
-/* The realistic surface's own day map (L74): NASA's Blue Marble Next Generation, August 2004 (scripts/bake-bmng.py), the month whose
+/* The realistic surface's own day map (L74): NASA's Blue Marble Next Generation, August 2004 (scripts/bake/bake-bmng.py), the month whose
    500 m tiles it streams close up, so the detail and the map agree in colour. The old surfaces keep the 2002 Blue Marble above. */
 import bmng2048 from '../assets/globe/bmng-2048.jpg?url';
 import bmng4096 from '../assets/globe/bmng-4096.jpg?url';

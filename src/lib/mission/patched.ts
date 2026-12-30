@@ -267,7 +267,7 @@ export function buildTrajectory<Id extends string = BodyId>(start: Start<Id>, no
       /* from the mean equator of date out into ICRF: turned by the precession at the epoch its axes were held at, not at this instant,
          as the arcs in it were flown in those axes as fixed ones. Turned at this instant, the departure would be turned by the
          precession since the epoch, about 50″ a year: after half a year in orbit, a 3 km/s departure some 0.3 m/s off, 1,500 to
-         34,000 km by the end of a Hohmann transfer to Mars (README, "The frame edge"). */
+         34,000 km by the end of a Hohmann transfer to Mars (docs/mission-planner.md, "The frame edge"). */
       const up = B.frame !== sky.bodies[B.parent!].frame ? modToJ2000(s1, te) : s1;
       s = { r: add(up.r, m.r), v: add(up.v, m.v) }; body = B.parent!; t = t1; continue;
     }

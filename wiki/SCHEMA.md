@@ -13,13 +13,13 @@ This file is **co-evolved with the user**. When the LLM notices a recurring patt
 
 ## What this wiki is for
 
-A compiled knowledge base about **SattrackSlop** — the Earth satellite ground-track console (Svelte 5 + TypeScript + Vite) and its two Moon pages. It answers "how does X work, why is it that way, and how is it checked" without re-reading the 55,000-word `README.md` or the 39,000-word `CHANGES-FROM-LEGACY.md` each session.
+A compiled knowledge base about **SattrackSlop** — the Earth satellite ground-track console (Svelte 5 + TypeScript + Vite) and its two Moon pages. It answers "how does X work, why is it that way, and how is it checked" without re-reading the 88,000 words of `README.md` and `docs/` or the 39,000-word `CHANGES-FROM-LEGACY.md` each session.
 
 ## Project files as raw sources
 
 The project's own documents are the raw layer, read in place rather than copied into `raw/` (copies would go stale and duplicate ~0.5 MB):
 
-- `README.md` — the long technical account (split into section source pages, parent [[sattrackslop-readme]]).
+- `README.md` — the front page, and `docs/*.md` — the long technical account, a page to a subject (until 2026-12-30 both were one `README.md`; source pages under the parent [[sattrackslop-readme]]). Where a wiki page says "the README" it means the two together; its citation names the file.
 - `CHANGES-FROM-LEGACY.md` — the ledger of intentional differences from the old page.
 - `CLAUDE.md` — the agent instructions and working rules.
 - Source code under `src/`, `server/`, `verification/` — cite only when a page needs it.
@@ -133,7 +133,7 @@ Generation is reproducible from markdown via `scripts/wiki_graph_extract.py`. Th
 ## Workflow customizations
 
 - **No physics from memory.** Pages state what the project's sources say. Background facts not in a source (e.g. general orbital mechanics) must be marked "(background, not from a project source)" or left out. The first wiki draft (2026-11-22, retired) was replaced partly because it asserted an incorrect explanation of Kozai mean motion.
-- **Re-ingest on change.** When `README.md`, `CHANGES-FROM-LEGACY.md` or `CLAUDE.md` gains a section or ledger row, update the matching source page and touched concept pages, bump `updated`, and log it as `ingest`.
+- **Re-ingest on change.** When `README.md`, a page of `docs/`, `CHANGES-FROM-LEGACY.md` or `CLAUDE.md` gains a section or ledger row, update the matching source page and touched concept pages, bump `updated`, and log it as `ingest`.
 - **Numbers are quoted, not recomputed.** Figures (pass durations, element values, budgets, row numbers like L71) are copied from the source with a line citation, since the project's one rule is that computed numbers must not move.
 - **Never edit project files from a wiki operation** except the `## Project wiki` stanza in `CLAUDE.md`.
 

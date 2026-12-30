@@ -1,4 +1,4 @@
-# NASA's full-resolution cloud composite as one map, for scripts/bake-clouds-full.py and scripts/bake-cloud-tiles.py (CHANGES-FROM-LEGACY.md,
+# NASA's full-resolution cloud composite as one map, for scripts/bake/bake-clouds-full.py and scripts/bake/bake-cloud-tiles.py (CHANGES-FROM-LEGACY.md,
 # L87, L109): the two halves of 21600 x 21600 (0.93 km a pixel) checked, their gaps mended, set side by side at 40960 x 20480 (0.98 km a
 # pixel, the tiles' finest level), and the combined map blended in towards the poles.
 #   cloud.W.2001210.21600x21600.png   longitudes -180 to 0

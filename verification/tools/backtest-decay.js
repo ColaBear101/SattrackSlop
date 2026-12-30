@@ -1,5 +1,5 @@
 /*
- * The decay forecast against objects that have come down: the README's "How well it works", and the figures the Decay section's note
+ * The decay forecast against objects that have come down: docs/orbital-decay.md's "How well it works", and the figures the Decay section's note
  * quotes (src/lib/text/life-words.ts, lifeAccuracy). CHANGES-FROM-LEGACY.md, L111.
  *
  * Each object's history is cut at a fixed lead before its decay date, the forecast is run on what is left, and the date is compared with

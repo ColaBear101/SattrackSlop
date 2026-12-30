@@ -10,7 +10,7 @@
 # Run headless with Blender (it reads TIFF and big PNGs, and is already the owner's tool); nothing is installed, nothing saved
 # but the JPEGs:
 #
-#   blender --background --factory-startup --python scripts/bake-clouds.py -- <cloud_combined_8192.tif> src/assets/globe
+#   blender --background --factory-startup --python scripts/bake/bake-clouds.py -- <cloud_combined_8192.tif> src/assets/globe
 #
 # Credit: NASA Goddard Space Flight Center; clouds by Reto Stoeckli (NASA Earth Observatory). NASA imagery is not under copyright.
 import os
@@ -20,7 +20,7 @@ import bpy
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if len(argv) != 2:
-    sys.exit('usage: blender --background --factory-startup --python scripts/bake-clouds.py -- <source image> <output folder>')
+    sys.exit('usage: blender --background --factory-startup --python scripts/bake/bake-clouds.py -- <source image> <output folder>')
 src, out = argv
 
 scene = bpy.context.scene
@@ -40,7 +40,7 @@ print('source', src, w, 'x', h)
 if w != 2 * h:
     sys.exit('the source is not an equirectangular map (2:1)')
 
-for width in (8192,):                  # the 4096 is a WebP of the sharpest rung: scripts/bake-clouds-4096.py
+for width in (8192,):                  # the 4096 is a WebP of the sharpest rung: scripts/bake/bake-clouds-4096.py
     if width > w:
         continue
     rung = img.copy()

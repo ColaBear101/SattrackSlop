@@ -2,7 +2,7 @@
  * flat dabs. New in the rebuild; it rides the realism chunk (realism.ts makes it) and exists only while that surface is chosen.
  *
  *  - The Milky Way: NASA SVS's Deep Star Maps 2020, the starless map (the diffuse light of Gaia DR2 stars fainter than Tycho-2),
- *    baked to milkyway-<width>.jpg by scripts/bake-milkyway.py as linear light times MILKY_K, sRGB-encoded.
+ *    baked to milkyway-<width>.jpg by scripts/bake/bake-milkyway.py as linear light times MILKY_K, sRGB-encoded.
  *  - The stars: the page's own catalogue (sky-data.ts, HYG to V 5.5, 2,865 stars), each a soft point whose brightness and size
  *    follow its magnitude and whose colour follows its B-V, through a black body's temperature.
  *  - The Sun's glare: its disc, the bloom round it and six diffraction spikes, in the colour and the share of the Sun that reaches the
@@ -27,14 +27,14 @@ import milky2048 from '../assets/sky/milkyway-2048.jpg?url';
 import milky4096 from '../assets/sky/milkyway-4096.jpg?url';
 import moon1024 from '../assets/sky/moon-1024.jpg?url';
 import moon2048 from '../assets/sky/moon-2048.jpg?url';
-/* the fainter stars, V 5.5 to 8.0 (scripts/bake-stars.py, L100): fetched the first time a lens is narrow enough to want them */
+/* the fainter stars, V 5.5 to 8.0 (scripts/bake/bake-stars.py, L100): fetched the first time a lens is narrow enough to want them */
 import faintUrl from '../assets/sky/stars-faint.bin?url';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 type V3 = [number, number, number];
 
-/** the scale the Milky Way's rungs were baked with (scripts/bake-milkyway.py prints it) */
+/** the scale the Milky Way's rungs were baked with (scripts/bake/bake-milkyway.py prints it) */
 const MILKY_K = 10.012;
 /** how bright the Milky Way is drawn against the look's exposure: art, not physics (with a sunlit Earth in view no camera shows it) */
 const MILKY_GAIN = 1.1;

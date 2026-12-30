@@ -11,7 +11,7 @@
 # the build finds (src/assets/globe), so baking them is all that adding them takes. Blender reads all three formats and is already the
 # owner's tool; nothing is installed and nothing is saved but these files:
 #
-#   blender --background --factory-startup --python scripts/bake-realism.py -- <BlackMarble_2016_3km.jpg> <gebco_08_rev_elev.tif> \
+#   blender --background --factory-startup --python scripts/bake/bake-realism.py -- <BlackMarble_2016_3km.jpg> <gebco_08_rev_elev.tif> \
 #       <world.200404.3x21600x10800_geo.tif> src/assets/globe
 import os
 import sys
@@ -21,7 +21,7 @@ import numpy as np
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if len(argv) != 4:
-    sys.exit('usage: blender --background --factory-startup --python scripts/bake-realism.py -- <black marble> <gebco> <blue marble> <out>')
+    sys.exit('usage: blender --background --factory-startup --python scripts/bake/bake-realism.py -- <black marble> <gebco> <blue marble> <out>')
 NIGHT, HEIGHT, DAY, OUT = [os.path.abspath(a) for a in argv]
 
 scene = bpy.context.scene

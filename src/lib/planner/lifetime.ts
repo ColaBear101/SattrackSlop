@@ -38,7 +38,7 @@ import { parsePlot, readPlot, SMA_MIN, SMA_MAX } from '../../../shared/plot';
  *
  * Validated against objects that actually re-entered, with dates from the
  * CelesTrak SATCAT: history truncated at a fixed lead time, prediction compared
- * with what really happened. See README for the error table.
+ * with what really happened. See docs/orbital-decay.md for the error table.
  */
 
 const RE = 6378.137, MU = 398600.4418, DAY = 86400, DAYMS = 86400000;

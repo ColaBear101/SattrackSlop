@@ -3,10 +3,10 @@
 #   level 5    9 degrees a tile,   20 x 40 tiles,  20480 x 10240 in all, 1.96 km a pixel
 #   level 6    4.5 degrees a tile, 40 x 80 tiles,  40960 x 20480 in all, 0.98 km a pixel
 #
-# From NASA's full-resolution cloud composite, two halves of 21600 x 21600 (0.93 km a pixel), which scripts/cloud_halves.py names, checks
+# From NASA's full-resolution cloud composite, two halves of 21600 x 21600 (0.93 km a pixel), which scripts/bake/cloud_halves.py names, checks
 # and joins. A tile is written even where it is all clear sky, so the page never asks for one that is not there.
 #
-#   python -I scripts/bake-cloud-tiles.py <cloud.W...png> <cloud.E...png> <cloud_combined_8192.tif or clouds-8192.jpg> public/clouds
+#   python -I scripts/bake/bake-cloud-tiles.py <cloud.W...png> <cloud.E...png> <cloud_combined_8192.tif or clouds-8192.jpg> public/clouds
 #
 # Credit: NASA Goddard Space Flight Center; clouds by Reto Stoeckli (NASA Earth Observatory). NASA imagery is not under copyright.
 import os
@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # -I leaves the
 from cloud_halves import whole
 
 if len(sys.argv) != 5:
-    sys.exit('usage: python -I scripts/bake-cloud-tiles.py <cloud.W png> <cloud.E png> <cloud_combined_8192.tif or clouds-8192.jpg> <output folder>')
+    sys.exit('usage: python -I scripts/bake/bake-cloud-tiles.py <cloud.W png> <cloud.E png> <cloud_combined_8192.tif or clouds-8192.jpg> <output folder>')
 out = sys.argv[4]
 TILE = 512
 

@@ -2,7 +2,7 @@
 # deep-sky objects, a coarse Milky Way and the major meteor showers, written as one TypeScript module of plain strings,
 # src/lib/sky/atlas-data.ts, which src/lib/sky/names.ts reads. Nothing here is fetched by the page: it is a chunk of its own scripts.
 #
-#   python -I scripts/bake-sky-atlas.py <source folder> [output .ts]        (needs numpy and Pillow)
+#   python -I scripts/bake/bake-sky-atlas.py <source folder> [output .ts]        (needs numpy and Pillow)
 #
 # The source folder is kept outside the repository and holds these files under these names. Each is held to its sha256 below, so a file
 # from another release cannot be baked by mistake (OpenNGC's own tag v20260501 has M22, M71 and IC 434 wrong, and this commit has not):
@@ -36,8 +36,8 @@ import numpy as np
 from PIL import Image
 
 if len(sys.argv) not in (2, 3):
-    sys.exit('usage: python -I scripts/bake-sky-atlas.py <source folder> [output .ts]')
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.exit('usage: python -I scripts/bake/bake-sky-atlas.py <source folder> [output .ts]')
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = sys.argv[1]
 OUT = sys.argv[2] if len(sys.argv) == 3 else os.path.join(ROOT, 'src/lib/sky/atlas-data.ts')
 
@@ -603,7 +603,7 @@ showers = table([[c, n, f, t, num(l, 2), str(ra), str(de), str(z), str(k), num(D
 def quoted(s):
     return "'" + s.replace("'", "\\'") + "'"
 
-HEAD = '''/* The sky atlas's tables (CHANGES-FROM-LEGACY.md, L115), written by scripts/bake-sky-atlas.py: do not edit by hand. lib/sky/names.ts reads
+HEAD = '''/* The sky atlas's tables (CHANGES-FROM-LEGACY.md, L115), written by scripts/bake/bake-sky-atlas.py: do not edit by hand. lib/sky/names.ts reads
  * them. This file as a whole is CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) and not MIT like the code round it, since two of
  * its sources are share-alike.
  *

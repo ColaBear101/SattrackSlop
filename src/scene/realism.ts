@@ -21,7 +21,7 @@
  * Every colour goes through the same AgX curve as the close-up's model (scene/look-glsl.ts), against the Sun of the renders
  * (4 W/m2). The land and ocean mask for the glint is drawn here from the same coastlines as the flat map (GT.WORLD), so nothing is
  * downloaded for it. The cloud map is NASA's Blue Marble cloud composite, shipped with the page (src/assets/globe/clouds-*.jpg;
- * scripts/bake-clouds.py makes the sharper rungs from NASA's larger file). */
+ * scripts/bake/bake-clouds.py makes the sharper rungs from NASA's larger file). */
 import {
   BackSide, CanvasTexture, ClampToEdgeWrapping, Color, CustomBlending, LinearFilter, LinearMipmapLinearFilter, LuminanceFormat, Mesh, OneFactor,
   RepeatWrapping, ShaderMaterial, SphereGeometry, Texture, Vector2, Vector3, Vector4, ZeroFactor,
@@ -33,8 +33,8 @@ import { makeSky, type SkyHandles } from './realsky';
 import { moonState } from '../lib/core/moon';
 
 /** The look's own maps, whatever src/assets/globe holds at build time (but clouds-16384.jpg, which the 4096 and the tiles are baked from, L109), each in the widths it was baked at: the clouds
- *  (clouds-2048.jpg, NASA's own file; sharper ones once baked by scripts/bake-clouds.py), and the sharper night, the land's relief and
- *  the open sea (scripts/bake-realism.py). A map that is not there is a map the look does without. */
+ *  (clouds-2048.jpg, NASA's own file; sharper ones once baked by scripts/bake/bake-clouds.py), and the sharper night, the land's relief and
+ *  the open sea (scripts/bake/bake-realism.py). A map that is not there is a map the look does without. */
 const FILES = import.meta.glob(['../assets/globe/{clouds,blackmarble,relief,ocean}-*.{jpg,png,webp}', '!../assets/globe/clouds-16384.jpg'], { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const rungs = (name: string) => Object.entries(FILES)
   .map(([p, url]) => ({ w: +(new RegExp(name + '-(\\d+)\\.').exec(p)?.[1] ?? 0), url }))
@@ -76,7 +76,7 @@ export interface Look {
 
 /** The cloud layer's height, Earth radii (11.5 km). */
 const CLOUD_H = 0.0018;
-/** The clouds' tiles (L109, scripts/bake-cloud-tiles.py), files of the page's own on GIBS's 512-pixel grid: level 5 is 2 km a pixel, 6 is 1 km. */
+/** The clouds' tiles (L109, scripts/bake/bake-cloud-tiles.py), files of the page's own on GIBS's 512-pixel grid: level 5 is 2 km a pixel, 6 is 1 km. */
 const CLOUD_TILE = (z: number, row: number, col: number) => `/clouds/${z}/${row}/${col}.webp`;
 const CLOUD_LEVELS = [5, 6];
 /** How strongly the cloud map's slopes, taken as the deck's height, turn its light (L108). */

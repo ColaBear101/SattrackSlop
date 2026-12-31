@@ -357,11 +357,12 @@ class AppState {
   /* ---- the observer ---------------------------------------------------------------------------------------- */
 
   /** A site from what was typed, picked or saved: validated, its zone kept only if this browser can resolve it, and an
-   *  offset from the zone where there is one (at this instant; tzAt follows the instant from then on). */
+   *  offset from the zone where there is one (at this instant; tzAt follows the instant from then on). What this device gave is known by
+   *  its name the first time, and by its mark from then on (L118); a record saved before there was a mark has the name. */
   private siteFrom(raw: SiteInput): Site | null {
     const zone = raw.zone && zoneKnown(raw.zone) ? raw.zone : undefined;
     const z = zone ? offsetAt(zone, Date.now()) : null;
-    return normalizeSite({ ...raw, zone }, z);
+    return normalizeSite({ ...raw, zone, device: raw.device || raw.name === DEVICE_SITE }, z);
   }
 
   /** Move the observer. A place picked by name carries its own zone; a bare coordinate does not, and only a zone this
@@ -372,6 +373,8 @@ class AppState {
     const persist = o.persist ?? true;
     const site = this.siteFrom(raw);
     if (!site) return false;
+    /* renamed, or trimmed to three decimals, this device's position is still this device's position (L118) */
+    if (this.site.device && Math.abs(site.lat - this.site.lat) + Math.abs(site.lon - this.site.lon) < .002) site.device = true;
     this.site = setObserver(site);
     if (persist) saveSite(localStore(), this.site, o.where ?? raw.where ?? '');
     if (o.remember) this.recents = remember(localStore(), this.site, o.where ?? raw.where ?? '');
@@ -416,8 +419,8 @@ class AppState {
       sat: this.entry && !isCustom(this.entry) ? this.entry.satnum : undefined,   // an orbit of the reader's own is nobody's number: not a link
       span: this.hours,
       /* where this device said it was is saved in this browser like any site, and is never written into the address bar: history, bookmarks
-         and share sheets would carry it */
-      site: this.site.name === DEVICE_SITE ? undefined : { lat: this.site.lat, lon: this.site.lon }, tab: prefs.tab === 'globe' ? undefined : prefs.tab
+         and share sheets would carry it. The mark says so and not the name, which the reader may change (L118) */
+      site: this.site.device ? undefined : { lat: this.site.lat, lon: this.site.lon }, tab: prefs.tab === 'globe' ? undefined : prefs.tab
     }, { span: 24, atHome });
   }
 }

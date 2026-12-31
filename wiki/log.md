@@ -264,3 +264,7 @@ Operations:
 - README.md kept its front page, with an answer to the assignment and an index; the "full technical README" under it moved, text unchanged, to fifteen pages in docs/. The Python scripts that baked the pictures moved from scripts/ to scripts/bake/.
 - Every README citation was re-based by a line-by-line map from the old file to the new ones, which was checked against the text. Citations that were already on the wrong line were moved with the rest and not traced. log.md was not re-based: its earlier entries cite the old README.
 - Updated: SCHEMA, index, sattrackslop-readme; citations only on the rest.
+
+## [2026-12-31] update | a device's position stays out of links when renamed (L118)
+- Sources: changes-from-legacy (row L118, CHANGES-FROM-LEGACY.md#L173), docs/observer-and-naked-eye.md#L68-L69.
+- Updated: observer-value; the pages that name the ledger's range of rows were brought up to L118. No line moved, so no citation was re-based.

@@ -10,8 +10,9 @@ export type Satellite = typeof SatelliteJs;
 export interface Vec3 { x: number; y: number; z: number }
 
 /** An observer. `zone` appears once a site has been applied (the IANA zone of a place picked by name, else null): the
- *  baseline is Bangkok as it boots, which has no `zone` key at all. */
-export interface Site { lat: number; lon: number; altKm: number; name: string; tz: number; zone?: string | null }
+ *  baseline is Bangkok as it boots, which has no `zone` key at all. `device` (L118) marks a position this device gave, whatever it is
+ *  called since: it is never written into an address. */
+export interface Site { lat: number; lon: number; altKm: number; name: string; tz: number; zone?: string | null; device?: boolean }
 
 /** One catalogue record, exactly as parseCatalog reads it. Custom orbits extend it with their own fields. */
 /** `omm` (L97): the set as the OMM it came as, which SGP4 is then run on; the two lines are written from it (shared/omm.ts). */

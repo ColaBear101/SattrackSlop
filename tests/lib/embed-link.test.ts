@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEVICE_NAME, HOME_NAME, EMBED_CAMS, EMBED_COLOURS, EMBED_LAYERS, EMBED_OPEN, EMBED_SPANS, EMBED_TRAILS, EMBED_UI, EMBED_UI_OPEN, EMBED_UI_READER, EMBED_UI_SHOWN, EMBED_UI_START, PLACE_MAX,
+  HOME_NAME, EMBED_CAMS, EMBED_COLOURS, EMBED_LAYERS, EMBED_OPEN, EMBED_SPANS, EMBED_TRAILS, EMBED_UI, EMBED_UI_OPEN, EMBED_UI_READER, EMBED_UI_SHOWN, EMBED_UI_START, PLACE_MAX,
   AXES as E_AXES, EMBED_MODELS, LOGOS_SAT, FLY_OWN, KEPT_FLIGHT_KEY, MAX_SPIN as E_MAX_SPIN, POINTINGS as E_POINTINGS,
   cleanPlace, consoleUrl, embedModel, embedQuery, embedUrl, flightAttitude, iframeCode, keptAttitude, readEmbed, readFlight,
   type EmbedChoice, type EmbedFlight
@@ -12,7 +12,6 @@ import { CREDITS } from '../../src/lib/text/closeup-card';
 import { EMBED_CREDITS } from '../../src/lib/text/embed';
 import { readFileSync } from 'node:fs';
 import { LINK_CAMS, LINK_COLOURS, LINK_LAYERS, LINK_TRAILS, SPANS, readUrl, readView } from '../../src/state/url';
-import { DEVICE_SITE } from '../../src/lib/places';
 import * as satellite from 'satellite.js';
 import { Earth } from '../../src/lib/core/body';
 import { normalizeSite } from '../../src/lib/observer';
@@ -31,8 +30,7 @@ describe('the embed\'s words are the console\'s', () => {
     expect([...EMBED_SPANS]).toEqual([...SPANS]);
   });
 
-  it('names this device\'s position and the page\'s own observer as the console does', () => {
-    expect(DEVICE_NAME).toBe(DEVICE_SITE);
+  it('names the page\'s own observer as the console does', () => {
     expect(HOME_NAME).toBe(Earth(satellite as never).defaultSite.name);
   });
 

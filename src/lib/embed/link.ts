@@ -61,9 +61,6 @@ export const EMBED_SPEEDS = [1, 10, 60, 600, 3600] as const;
 export const MAX_SPEED = 3600;
 export const PLACE_MAX = 24;               // the console keeps a site's name to 24 characters (lib/observer.ts)
 
-/* The console never writes a position this device gave into an address (state/app.svelte.ts, syncUrl); the builder says so when that is
-   the observer. lib/places.ts's DEVICE_SITE, which the builder's chunk must not import (it is the entry's): the tests hold them equal. */
-export const DEVICE_NAME = 'My location';
 /* the observer a link without `site` opens on: the body's own (lib/core), Bangkok; the tests hold it equal */
 export const HOME_NAME = 'Bangkok';
 

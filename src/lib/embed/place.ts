@@ -27,10 +27,19 @@ function toPlace(r: GeocodeResult): EmbedPlace {
   };
 }
 
+/** Whether text has a Maidenhead locator's shape, read or not (OK03gs, and OK03g or OK03gs01ab): lib/gridshape.ts's two patterns, copied
+ *  for the same reason and held equal by the tests. It says where a station stands, so it is never sent to the place search (L119). */
+const LOCATOR = /^[A-R]{2}\d{2}(?:[A-X]{2}(?:\d{2})?)?$/i;
+const PART = /^[A-R]{2}\d{2}(?:[A-X]|[A-X]{2}\d|[A-X]{2}\d{2}[A-X]{1,2})$/i;
+export function gridShaped(text: string): boolean {
+  const t = text.trim();
+  return LOCATOR.test(t) || PART.test(t);
+}
+
 /** Rejects on a dead network, so the builder can say so rather than show an empty list, which reads as "no such place". */
 export function placeSearch(q: string, count = 6, signal?: AbortSignal, fetchFn: typeof fetch = (...a) => fetch(...a)): Promise<EmbedPlace[]> {
   q = String(q || '').trim();
-  if (q.length < 2) return Promise.resolve([]);
+  if (q.length < 2 || gridShaped(q)) return Promise.resolve([]);
   const url = GEOCODE + '?name=' + encodeURIComponent(q) + '&count=' + (count || 6) + '&language=en&format=json';
   return fetchFn(url, { signal }).then(r => {
     if (!r.ok) throw new Error('search unavailable (' + r.status + ')');

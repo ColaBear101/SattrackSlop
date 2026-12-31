@@ -5,7 +5,7 @@
     KEPT_FLIGHT_KEY, MAX_SPIN, MAX_TURN, POINTINGS, ALSO_HUES, alsoNums, embedModel, keptAttitude,
     embedUrl, iframeCode, type EmbedChoice, type EmbedFlight, type EmbedLayer, type EmbedSize, type EmbedTheme, type EmbedUi
   } from '../../lib/embed/link';
-  import { placeSearch, readCoords, type EmbedPlace } from '../../lib/embed/place';
+  import { gridShaped, placeSearch, readCoords, type EmbedPlace } from '../../lib/embed/place';
   import * as W from '../../lib/text/embed';
   /* types only: the close-up's modules are its chunks', and lib/embed/link.ts carries what the builder needs of them */
   import type { Attitude, Axis, Pointing } from '../../lib/models/attitude';
@@ -113,6 +113,8 @@
     /* coordinates ask nobody: they are the one answer */
     const c = readCoords(text);
     if (c) { hits = [{ name: '', where: W.EMBED_PLACE_COORDS, lat: c.lat, lon: c.lon, zone: null }]; placeSaid = null; return; }
+    /* nor does a grid square, which says where a station stands (L119) */
+    if (gridShaped(text)) { hits = []; placeSaid = { text: W.embedPlaceGrid(text), warn: false }; return; }
     const ctl = findCtl = new AbortController();
     placeSearch(text, 6, ctl.signal).then(list => {
       if (n !== finds) return;

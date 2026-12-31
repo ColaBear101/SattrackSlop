@@ -4,7 +4,7 @@ title: "The embed: one spacecraft in another page"
 tags: [earth-console, globe, architecture, data]
 sources: [readme-moon-data-and-radio, sattrackslop-readme, changes-from-legacy, claude-md-project-instructions]
 created: 2026-12-18
-updated: 2026-12-23
+updated: 2026-12-31
 ---
 
 # The embed: one spacecraft in another page
@@ -19,7 +19,7 @@ updated: 2026-12-23
 - what the reader may change, each on its own: the view (the globe's camera row; with it a dot can be pressed to load it), the close-up's card (its spin rates and *How it flies…*; without it no card is shown; with it, no model's description), the layers (the Layers panel, on the globe and the map), the picture (Globe and Map as tabs), full screen and zoom (+ and − at the globe's right edge), the last two ticked when the builder opens (L105; docs/exports-links-and-embeds.md#L134);
 - what is drawn (the Layers switches), the trail, the camera, the surface and the catalogue's colouring, in the words of the console's own link (L96; see [[globe-scene]], [[catalogue-colouring]], [[realistic-globe]]);
 - with the Close-up or the Onboard camera, how the spacecraft's model flies: along the track, toward the Sun or fixed among the stars, the face it leads with, yaw, pitch and roll, and its rotation speed about each of its own axes ([[spacecraft-attitude]]). This is all that the close-up's card and its panel set on the console, which the reader of an embed without the card cannot; it starts from how the model flies on screen (docs/exports-links-and-embeds.md#L135);
-- the observer: the one on screen, with its name and time zone, the page's own, or another place, found by its name or typed in as a latitude and a longitude and named as the author likes (24 characters; with none the embed says "Linked site"). The search is Open-Meteo's, the observer chip's own, copied into `src/lib/embed/place.ts` because `lib/places` is the entry's and a lazy chunk imports nothing from the entry ([[lazy-chunks-and-entry-budget]]); a place carries no height, since the console's link carries none. A position the device gave is never written into the code, as the console never writes it into its address (docs/exports-links-and-embeds.md#L136-L137; [[observer-value]]);
+- the observer: the one on screen, with its name and time zone, the page's own, or another place, found by its name or typed in as a latitude and a longitude and named as the author likes (24 characters; with none the embed says "Linked site"). The search is Open-Meteo's, the observer chip's own, copied into `src/lib/embed/place.ts` because `lib/places` is the entry's and a lazy chunk imports nothing from the entry ([[lazy-chunks-and-entry-budget]]); a place carries no height, since the console's link carries none. Text with a grid square's shape is sent to nobody (row L119, CHANGES-FROM-LEGACY.md#L174). A position the device gave is never written into the code, as the console never writes it into its address (docs/exports-links-and-embeds.md#L136-L137; [[observer-value]]);
 - the theme, the clock's speed (1 to 3600 times real time) and the frame's size (the column's width at a ratio, or fixed);
 - *Other spacecraft*: the ones drawn with it on the console (L104, `also=`), each kept or left out, its swatch the colour the embed draws it in; they are written right after `sat=`, the embed draws them with the console's own store, their names not pressable, and the link to the whole console keeps them (docs/globe-and-page.md#L192-L193, CHANGES-FROM-LEGACY.md#L159; [[spacecraft-shown-together]]).
 

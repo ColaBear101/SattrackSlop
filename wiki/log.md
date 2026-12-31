@@ -268,3 +268,7 @@ Operations:
 ## [2026-12-31] update | a device's position stays out of links when renamed (L118)
 - Sources: changes-from-legacy (row L118, CHANGES-FROM-LEGACY.md#L173), docs/observer-and-naked-eye.md#L68-L69.
 - Updated: observer-value; the pages that name the ledger's range of rows were brought up to L118. No line moved, so no citation was re-based.
+
+## [2026-12-31] update | the embed builder sends no grid square to the place search (L119)
+- Sources: changes-from-legacy (row L119, CHANGES-FROM-LEGACY.md#L174).
+- Updated: embed; the pages that name the ledger's range of rows were brought up to L119. No line moved, so no citation was re-based.

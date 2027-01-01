@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
-    DEVICE_NAME, HOME_NAME, EMBED_CAMS, EMBED_LAYERS, EMBED_SPEEDS, EMBED_TRAILS, EMBED_UI_SHOWN, EMBED_UI_READER, EMBED_UI_START, LOGOS_SAT, PLACE_MAX,
+    HOME_NAME, EMBED_CAMS, EMBED_LAYERS, EMBED_SPEEDS, EMBED_TRAILS, EMBED_UI_SHOWN, EMBED_UI_READER, EMBED_UI_START, LOGOS_SAT, PLACE_MAX,
     KEPT_FLIGHT_KEY, MAX_SPIN, MAX_TURN, POINTINGS, ALSO_HUES, alsoNums, embedModel, keptAttitude,
     embedUrl, iframeCode, type EmbedChoice, type EmbedFlight, type EmbedLayer, type EmbedSize, type EmbedTheme, type EmbedUi
   } from '../../lib/embed/link';
-  import { placeSearch, readCoords, type EmbedPlace } from '../../lib/embed/place';
+  import { gridShaped, placeSearch, readCoords, type EmbedPlace } from '../../lib/embed/place';
   import * as W from '../../lib/text/embed';
   /* types only: the close-up's modules are its chunks', and lib/embed/link.ts carries what the builder needs of them */
   import type { Attitude, Axis, Pointing } from '../../lib/models/attitude';
@@ -29,13 +29,13 @@
     const e = app.entry;
     const custom = !!e && !!(e as { custom?: unknown }).custom;
     /* the console's address carries the observer unless it is the page's own or this device's (app.svelte.ts, syncUrl) */
-    const linked = new URLSearchParams(location.search).has('site');
     const s = app.site;
+    const linked = !s.device && new URLSearchParams(location.search).has('site');
     const L = globe.layers as unknown as Record<string, boolean>;
     return {
       sat: e && !custom ? e.satnum : '', name: e?.name ?? '',
       site: linked ? { lat: s.lat, lon: s.lon, name: s.name, zone: s.zone ?? null } : null,
-      device: !linked && s.name === DEVICE_NAME,
+      device: !!s.device,
       layers: EMBED_LAYERS.filter(l => L[LAYER_KEY[l]]),
       trail: TRAIL_WORD[globe.trail] ?? 'off',
       cam: (EMBED_CAMS as readonly string[]).includes(globe.mode) ? globe.mode as EmbedChoice['cam'] : 'sat',
@@ -113,6 +113,8 @@
     /* coordinates ask nobody: they are the one answer */
     const c = readCoords(text);
     if (c) { hits = [{ name: '', where: W.EMBED_PLACE_COORDS, lat: c.lat, lon: c.lon, zone: null }]; placeSaid = null; return; }
+    /* nor does a grid square, which says where a station stands (L119) */
+    if (gridShaped(text)) { hits = []; placeSaid = { text: W.embedPlaceGrid(text), warn: false }; return; }
     const ctl = findCtl = new AbortController();
     placeSearch(text, 6, ctl.signal).then(list => {
       if (n !== finds) return;

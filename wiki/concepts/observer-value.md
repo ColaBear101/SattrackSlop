@@ -4,7 +4,7 @@ title: "The observer as a value"
 tags: [earth-console, data, architecture]
 sources: [readme-moon-data-and-radio]
 created: 2026-11-24
-updated: 2026-12-07
+updated: 2026-12-31
 ---
 
 # The observer as a value
@@ -24,7 +24,7 @@ Two design points (docs/observer-and-naked-eye.md#L11-L24):
 
 - **Place-name search** — one request to Open-Meteo's geocoder (no key, CORS open), returning position, ground elevation and an IANA timezone; results show coordinates because names repeat (docs/observer-and-naked-eye.md#L28-L31).
 - **Maidenhead grid square** — typed into the same box and decoded locally by `src/lib/maidenhead.ts`, written from the IARU definition; 4, 6 or 8 characters are accepted and the square's centre becomes the site, at sea level, with a solar-time offset (docs/observer-and-naked-eye.md#L32-L41). The note gives the worst-case distance from the centre: 5.1 km for a six-character square at Bangkok's latitude, 122 km for a four-character one (docs/observer-and-naked-eye.md#L37-L39). Partial or ten-character locators are sent nowhere; a four-character square that looks like a British postcode district offers an explicit place search instead (docs/observer-and-naked-eye.md#L41-L46). The current site's own six-character square is shown under the coordinates (Bangkok is OK03gs) (docs/observer-and-naked-eye.md#L46-L50). Text shaped like a locator waits for the decoding chunk rather than going to the geocoder, and is held back if that chunk cannot be fetched (docs/observer-and-naked-eye.md#L57-L62).
-- **Use my location** — the browser's coordinates and accuracy, with the device's zone (docs/observer-and-naked-eye.md#L68-L69).
+- **Use my location** — the browser's coordinates and accuracy, with the device's zone (docs/observer-and-naked-eye.md#L68-L69). The site carries a mark, `device`, that a rename keeps, and is never written into the address or an embed's code (row L118, CHANGES-FROM-LEGACY.md#L173).
 - **Coordinates** — folded behind a disclosure; the only path that works with no network (docs/observer-and-naked-eye.md#L70-L72).
 
 The last few sites return as chips (docs/observer-and-naked-eye.md#L74).

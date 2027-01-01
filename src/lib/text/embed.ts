@@ -135,6 +135,9 @@ export const EMBED_PLACE_FIND = 'Find a place';
 export const EMBED_PLACE_HINT = 'A place\'s name, or its latitude and longitude in degrees, north and east positive: 13.7563, 100.5018.';
 export const EMBED_PLACE_CREDIT = 'Place search by Open-Meteo. Pick one.';
 export const embedPlaceNone = (text: string): string => 'No place matched \u201c' + text + '\u201d.';
+/** text with a grid square's shape is never sent anywhere (L119), a four-character postcode district (BN11) with it */
+export const embedPlaceGrid = (text: string): string =>
+  text + ' has the shape of a Maidenhead grid square, so it is not sent to the place search. Type a town\'s name, or a latitude and a longitude.';
 export const EMBED_PLACE_DOWN = 'Place search is unreachable. Type a latitude and a longitude instead.';
 export const EMBED_PLACE_COORDS = 'These coordinates';
 export const EMBED_PLACE_NAME = 'Name shown';

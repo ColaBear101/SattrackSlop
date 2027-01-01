@@ -66,7 +66,7 @@ Four ways in, because the observer used to be five numbers you had to already kn
   size in the result is in whole metres under 100 m, so a square a few metres from a pole is not
   called nought wide.
 - **Use my location.** The browser's own coordinates and accuracy, with the zone the device is set
-  to, which for the device in your hand is the right answer and needs no request.
+  to, which for the device in your hand is the right answer and needs no request. Never in a link, renamed or not (L118).
 - **Coordinates.** Folded away behind a disclosure, and kept: an arbitrary point on the Earth
   still has to be reachable, and it is the only path that works with no network at all. Its
   offset field now follows the longitude as you type (below).

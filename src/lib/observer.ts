@@ -35,6 +35,7 @@ export function normalizeSite(o: Partial<SavedSite>, zoneOffsetHours: number | n
   };
   /* applied, a site always says whether it has a zone: a bare coordinate has none (null), as the old applySite left it */
   site.zone = o.zone || null;
+  if (o.device) site.device = true;
   return site;
 }
 
@@ -55,10 +56,7 @@ export function loadSite(store: KeyValue): Site | null {
 
 export function saveSite(store: KeyValue, site: Site, where = ''): void {
   try {
-    store.setItem(SITE_KEY, JSON.stringify({
-      lat: site.lat, lon: site.lon, altKm: site.altKm, name: site.name, tz: site.tz,
-      zone: site.zone ?? null, where
-    }));
+    store.setItem(SITE_KEY, JSON.stringify({ ...site, zone: site.zone ?? null, where }));
   } catch { /* storage may be unavailable or full; the site still applies for this visit */ }
 }
 
@@ -73,7 +71,7 @@ export function loadRecents(store: KeyValue): SavedSite[] {
 }
 
 export function remember(store: KeyValue, site: Site, where = ''): SavedSite[] {
-  const me: SavedSite = { name: site.name, where, lat: site.lat, lon: site.lon, altKm: site.altKm, tz: site.tz, zone: site.zone };
+  const me: SavedSite = { ...site, where };
   const list = loadRecents(store).filter(s => siteKey(s) !== siteKey(me));
   list.unshift(me);
   const kept = list.slice(0, RECENT_MAX);

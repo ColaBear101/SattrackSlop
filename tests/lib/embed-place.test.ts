@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { GEOCODE as E_GEOCODE, placeSearch, readCoords } from '../../src/lib/embed/place';
+import { GEOCODE as E_GEOCODE, gridShaped as eGridShaped, placeSearch, readCoords } from '../../src/lib/embed/place';
+import { gridShaped } from '../../src/lib/gridshape';
 import { GEOCODE, search } from '../../src/lib/places';
 import { embedQuery, EMBED_OPEN, PLACE_MAX, type EmbedChoice } from '../../src/lib/embed/link';
-import { embedCoords, embedPlaceAt } from '../../src/lib/text/embed';
+import { embedCoords, embedPlaceAt, embedPlaceGrid } from '../../src/lib/text/embed';
 import { readUrl } from '../../src/state/url';
 
 /* The embed builder's observer (CHANGES-FROM-LEGACY.md, L102). Its place search is lib/places.ts's, copied, since lib/places is the
@@ -53,6 +54,39 @@ describe('the builder\'s place search is the console\'s', () => {
     expect(await placeSearch('zzzz', 6, undefined, answering({}).fetchFn)).toEqual([]);
     await expect(placeSearch('zzzz', 6, undefined, answering({}, 503).fetchFn)).rejects.toThrow('503');
     await expect(search('zzzz', 6, undefined, answering({}, 503).fetchFn)).rejects.toThrow('503');
+  });
+});
+
+/* L119: README, Data and privacy: text with a grid square's shape is never sent to the place search unasked */
+describe('a grid square typed into the builder\'s search', () => {
+  const SQUARES = ['OK03', 'OK03gs', 'ok03GS01', 'OK03g', 'OK03gs0', 'OK03gs01a', 'OK03gs01ab', ' JO22 ', 'BN11'];
+  const PLACES = ['OK', 'OK0', 'Oslo', 'SZ03', 'Bangkok', 'OK03gz', 'OK03gs01abc', '10115', 'BN11 1AA', 'São Paulo'];
+
+  it('is sent to nobody, read or not', async () => {
+    for (const t of SQUARES) {
+      const a = answering({ results: ANSWERS });
+      expect(await placeSearch(t, 6, undefined, a.fetchFn), t).toEqual([]);
+      expect(a.asked, t).toEqual([]);
+    }
+  });
+
+  it('while a place\'s name still is', async () => {
+    for (const t of PLACES) {
+      const a = answering({ results: ANSWERS });
+      await placeSearch(t, 6, undefined, a.fetchFn);
+      expect(a.asked.length, t).toBe(1);
+    }
+  });
+
+  it('has the shape the observer form holds back', () => {
+    for (const t of [...SQUARES, ...PLACES]) expect(eGridShaped(t), t).toBe(gridShaped(t));
+    expect(SQUARES.every(t => eGridShaped(t))).toBe(true);
+    expect(PLACES.some(t => eGridShaped(t))).toBe(false);
+  });
+
+  it('and the builder says so, and what to type in its place', () => {
+    expect(embedPlaceGrid('OK03gs')).toBe('OK03gs has the shape of a Maidenhead grid square, so it is not sent to the place search. Type a town\'s'
+      + ' name, or a latitude and a longitude.');
   });
 });
 
